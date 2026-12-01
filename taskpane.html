@@ -168,6 +168,24 @@ body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 .companysel{display:block;margin-top:1px;padding:3px 6px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;max-width:230px}
 .companysel option{color:#000;font-weight:400}
 .brand label.bsub{display:block;cursor:pointer}
+.searchbox{position:relative;display:flex;align-items:center}
+.searchbox input{width:100%;padding-right:34px}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.searchbox .clearx{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#e6ebf3;color:#14284b;border-radius:50%;width:22px;height:22px;line-height:20px;font-size:16px;cursor:pointer;padding:0}
+.searchbox .clearx:hover{background:#cfd8e6}
+.searchbox .clearx[hidden]{display:none}
+.mnum{font-family:inherit;letter-spacing:.02em}
+.widgets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 14px}
+@media (max-width:1100px){.widgets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.widget{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.widget .wt{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#5a6b85;font-weight:700;margin-bottom:6px}
+.wlist{margin:0;padding-left:16px}.wlist li{margin:2px 0}.wlist li.late{color:var(--red)}
+.widget .bar{height:6px;background:#e6ebf3;border-radius:3px;margin-top:6px;overflow:hidden}.widget .bar span{display:block;height:100%;background:#14284b}
+.stages{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media (max-width:1000px){.stages{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stage{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;background:#f7f9fc}
+.stage .n{font-size:22px;font-weight:700;color:#14284b}.stage .l{font-size:12px;color:#5a6b85}.stage.zero{opacity:.55}
+.stage:hover{border-color:#14284b}
 
 body{background:#fff}
 #tpApp{padding:12px 14px;max-width:520px}
@@ -375,6 +393,7 @@ const LocalStore={
  async putSettings(s,etag){return this.put('settings',s,etag,false);},
  async putFile(path,blob){await this.tx(['files'],'readwrite',t=>{t.objectStore('files').put({path,blob,type:blob.type,size:blob.size,at:Date.now()});});return {path,webUrl:null};},
  async getFile(path){const r=await this.tx(['files'],'readonly',t=>t.objectStore('files').get(path));if(!r)throw new Error('File not found: '+path);return r.blob;},
+ async moveFolder(from,to){await this.tx(['files'],'readwrite',t=>{const st=t.objectStore('files');const r=st.getAll();r.onsuccess=()=>{(r.result||[]).forEach(f=>{if(f.path.startsWith(from+'/')){st.delete(f.path);st.put(Object.assign({},f,{path:to+f.path.slice(from.length)}));}});};});},
  async allFiles(){return await this.tx(['files'],'readonly',t=>t.objectStore('files').getAll());},
  async wipe(){await this.tx([...KINDS,'settings','files'],'readwrite',t=>{[...KINDS,'settings','files'].forEach(s=>t.objectStore(s).clear());});},
  async listVersions(){const out={};for(const k of KINDS){out[k]=(await this.allRecords(k)).filter(inCompany).map(r=>({id:r.id,etag:String(r._rev||0),rec:r}));}return out;}
@@ -411,6 +430,15 @@ const AUTH={
 
 /* ================= Microsoft Graph client ================= */
 const GRAPH='https://graph.microsoft.com/v1.0';
+/* Throttling: Microsoft returns 429 (or 503/504) with Retry-After. Honour it (seconds or an HTTP date);
+   without it, back off exponentially (1s, 2s, 4s… up to 30s) with a little jitter. */
+const GRAPH_MAX_RETRY=6;
+function retryDelayMs(res,attempt){
+ const h=(res.headers.get('Retry-After')||'').trim();let s=null;
+ if(/^\d+(\.\d+)?$/.test(h))s=+h;else if(h){const t=Date.parse(h);if(!isNaN(t))s=Math.max(0,(t-Date.now())/1000);}
+ const ms=s!=null?s*1000:Math.min(30000,1000*Math.pow(2,attempt))+Math.floor(Math.random()*300);
+ return Math.min(ms,60000);
+}
 async function graph(method,url,opt={}){
  const full=url.startsWith('http')?url:GRAPH+url;
  for(let attempt=0;;attempt++){
@@ -419,7 +447,7 @@ async function graph(method,url,opt={}){
   if(body!=null&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)&&typeof body!=='string'){body=JSON.stringify(body);headers['Content-Type']=headers['Content-Type']||'application/json';}
   let res;try{res=await fetch(full,{method,headers,body});}catch(e){state.online=false;updateSyncBadge();throw new Error('Network error talking to Microsoft 365: '+e.message);}
   state.online=true;
-  if((res.status===429||res.status===503||res.status===504)&&attempt<3){const ra=+(res.headers.get('Retry-After')||2);await new Promise(r=>setTimeout(r,Math.min(ra,10)*1000));continue;}
+  if((res.status===429||res.status===503||res.status===504)&&attempt<GRAPH_MAX_RETRY){const ms=retryDelayMs(res,attempt);graph.retries=(graph.retries||0)+1;graph.lastWait=ms;await new Promise(r=>setTimeout(r,ms));continue;}
   if(res.status===412)throw new ConflictError('Changed by someone else',412);
   if(res.status===409&&opt.conflict409)throw new ConflictError('Already exists',409);
   if(!res.ok&&!(opt.allow404&&res.status===404)){let txt='';try{txt=await res.text();}catch(e){}const err=new Error('Microsoft 365 error '+res.status+': '+(txt.slice(0,300)||res.statusText));err.status=res.status;throw err;}
@@ -436,7 +464,17 @@ const GraphStore={
  name:'cloud',driveId:null,siteId:null,root:'MatterManager',base:'MatterManager',webUrl:null,
  itemUrl(rel,useBase){return '/drives/'+this.driveId+'/root:/'+encPath((useBase?this.base:this.root)+'/'+rel);},
  /* base = shared settings folder (also company 1's folder, so v1/v2 data stays where it is); root = the selected company's folder */
- async setRoot(root){this.root=root;await this.ensureFolder('');for(const k of [...KINDS,'precedent-files','Matter Files'])await this.ensureFolder(k);},
+ async setRoot(root){this.root=root;await this.ensureFolder('');await this.learnFolders(root);for(const k of [...KINDS,'precedent-files','Matter Files'])await this.ensureFolder(k);},
+ /* Folder-existence cache for this browser session: each folder is checked/created once, not on every load
+    (repeated creates were showing up as 409 errors and adding to Microsoft's throttling). */
+ folderCache:new Set(),
+ fkey(full){return (this.driveId||'')+'|'+String(full).toLowerCase();},
+ knownFolder(full){const k=this.fkey(full);if(this.folderCache.has(k))return true;try{if((JSON.parse(sessionStorage.getItem('awmm.folders')||'[]')).includes(k)){this.folderCache.add(k);return true;}}catch(e){}return false;},
+ rememberFolder(full){const k=this.fkey(full);this.folderCache.add(k);try{const a=JSON.parse(sessionStorage.getItem('awmm.folders')||'[]');if(!a.includes(k)){a.push(k);sessionStorage.setItem('awmm.folders',JSON.stringify(a.slice(-500)));}}catch(e){}},
+ forgetFolders(){this.folderCache.clear();try{sessionStorage.removeItem('awmm.folders');}catch(e){}},
+ pathUrl(full){return '/drives/'+this.driveId+'/root:/'+encPath(full);},
+ /* one GET lists the folders that already exist under a path, so they need no create call */
+ async learnFolders(full){const r=await graph('GET',this.pathUrl(full)+':/children?$select=name,folder&$top=999',{allow404:true});if(r.status===404)return;const j=await r.json();(j.value||[]).forEach(i=>{if(i.folder)this.rememberFolder(full+'/'+i.name);});},
  async init(){
   const c=cloudConfig();this.root=this.base=c.rootFolder||'MatterManager';
   const u=new URL(c.siteUrl);const site=await (await graph('GET','/sites/'+u.hostname+':'+u.pathname.replace(/\/$/,''))).json();this.siteId=site.id;
@@ -445,12 +483,16 @@ const GraphStore={
   const d=drives.find(x=>x.name.toLowerCase()===lib)||drives.find(x=>/shared documents|documents/i.test(x.name))||drives[0];
   if(!d)throw new Error('No document library found on '+c.siteUrl);
   this.driveId=d.id;this.webUrl=d.webUrl;
-  await this.ensureFolder('');await this.ensureFolder('settings');
+  await this.ensureFolder('');await this.learnFolders(this.root);await this.ensureFolder('settings');
  },
  async ensureFolder(rel){
   const parts=rel?rel.split('/'):[];const parent=parts.length?this.root+'/'+parts.slice(0,-1).join('/'):'';const name=parts.length?parts[parts.length-1]:this.root;
   const parentUrl=parts.length?'/drives/'+this.driveId+'/root:/'+encPath(parent.replace(/\/$/,''))+':/children':'/drives/'+this.driveId+'/root/children';
-  try{await graph('POST',parentUrl,{body:{name,folder:{},'@microsoft.graph.conflictBehavior':'fail'},conflict409:true});}catch(e){if(!(e instanceof ConflictError))throw e;}
+  const full=parts.length?this.root+'/'+parts.join('/'):this.root;if(this.knownFolder(full))return;
+  if(!parts.length){const g=await graph('GET',this.pathUrl(full)+'?$select=id,folder',{allow404:true});if(g.status!==404){this.rememberFolder(full);return;}}
+  /* 409 = it already exists (another user or tab made it) - that is success */
+  try{await graph('POST',parentUrl,{body:{name,folder:{},'@microsoft.graph.conflictBehavior':'fail'},conflict409:true});}catch(e){if(!(e instanceof ConflictError&&e.status===409))throw e;}
+  this.rememberFolder(full);
  },
  async listChildren(rel){
   let url=this.itemUrl(rel)+':/children?$top=999';const out=[];
@@ -492,6 +534,28 @@ const GraphStore={
   return {path:rel,webUrl:j&&j.webUrl,itemId:j&&j.id};
  },
  async getFile(rel){const r=await graph('GET',this.itemUrl(rel)+':/content');return await r.blob();},
+ /* ---- matter documents (letters etc.) edited in place in SharePoint ---- */
+ /* Upload a NEW file without overwriting: picks "name (2).docx" etc. if the name is taken. */
+ async putNew(rel,blob){
+  const i=rel.lastIndexOf('/');const dir=rel.slice(0,i),file=rel.slice(i+1);const dot=file.lastIndexOf('.');const stem=dot>0?file.slice(0,dot):file,ext=dot>0?file.slice(dot):'';
+  const taken=new Set((await this.listChildren(dir)).map(x=>x.name.toLowerCase()));
+  for(let n=1;n<100;n++){const name=n===1?file:stem+' ('+n+')'+ext;if(taken.has(name.toLowerCase()))continue;const p=dir+'/'+name;
+   try{const r=await graph('PUT',this.itemUrl(p)+':/content?@microsoft.graph.conflictBehavior=fail',{body:blob,headers:{'Content-Type':blob.type||'application/octet-stream'},conflict409:true});const j=await r.json();return {path:p,name:j.name||name,webUrl:j.webUrl||null,itemId:j.id,item:j};}
+   catch(e){if(!(e instanceof ConflictError&&e.status===409))throw e;taken.add(name.toLowerCase());}}
+  throw new Error('Could not find a free file name for '+file);
+ },
+ /* Files in a matter folder and its direct sub-folders (Letters, Correspondence, ...), newest first. */
+ async listDocs(rel){
+  const top=await this.listChildren(rel);const out=[];
+  for(const it of top){if(it.folder){(await this.listChildren(rel+'/'+it.name)).filter(x=>!x.folder).forEach(x=>out.push(Object.assign(x,{_folder:it.name,_path:this.root+'/'+rel+'/'+it.name+'/'+x.name})));}else out.push(Object.assign(it,{_folder:'',_path:this.root+'/'+rel+'/'+it.name}));}
+  return out.sort((a,b)=>String(b.lastModifiedDateTime||'').localeCompare(String(a.lastModifiedDateTime||'')));
+ },
+ /* rename a folder (e.g. the matter folder after a change of matter number); returns false if it does not exist yet */
+ async moveFolder(from,to){const r=await graph('GET',this.itemUrl(from)+'?$select=id,name',{allow404:true});if(r.status===404)return false;const it=await r.json();await this.renameItem(it.id,to.split('/').pop());this.rememberFolder(this.root+'/'+to);return true;},
+ async getItem(id){return await (await graph('GET','/drives/'+this.driveId+'/items/'+encodeURIComponent(id))).json();},
+ async getItemBlob(id){const it=await this.getItem(id);const r=await this.download(it);const b=await r.blob();return b.type?b:new Blob([b],{type:(it.file&&it.file.mimeType)||'application/octet-stream'});},
+ async renameItem(id,name){const r=await graph('PATCH','/drives/'+this.driveId+'/items/'+encodeURIComponent(id)+'?@microsoft.graph.conflictBehavior=fail',{body:{name},conflict409:true});return await r.json();},
+ async deleteItem(id){await graph('DELETE','/drives/'+this.driveId+'/items/'+encodeURIComponent(id),{allow404:true});},
  async wipe(){throw new Error('Delete-all is disabled for shared storage. Delete the MatterManager folder in SharePoint instead (it goes to the recycle bin).');}
 };
 let STORE=LocalStore;
@@ -582,10 +646,23 @@ async function saveSettingsMut(fn){
  throw new Error('Could not save settings.');
 }
 async function saveSettings(){return saveSettingsMut(()=>{});}
+/* Matter numbers: per company, prefix + counter. Style 'year' = AW-2026-001 (counter restarts each year),
+   style 'seq' = AW-0001 (one continuous counter, e.g. to carry on from TriConvey). The counter lives in the shared
+   settings file (saved with an ETag, so two people creating matters at once never get the same number), and the
+   highest number already used in that company is always respected, so a number is never handed out twice. */
+function numberStyle(c){return c&&c.numberStyle==='seq'?'seq':'year';}
+function counterKey(c,y){return numberStyle(c)==='seq'?'all':y;}
+function formatMatterNumber(c,n,y){const pre=companyPrefix(c);return numberStyle(c)==='seq'?pre+'-'+String(n).padStart(4,'0'):pre+'-'+y+'-'+String(n).padStart(3,'0');}
+function numberRe(c,y){const pre=companyPrefix(c).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return numberStyle(c)==='seq'?new RegExp('^'+pre+'-(\\d+)$','i'):new RegExp('^'+pre+'-'+y+'-(\\d+)$','i');}
+function companyCounter(s,c){s.seqBy=s.seqBy||{};return s.seqBy[c.id]=s.seqBy[c.id]||(c.id==='c1'?Object.assign({},s.seq||{}):{});}
+function highestUsed(c,y){const re=numberRe(c,y);let max=0;state.matters.forEach(m=>{const x=re.exec(m.number||'');if(x)max=Math.max(max,+x[1]);});return max;}
+function nextMatterNumberInfo(c){c=c||activeCompany();const y=todayISO().slice(0,4);const q=((state.settings.seqBy||{})[c.id])||(c.id==='c1'?(state.settings.seq||{}):{});const ctr=+(q[counterKey(c,y)]||0);
+ const own=c.id===state.company;const n=Math.max(ctr,own?highestUsed(c,y):0)+1;return {next:n,number:formatMatterNumber(c,n,y),known:own};}
+function numberTaken(num,exceptId){const k=String(num||'').trim().toUpperCase();return state.matters.find(m=>m.id!==exceptId&&String(m.number||'').trim().toUpperCase()===k)||null;}
 async function allocateMatterNumber(){
- const c=activeCompany();const pre=companyPrefix(c);const y=todayISO().slice(0,4);const re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'-'+y+'-(\\d+)$');let num;
- await saveSettingsMut(s=>{s.seqBy=s.seqBy||{};const q=s.seqBy[c.id]=s.seqBy[c.id]||(c.id==='c1'?Object.assign({},s.seq||{}):{});let max=+(q[y]||0);state.matters.forEach(m=>{const x=re.exec(m.number||'');if(x)max=Math.max(max,+x[1]);});q[y]=max+1;num=max+1;});
- return pre+'-'+y+'-'+String(num).padStart(3,'0');
+ const c=activeCompany();const y=todayISO().slice(0,4);const key=counterKey(c,y);let num;
+ await saveSettingsMut(s=>{const q=companyCounter(s,c);let n=Math.max(+(q[key]||0),highestUsed(c,y))+1;while(numberTaken(formatMatterNumber(c,n,y)))n++;q[key]=n;num=n;});
+ return formatMatterNumber(c,num,y);
 }
 function staffList(all){const list=(state.settings.staff||[]).filter(s=>all||staffCompanies(s).includes(state.company));if(state.me.email&&!list.some(s=>s.email===state.me.email))list.push({name:state.me.name,email:state.me.email});return list.sort((a,b)=>a.name.localeCompare(b.name));}
 function staffName(email){const s=staffList().find(x=>x.email===email);return s?s.name:(email||'');}
@@ -686,13 +763,31 @@ async function switchCompany(id){
 function longDate(iso){if(!isISO(iso))return '';const p=iso.split('-').map(Number);return p[2]+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][p[1]-1]+' '+p[0];}
 function joinNames(list){list=list.filter(Boolean);return list.length<2?(list[0]||''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];}
 function cField(id,f){const c=getContact(id);return c?(c[f]||''):'';}
+/* Letter-style formats: money as $1,200,000.00 (normal in Australian letters), dates as 8 December 2026. */
+function letterMoney(n){if(n===''||n==null||isNaN(+n))return '';const v=+n;return (v<0?'\u2212':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function weekdayLong(iso){return isISO(iso)?wd(iso)+' '+longDate(iso):'';}
+function clientIds(m){return (m.clients||[]).filter(id=>getContact(id));}
+function clientNamesJoined(m){return joinNames(clientIds(m).map(id=>cField(id,'name')));}
+function salutationOf(m){
+ const ids=clientIds(m);if(!ids.length)return '';
+ const s=ids.map(id=>cField(id,'salutation').trim());
+ if(s.every(Boolean)){const bare=s.map(x=>x.replace(/^dear\s+/i,'').replace(/,\s*$/,''));return 'Dear '+joinNames([...new Set(bare)]);}
+ return 'Dear '+joinNames(ids.map(id=>cField(id,'salutation').trim().replace(/^dear\s+/i,'').replace(/,\s*$/,'')||cField(id,'name')));
+}
+function latestAdj(m){const l=(m.adjustments||[]).slice().sort((a,b)=>(a.savedAt||0)-(b.savedAt||0));return l[l.length-1]||null;}
+function latestWater(m){const a=latestAdj(m);return a?(a.water||(a.rows||[]).find(r=>r.water)||null):null;}
+function isSale(m){return m.type==='Sale';}
+function transactionWord(m){return ({'Purchase':'purchase','Sale':'sale','Off-the-Plan Purchase':'off-the-plan purchase','Property Transfer':'transfer'})[m.type]||'';}
 const FIELD_GROUPS=[
- ['Matter',[['matter_number','Matter number',m=>m.number],['matter_type','Matter type',m=>m.type],['matter_status','Matter status',m=>m.status],['today','Today (DD/MM/YYYY)',()=>fmtDate(todayISO())],['today_long','Today (e.g. 1 December 2026)',()=>longDate(todayISO())]]],
- ['Client',[['client_names','Client name(s)',m=>joinNames((m.clients||[]).map(id=>cField(id,'name')))],['client_salutation','Client salutation (e.g. Dear Jane and John)',m=>{const s=(m.clients||[]).map(id=>cField(id,'salutation')).filter(Boolean);return s.length?s.join(' / '):((m.clients||[]).length?'Dear '+joinNames((m.clients||[]).map(id=>cField(id,'name'))):'');}],['client_address','Client postal address',m=>cField((m.clients||[])[0],'address')],['client_email','Client email(s)',m=>(m.clients||[]).map(id=>cField(id,'email')).filter(Boolean).join('; ')],['client_phone','Client phone',m=>(m.clients||[]).map(id=>cField(id,'phone')).filter(Boolean).join('; ')]]],
- ['Property and money',[['property_address','Property address',m=>m.address],['lot_dp','Lot / DP',m=>m.lotDp],['title_ref','Title reference',m=>m.titleRef],['price','Price',m=>m.price!=null?money(m.price):''],['deposit','Deposit',m=>m.deposit!=null?money(m.deposit):''],['balance','Balance (price less deposit)',m=>(m.price!=null&&m.deposit!=null)?money(m.price-m.deposit):''],['other_party_names','Other party (vendor / purchaser) name(s)',m=>m.otherParty]]],
- ['Key dates',[['exchange_date','Exchange date',m=>fmtDate(m.dates&&m.dates.exchange)],['cooling_off_end','Cooling-off ends (date and 5:00pm)',m=>{const c=coolingOff(m);return c&&c.date?fmtDateLong(c.date)+' at 5:00pm':(c&&c.waived?'Not applicable (waived)':'');}],['finance_date','Finance approval due',m=>fmtDate(m.dates&&m.dates.finance)],['building_pest_date','Building and pest due',m=>fmtDate(m.dates&&m.dates.buildingPest)],['settlement_date','Settlement date',m=>fmtDate(m.dates&&m.dates.settlement)],['settlement_date_long','Settlement date (long)',m=>longDate(m.dates&&m.dates.settlement)],['duty_due_date','Duty due date',m=>fmtDate(dutyDue(m))]]],
- ['Other side, agent and lender',[['other_side_name',"Other side's conveyancer / solicitor",m=>cField(m.otherSide,'name')],['other_side_firm',"Other side's firm",m=>cField(m.otherSide,'company')],['other_side_email',"Other side's email",m=>cField(m.otherSide,'email')],['other_side_phone',"Other side's phone",m=>cField(m.otherSide,'phone')],['agent_name','Agent name',m=>cField(m.agent,'name')],['agent_firm','Agency',m=>cField(m.agent,'company')],['agent_email','Agent email',m=>cField(m.agent,'email')],['agent_phone','Agent phone',m=>cField(m.agent,'phone')],['lender','Lender',m=>cField(m.lender,'company')||cField(m.lender,'name')]]],
- ['Firm (selected company)',[['conveyancer_name','Conveyancer name',()=>state.settings.conveyancerName||state.me.name],['conveyancer_email','Conveyancer email',()=>state.me.email],['firm_name','Company name',()=>activeCompany().name],['firm_abn','Company ABN',()=>activeCompany().abn],['firm_licence','Company licence number',()=>activeCompany().licence],['firm_phone','Company phone',()=>activeCompany().phone],['firm_email','Company email',()=>activeCompany().email||state.settings.firmEmail],['firm_logo','Company logo (Word documents only)',()=>activeCompany().logo&&activeCompany().logo.b64?LOGO_MARK:'']]]
+ ['Matter',[['matter_number','Matter number',m=>m.number],['matter_type','Matter type',m=>m.type],['transaction','Transaction in words (e.g. purchase, sale)',m=>transactionWord(m)],['matter_status','Matter status',m=>m.status],['today','Today (DD/MM/YYYY)',()=>fmtDate(todayISO())],['today_long','Today (e.g. 1 December 2026)',()=>longDate(todayISO())]]],
+ ['Client',[['client_names','Client name(s)',m=>clientNamesJoined(m)],['client_salutation','Client salutation (e.g. Dear Jane and John)',m=>salutationOf(m)],['client_address','Client postal address',m=>cField(clientIds(m)[0],'address')],['client_email','Client email(s)',m=>clientIds(m).map(id=>cField(id,'email')).filter(Boolean).join('; ')],['client_phone','Client phone',m=>clientIds(m).map(id=>cField(id,'phone')||cField(id,'mobile')).filter(Boolean).join('; ')],['client_mobile','Client mobile',m=>clientIds(m).map(id=>cField(id,'mobile')).filter(Boolean).join('; ')],['client_dob','Client date(s) of birth',m=>clientIds(m).map(id=>fmtDate(cField(id,'dob'))).filter(Boolean).join('; ')],['client_voi_date','Client ID verified (VOI) date',m=>clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?fmtDate(c.aml.date):'';}).filter(Boolean).join('; ')],['client_voi_method','Client VOI method',m=>[...new Set(clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?c.aml.method:'';}).filter(Boolean))].join('; ')]]],
+ ['Parties',[['vendor_names','Vendor name(s) (client on a sale, other party on a purchase)',m=>isSale(m)?clientNamesJoined(m):(m.otherParty||'')],['purchaser_names','Purchaser name(s) (client on a purchase, other party on a sale)',m=>isSale(m)?(m.otherParty||''):clientNamesJoined(m)],['other_party_names','Other party (vendor / purchaser) name(s)',m=>m.otherParty]]],
+ ['Property and money',[['property_address','Property address',m=>m.address],['lot_dp','Lot / DP (lot and plan)',m=>m.lotDp],['title_ref','Title reference (folio identifier)',m=>m.titleRef],['price','Price (e.g. $850,000.00)',m=>m.price!=null&&m.price!==''?letterMoney(m.price):''],['deposit','Deposit',m=>m.deposit!=null&&m.deposit!==''?letterMoney(m.deposit):''],['balance','Balance (price less deposit)',m=>(m.price!=null&&m.price!==''&&m.deposit!=null&&m.deposit!=='')?letterMoney(m.price-m.deposit):'']]],
+ ['Key dates',[['exchange_date','Exchange date (DD/MM/YYYY)',m=>fmtDate(m.dates&&m.dates.exchange)],['exchange_date_long','Exchange date (long)',m=>longDate(m.dates&&m.dates.exchange)],['contract_date','Date of contract (= exchange date, long)',m=>longDate(m.dates&&m.dates.exchange)],['cooling_off_end','Cooling-off ends (e.g. 5:00pm on Tuesday 8 December 2026)',m=>{const c=coolingOff(m);return c&&c.date?'5:00pm on '+weekdayLong(c.date):(c&&c.waived?'not applicable (waived)':'');}],['finance_date','Finance approval due',m=>fmtDate(m.dates&&m.dates.finance)],['finance_date_long','Finance approval due (long)',m=>longDate(m.dates&&m.dates.finance)],['building_pest_date','Building and pest due',m=>fmtDate(m.dates&&m.dates.buildingPest)],['building_pest_date_long','Building and pest due (long)',m=>longDate(m.dates&&m.dates.buildingPest)],['settlement_date','Settlement date',m=>fmtDate(m.dates&&m.dates.settlement)],['settlement_date_long','Settlement date (long)',m=>longDate(m.dates&&m.dates.settlement)],['duty_due_date','Duty due date',m=>fmtDate(dutyDue(m))],['duty_due_date_long','Duty due date (long)',m=>longDate(dutyDue(m))]]],
+ ['Other side, agent and lender',[['other_side_name',"Other side's conveyancer / solicitor",m=>cField(m.otherSide,'name')],['other_side_firm',"Other side's firm",m=>cField(m.otherSide,'company')||cField(m.otherSide,'name')],['other_side_email',"Other side's email",m=>cField(m.otherSide,'email')],['other_side_phone',"Other side's phone",m=>cField(m.otherSide,'phone')],['agent_name','Agent name',m=>cField(m.agent,'name')],['agent_firm','Agency',m=>cField(m.agent,'company')],['agent_email','Agent email',m=>cField(m.agent,'email')],['agent_phone','Agent phone',m=>cField(m.agent,'phone')],['lender','Lender',m=>cField(m.lender,'company')||cField(m.lender,'name')]]],
+ ['Adjustments (latest saved in the matter)',[['adjustment_net','Net settlement adjustment (amount)',m=>{const a=latestAdj(m);return a?letterMoney(Math.abs(a.net)):'';}],['adjustment_net_direction','Who the net adjustment favours',m=>{const a=latestAdj(m);return a?(a.net>=0?'payable by the purchaser to the vendor':'allowed to the purchaser'):'';}],['settlement_balance','Balance payable at settlement (after adjustments)',m=>{const a=latestAdj(m);return a&&a.balance!=null?letterMoney(a.balance):'';}],
+  ['water_usage_supplier','Water usage – supplier',m=>{const w=latestWater(m);return w?w.supplier:'';}],['water_usage_kl','Water usage – kL (measured or estimated)',m=>{const w=latestWater(m);return w?String(w.kl):'';}],['water_usage_days','Water usage – days since last reading',m=>{const w=latestWater(m);return w?String(w.days):'';}],['water_usage_rate','Water usage – rate per kL',m=>{const w=latestWater(m);return w?'$'+w.rate+' per kL'+(w.sewerRate?' plus sewerage $'+w.sewerRate+' per kL':''):'';}],['water_usage_reading_date','Water usage – last meter reading date',m=>{const w=latestWater(m);return w?longDate(w.from):'';}],['water_usage_amount','Water usage adjustment (amount)',m=>{const w=latestWater(m);return w?letterMoney(Math.abs(w.adj)):'';}],['water_usage_credit_to','Water usage – who is credited',m=>{const w=latestWater(m);return w?(w.adj<=0?'the purchaser':'the vendor'):'';}],['water_usage_workings','Water usage – workings',m=>{const w=latestWater(m);return w?w.workings:'';}]]],
+ ['Firm (selected company)',[['conveyancer_name','Conveyancer name',()=>state.settings.conveyancerName||state.me.name],['conveyancer_email','Conveyancer email',()=>state.me.email||activeCompany().email||state.settings.firmEmail],['firm_name','Company name',()=>activeCompany().name],['firm_abn','Company ABN',()=>activeCompany().abn],['firm_licence','Company licence number',()=>activeCompany().licence],['firm_phone','Company phone',()=>activeCompany().phone||(activeCompany().id==='c1'?FIRM.phone:'')],['firm_email','Company email',()=>activeCompany().email||state.settings.firmEmail],['firm_logo','Company logo (Word documents only)',()=>activeCompany().logo&&activeCompany().logo.b64?LOGO_MARK:'']]]
 ];
 const FIELDS=[];FIELD_GROUPS.forEach(([g,list])=>list.forEach(([k,l,f])=>FIELDS.push({key:k,label:l,get:f,group:g})));
 const FIELD_KEYS=new Set(FIELDS.map(f=>f.key));
@@ -707,7 +802,7 @@ function sbLookup(code){return SB_NORM[String(code).trim().toLowerCase().replace
 function mergeText(tpl,vals,html){const missing=new Set();const out=String(tpl||'').replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g,(_,k)=>{if(vals[k]===LOGO_MARK)return '';if(vals[k]!=null)return html?esc(vals[k]):vals[k];missing.add(k);return html?'<mark class="miss">'+esc(MISS_OPEN+k+MISS_CLOSE)+'</mark>':MISS_OPEN+k+MISS_CLOSE;});return {text:out,missing:[...missing]};}
 const DOCX_PARTS=/^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/;
 function docxText(zip){let t='';Object.keys(zip.files).filter(n=>DOCX_PARTS.test(n)).forEach(n=>{t+=zip.file(n).asText().replace(/<w:p[ >]/g,'\n$&').replace(/<w:tab\/>/g,'\t').replace(/<[^>]+>/g,'')+'\n';});return t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&apos;/g,"'");}
-function docxFields(buf){const zip=new PizZip(buf);const t=docxText(zip);const f=new Set();(t.match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));const sb=new Set();(t.match(/\[\[[^\]]+\]\]/g)||[]).forEach(x=>sb.add(x.slice(2,-2)));return {fields:[...f],smokeball:[...sb]};}
+function docxFields(buf){const zip=new PizZip(buf);const t=docxText(zip);const f=new Set();(t.match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));const sb=new Set();(t.match(/\[\[[^\]]+\]\]/g)||[]).forEach(x=>sb.add(x.slice(2,-2)));const cond=new Set();(t.match(/\{\{\s*[#^]\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>cond.add(x.replace(/[{}\s#^]/g,'')));return {fields:[...f],smokeball:[...sb],conditional:[...cond]};}
 const RPR_AFTER=['w:u','w:effect','w:bdr','w:shd','w:fitText','w:vertAlign','w:rtl','w:cs','w:em','w:lang','w:eastAsianLayout','w:specVanish','w:oMath'];
 function highlightRPr(rPr){let r=rPr?rPr.replace(/<w:highlight[^>]*\/>/g,''):'<w:rPr></w:rPr>';const hl='<w:highlight w:val="yellow"/>';let pos=-1;for(const t of RPR_AFTER){const i=r.search(new RegExp('<'+t+'[ />]'));if(i>=0&&(pos<0||i<pos))pos=i;}if(pos<0)pos=r.lastIndexOf('</w:rPr>');return r.slice(0,pos)+hl+r.slice(pos);}
 function highlightMissing(xml){
@@ -760,25 +855,32 @@ function textToDocx(text,title){
  return zip.generate({type:'arraybuffer'});
 }
 function safeName(s){return String(s||'').replace(/[\\/:*?"<>|#%]+/g,'-').replace(/\s+/g,' ').trim().slice(0,120);}
-function matterFolder(m){return 'Matter Files/'+safeName(m.number+(m.address?' - '+m.address.split(',')[0]:''));}
+function defaultMatterFolder(m){return 'Matter Files/'+safeName(m.number+(m.address?' - '+m.address.split(',')[0]:''));}
+function matterFolder(m){return (m&&m.folder)||defaultMatterFolder(m);}
 async function precedentBuffer(p){if(p.kind==='docx'){if(p.seed&&!p.filePath)return b64ToBlob(seedB64(p.seed)).arrayBuffer();return (await STORE.getFile(p.filePath)).arrayBuffer();}return textToDocx(p.body||'',p.name);}
 function seedB64(id){const s=(window.STARTER_PRECEDENTS||[]).find(x=>x.id===id);return s?s.b64:'';}
 
 /* ================= Precedents view ================= */
-const pFilter={type:''};
+const pFilter={type:'',q:''};
+function filterPrecRows(){const q=(pFilter.q||'').trim();let n=0;const rows=$$('#precTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});
+ if($('#pqClear'))$('#pqClear').hidden=!q;if($('#pqNone'))$('#pqNone').hidden=!(rows.length&&!n);if($('#pqCount'))$('#pqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';}
+function precKind(p){return p.kind==='docx'?'Word letter':'Text / email template';}
+function precMatches(p,q){if(!q)return true;const hay=[p.name,p.description,precKind(p),p.kind,(p.matterTypes||[]).join(' ')||'all matter types',(p.fields||[]).join(' '),(p.fields||[]).map(f=>'{{'+f+'}}').join(' '),p.subject].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
+function seedOutdated(){const seeds=window.STARTER_PRECEDENTS||[];return state.precedents.some(p=>{if(!p.seed)return false;const s=seeds.find(x=>x.id===p.seed);return s&&(p.seedVersion||1)<(s.version||1);})||seeds.some(s=>state.precedents.some(p=>p.seed)&&!state.precedents.some(p=>p.seed===s.id));}
 function viewPrecedents(){
  current={view:'precedents'};
  const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type)).sort((a,b)=>a.name.localeCompare(b.name));
- const hasSeeds=state.precedents.some(p=>p.seed);
+ const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();
  app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate documents from a matter's Documents tab.</p></div><span class="spacer"></span>
- <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?'':'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newTextPrec">+ Text / email template</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
- <div class="card"><div class="row"><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
- ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
- <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No precedents yet. Add the starter precedents or upload your own Word templates.</div>'}</div>
+ <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newTextPrec">+ Text / email template</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
+ <div class="card"><div class="row"><div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="pq" placeholder="Search precedents – name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
+ ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
+ <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table><div class="empty" id="pqNone" hidden>No precedents match your search.</div><p class="hint" id="pqCount"></p>`:'<div class="empty">No precedents yet. Add the starter precedents or upload your own Word templates.</div>'}</div>
  <div class="card"><h2>How merge fields work</h2><p>Type a field in your Word document exactly as <b>{{client_names}}</b>. Word sometimes splits text into pieces behind the scenes; that is handled automatically. Fields with no value in the matter are inserted as <mark class="miss">«MISSING: field_name»</mark> with yellow highlighting so they cannot be missed.</p>
  <p>Smokeball codes such as <b>[[Client/Full Name(s) (All Parties)]]</b> can be converted automatically when you upload. ${smokeballTable()}</p>
  ${fieldPicker(false)}</div>`;
  $('#pType').addEventListener('change',e=>{pFilter.type=e.target.value;viewPrecedents();});
+ const pq=$('#pq');pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});filterPrecRows();
 }
 function smokeballTable(){return `<details><summary>Smokeball code mapping (${Object.keys(SMOKEBALL_MAP).length} codes)</summary><table id="sbMap"><thead><tr><th>Smokeball code</th><th>Matter Manager field</th></tr></thead><tbody>${Object.entries(SMOKEBALL_MAP).map(([k,v])=>`<tr><td class="mono">[[${esc(k)}]]</td><td class="mono">{{${v}}}</td></tr>`).join('')}</tbody></table><p class="hint">Codes not in this list are left unchanged and reported, so you can replace them by hand.</p></details>`;}
 function fieldPicker(insert){return `<h3>Fields</h3><div class="fieldpick">${FIELD_GROUPS.map(([g,list])=>`<div><div class="hint"><b>${esc(g)}</b></div>${list.map(([k,l])=>`<div class="fp"><span class="mono">{{${k}}}</span> <span class="hint">${esc(l)}</span> ${insert?`<button class="btn sec sm" data-act="insField" data-k="${k}">Insert</button>`:''}<button class="btn sec sm" data-act="copyField" data-k="${k}">Copy</button></div>`).join('')}</div>`).join('')}</div>`;}
@@ -826,41 +928,120 @@ async function savePrecFromModal(el){
 async function loadSeeds(){
  const seeds=window.STARTER_PRECEDENTS||[];let n=0;
  for(const s of seeds){if(state.precedents.some(p=>p.seed===s.id))continue;
-  const rec={id:uid(),seed:s.id,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,created:Date.now()};
+  const rec={id:uid(),seed:s.id,seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,created:Date.now()};
   if(s.kind==='docx'){const path='precedent-files/'+rec.id+'.docx';await STORE.putFile(path,b64ToBlob(s.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document'));rec.filePath=path;rec.fileName=safeName(s.name)+'.docx';rec.fields=docxFields(b64ToBlob(s.b64)&&Uint8Array.from(atob(s.b64),c=>c.charCodeAt(0)).buffer).fields;}
   else{rec.subject=s.subject;rec.body=s.body;const f=new Set();((s.subject+' '+s.body).match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));rec.fields=[...f];}
   await saveRec('precedents',rec,{isNew:true});n++;}
  toast(n+' starter precedent(s) added');viewPrecedents();
 }
 
-/* ================= Documents tab (generate from precedents, uploads) ================= */
+/* Replace the built-in starter precedents with the latest version shipped in the app.
+   Each one is updated in place (same record and SharePoint file), so nothing is duplicated; extra copies of the
+   same starter (e.g. added twice) are removed. The firm's own precedents are never touched. */
+function seedFields(s){if(s.kind==='docx')return docxFields(Uint8Array.from(atob(s.b64),c=>c.charCodeAt(0)).buffer).fields;const f=new Set();((s.subject+' '+s.body).match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));return [...f];}
+async function refreshSeeds(opts){
+ opts=opts||{};const seeds=window.STARTER_PRECEDENTS||[];
+ if(!opts.noConfirm&&!confirm('Update the '+seeds.length+' starter precedents to the latest version?\n\nAny changes made to the starter precedents themselves will be replaced. Your own precedents are not changed.'))return null;
+ let updated=0,added=0,removed=0;
+ for(const s of seeds){
+  const mine=state.precedents.filter(p=>p.seed===s.id).sort((a,b)=>(a.created||0)-(b.created||0));
+  for(const dup of mine.slice(1)){await deleteRec('precedents',dup.id);removed++;}
+  const cur=mine[0];const fields=seedFields(s);
+  if(!cur){const rec={id:uid(),seed:s.id,seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,created:Date.now(),fields};
+   if(s.kind==='docx'){rec.filePath='precedent-files/'+rec.id+'.docx';await STORE.putFile(rec.filePath,b64ToBlob(s.b64,DOCX_MIME));rec.fileName=safeName(s.name)+'.docx';}else{rec.subject=s.subject;rec.body=s.body;}
+   await saveRec('precedents',rec,{isNew:true});added++;continue;}
+  let filePath=cur.filePath;
+  if(s.kind==='docx'){filePath=filePath||('precedent-files/'+cur.id+'.docx');await STORE.putFile(filePath,b64ToBlob(s.b64,DOCX_MIME));}
+  await mutateRec('precedents',cur.id,x=>{Object.assign(x,{seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,fields});if(s.kind==='docx'){x.filePath=filePath;x.fileName=safeName(s.name)+'.docx';delete x.subject;delete x.body;}else{x.subject=s.subject;x.body=s.body;}});
+  updated++;
+ }
+ toast('Starter precedents: '+updated+' updated'+(added?', '+added+' added':'')+(removed?', '+removed+' duplicate(s) removed':''));
+ if(current.view==='precedents')viewPrecedents();
+ return {updated,added,removed};
+}
+const DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/* ================= Documents tab (generate from precedents, uploads) =================
+   Shared mode: letters are saved straight into the matter's SharePoint folder (…/Letters) and opened in Word
+   (desktop, via the ms-word: link) or Word for the web. Edits save back to SharePoint - nothing is downloaded.
+   Local mode (no Microsoft 365) keeps the old behaviour: the .docx is downloaded and a copy kept in this browser. */
+const WORD_EXT=/\.(docx?|docm|dotx|rtf)$/i;
+function wordLinks(item){
+ const w=item.webUrl||'';let direct=w;
+ if((!direct||/_layouts\/15\/(Doc|WopiFrame)\.aspx/i.test(direct))&&GraphStore.webUrl&&item._path)direct=GraphStore.webUrl.replace(/\/$/,'')+'/'+encPath(item._path);
+ const word=WORD_EXT.test(item.name||'');
+ return {word,desktop:word&&direct?'ms-word:ofe|u|'+direct:'',web:w?w+(w.indexOf('?')>=0?'&':'?')+'web=1':''};
+}
+function openButtons(item,idp){const l=wordLinks(item);return (l.desktop?`<a class="btn sm" href="${esc(l.desktop)}" ${idp?'id="'+idp+'Word"':''} data-word="1" title="Opens in Word on this computer. Edits save straight back to SharePoint.">Open in Word</a> `:'')+(l.web?`<a class="btn sec sm" href="${esc(l.web)}" target="_blank" rel="noopener" ${idp?'id="'+idp+'Web"':''} title="Opens in Word for the web (or the SharePoint viewer)">${l.word?'Open in browser':'Open'}</a>`:'');}
 function tabDocs(b){
- const m=draft;const precs=state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)).sort((a,b)=>a.name.localeCompare(b.name));
+ const m=draft;const cloud=state.mode==='cloud';const precs=state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const docs=(m.documents||[]).slice().sort((a,b)=>b.at-a.at);
  b.innerHTML=`<div class="card"><h2>Generate document from a precedent</h2>
- ${precs.length?`<div class="row"><select id="genPrec" style="max-width:420px">${precs.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.kind==='docx'?'Word':'text'})</option>`).join('')}</select><button class="btn sec" data-act="checkFields">Check fields</button><button class="btn" data-act="genDoc" id="btnGenDoc">Generate .docx</button></div>
- <label class="hint" style="display:block;margin-top:6px"><input type="checkbox" id="genSave" checked> Save a copy in the matter's ${state.mode==='cloud'?'shared SharePoint folder':'documents (this browser)'} and log a file note</label>
+ ${precs.length?`<div class="row"><select id="genPrec" style="max-width:420px">${precs.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.kind==='docx'?'Word':'text'})</option>`).join('')}</select><button class="btn sec" data-act="checkFields">Check fields</button><button class="btn" data-act="genDoc" id="btnGenDoc">${cloud?'Create letter in SharePoint':'Generate .docx'}</button></div>
+ ${cloud?`<p class="hint" style="margin-top:6px">The letter is saved in this matter's SharePoint folder (Letters) and logged as a file note. Open it in Word to edit – changes save automatically back to SharePoint. Nothing is downloaded to this computer.</p><input type="checkbox" id="genSave" checked hidden>`:`<label class="hint" style="display:block;margin-top:6px"><input type="checkbox" id="genSave" checked> Save a copy in the matter's documents (this browser) and log a file note</label>`}
  <div id="genInfo"></div>`:'<div class="empty">No precedents for this matter type yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>
- <div class="card"><div class="row"><h2 style="margin:0">Matter documents</h2><span class="spacer"></span><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
- ${docs.length?`<table id="docTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${esc(d.name)}${d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td>${esc(d.source||'')}</td><td class="hint">${esc(fmtStamp(d.at))}${d.by?' · '+esc(d.by):''}</td><td class="num">${d.webUrl?`<a class="btn sec sm" href="${esc(d.webUrl)}" target="_blank" rel="noopener">Open in SharePoint</a> `:''}<button class="btn sec sm" data-act="dlDoc" data-id="${d.id}">Download</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No documents yet.</div>'}
- <p class="hint">${state.mode==='cloud'?'Files are stored in SharePoint under '+esc(GraphStore.root+'/'+matterFolder(m)):'Files are stored in this browser.'}</p></div>`;
+ ${cloud?`<div class="card"><div class="row"><h2 style="margin:0">Letters and documents</h2><span class="spacer"></span><button class="btn sec sm" data-act="spRefresh" id="btnSpRefresh">Refresh</button><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
+ <div id="spDocs" style="margin-top:10px"><div class="hint">Loading from SharePoint…</div></div>
+ <p class="hint">Stored in SharePoint under ${esc(GraphStore.root+'/'+matterFolder(m))}. "Open in Word" opens the file on this computer in Word, signed in with your Microsoft 365 work account; every save goes straight back to SharePoint.</p></div>`
+ :`<div class="card"><div class="row"><h2 style="margin:0">Matter documents</h2><span class="spacer"></span><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
+ ${docs.length?`<table id="docTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${esc(d.name)}${d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td>${esc(d.source||'')}</td><td class="hint">${esc(fmtStamp(d.at))}${d.by?' · '+esc(d.by):''}</td><td class="num"><button class="btn sec sm" data-act="dlDoc" data-id="${d.id}">Download</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No documents yet.</div>'}
+ <p class="hint">Files are stored in this browser (local mode). In shared mode letters are saved to SharePoint and opened in Word instead of being downloaded.</p></div>`}`;
  const up=$('#docUpload');if(up)up.addEventListener('change',async()=>{for(const f of up.files){await addMatterFile(m.id,f.name,f,'Uploaded');}toast('Uploaded '+up.files.length+' file(s)');renderTab();});
+ if(cloud)loadSpDocs(m.id);
 }
+let spDocs={mid:null,items:[]};
+async function loadSpDocs(mid){
+ const el=$('#spDocs');if(!el)return;const m=getMatter(mid)||draft;
+ let items;try{items=await GraphStore.listDocs(matterFolder(m));}catch(e){if($('#spDocs'))$('#spDocs').innerHTML='<div class="errbox">Could not read the matter folder from SharePoint: '+esc(e.message)+'</div>';return;}
+ spDocs={mid,items};const box=$('#spDocs');if(!box||!draft||draft.id!==mid)return;
+ const recs=(m.documents||[]);
+ box.innerHTML=items.length?`<table id="spDocTable"><thead><tr><th>Name</th><th>Modified</th><th>Modified by</th><th></th></tr></thead><tbody>${items.map(it=>{const d=recs.find(x=>x.itemId===it.id);const by=it.lastModifiedBy&&it.lastModifiedBy.user?(it.lastModifiedBy.user.displayName||it.lastModifiedBy.user.email||''):'';
+  return `<tr data-item="${esc(it.id)}"><td><b>${esc(it.name)}</b>${it._folder?` <span class="hint">in ${esc(it._folder)}</span>`:''}${d&&d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td class="hint">${it.lastModifiedDateTime?esc(fmtStamp(Date.parse(it.lastModifiedDateTime))):''}</td><td class="hint">${esc(by)}</td>
+  <td class="num">${openButtons(it)} <button class="btn sec sm" data-act="spAttach" data-item="${esc(it.id)}">Attach to email</button> <button class="btn sec sm" data-act="spRename" data-item="${esc(it.id)}">Rename</button> <button class="btn danger sm" data-act="spDelete" data-item="${esc(it.id)}">Delete</button></td></tr>`;}).join('')}</tbody></table>`:'<div class="empty">No letters or documents in this matter\'s SharePoint folder yet.</div>';
+}
+function spItem(id){return spDocs.items.find(x=>x.id===id);}
+async function spRename(id){
+ const it=spItem(id);if(!it)return;const dot=it.name.lastIndexOf('.');const ext=dot>0?it.name.slice(dot):'';
+ let nn=prompt('New name for "'+it.name+'":',dot>0?it.name.slice(0,dot):it.name);if(nn==null)return;nn=safeName(nn.replace(/\.[A-Za-z0-9]{1,5}$/,m=>m.toLowerCase()===ext.toLowerCase()?'':m));if(!nn){alert('Enter a name.');return;}
+ const name=/\.[A-Za-z0-9]{1,5}$/.test(nn)?nn:nn+ext;if(name===it.name)return;
+ let r;try{r=await GraphStore.renameItem(id,name);}catch(e){if(e instanceof ConflictError){alert('A file called "'+name+'" already exists in that folder. Choose another name.');return;}throw e;}
+ const mid=spDocs.mid;await mutateRec('matters',mid,x=>{(x.documents||[]).forEach(d=>{if(d.itemId===id){d.name=name;if(d.path)d.path=d.path.replace(/[^/]+$/,name);d.webUrl=r.webUrl||d.webUrl;}});x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Document renamed from "'+it.name+'" to "'+name+'".'});});
+ syncDraftDocs(mid);toast('Renamed');loadSpDocs(mid);
+}
+async function spDelete(id){
+ const it=spItem(id);if(!it)return;
+ if(!confirm('Delete "'+it.name+'" from SharePoint for everyone?\n\nIt goes to the SharePoint recycle bin, where it can be restored for 93 days.'))return;
+ await GraphStore.deleteItem(id);const mid=spDocs.mid;
+ await mutateRec('matters',mid,x=>{x.documents=(x.documents||[]).filter(d=>d.itemId!==id);x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Document deleted: "'+it.name+'" (in the SharePoint recycle bin).'});});
+ syncDraftDocs(mid);toast('Deleted');loadSpDocs(mid);
+}
+function syncDraftDocs(mid){const s=getMatter(mid);if(draft&&draft.id===mid&&s){draft.documents=clone(s.documents||[]);draft.fileNotes=clone(s.fileNotes||[]);if(draftBase){draftBase.documents=clone(s.documents||[]);draftBase.fileNotes=clone(s.fileNotes||[]);}}}
+/* the folder a matter's files live in; pinned on the matter so a later change of number or address keeps files connected */
 async function addMatterFile(mid,name,blob,source,extra){
- const m=getMatter(mid);const path=matterFolder(m)+'/'+safeName(name);
- const r=await STORE.putFile(path,blob);
- const doc=Object.assign({id:uid(),name:safeName(name),path,webUrl:r.webUrl||null,size:blob.size,type:blob.type,source,at:Date.now(),by:state.me.name},extra||{});
- const saved=await mutateRec('matters',mid,x=>{x.documents=x.documents||[];x.documents.push(clone(doc));if(extra&&extra.note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:extra.note});}});
- if(draft&&draft.id===mid){draft.documents=clone(saved.documents);draft.fileNotes=clone(saved.fileNotes);}
- return doc;
+ const m=getMatter(mid);const folder=matterFolder(m);const sub=extra&&extra.subfolder;
+ const path=folder+'/'+(sub?sub+'/':'')+safeName(name);
+ const r=(STORE===GraphStore&&extra&&extra.noOverwrite)?await GraphStore.putNew(path,blob):await STORE.putFile(path,blob);
+ const ex=Object.assign({},extra||{});delete ex.subfolder;delete ex.noOverwrite;delete ex.note;
+ const doc=Object.assign({id:uid(),name:r.name||safeName(name),path:r.path||path,webUrl:r.webUrl||null,itemId:r.itemId||null,size:blob.size,type:blob.type,source,at:Date.now(),by:state.me.name},ex);
+ const saved=await mutateRec('matters',mid,x=>{if(!x.folder)x.folder=folder;x.documents=x.documents||[];x.documents.push(clone(doc));if(extra&&extra.note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:extra.note});}});
+ if(draft&&draft.id===mid){draft.documents=clone(saved.documents);draft.fileNotes=clone(saved.fileNotes);draft.folder=saved.folder;if(draftBase){draftBase.folder=saved.folder;draftBase.documents=clone(saved.documents);draftBase.fileNotes=clone(saved.fileNotes);}}
+ return Object.assign({},doc,{item:r.item||null});
 }
 function missingHtml(missing){return missing.length?`<div class="errbox"><b>${missing.length} field(s) have no value in this matter</b> and will be highlighted in yellow as «MISSING: …» in the document: ${missing.map(k=>`<span class="mono">{{${esc(k)}}}</span>${FIELD_KEYS.has(k)?'':' (unknown field)'}`).join(', ')}</div>`:'<div class="okbox">All fields in this precedent have values.</div>';}
+function letterFileName(p){return safeName(todayISO()+' '+p.name.replace(/\s*[–—]\s*/g,' - '))+'.docx';}
 async function generateDoc(mid,pid,save){
  const m=getMatter(mid)||draft;const p=getRec('precedents',pid);const vals=fieldValues(m);
  const buf=await precedentBuffer(p);const r=mergeDocx(buf,vals);
+ const note=(nm)=>'Generated "'+p.name+'" from precedent as '+nm+(r.missing.length?' ('+r.missing.length+' missing field(s): '+r.missing.join(', ')+')':'')+'.';
+ if(state.mode==='cloud'){
+  const name=letterFileName(p);
+  const doc=await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{subfolder:'Letters',noOverwrite:true,missing:r.missing,precedentId:p.id});
+  await mutateRec('matters',m.id,x=>{x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note(doc.name)});});syncDraftDocs(m.id);
+  return Object.assign(r,{doc});
+ }
  const name=safeName(p.name+' - '+m.number+' - '+todayISO())+'.docx';
  downloadBlob(r.blob,name);
- if(save){await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{missing:r.missing,precedentId:p.id,note:'Generated "'+p.name+'" from precedent'+(r.missing.length?' ('+r.missing.length+' missing field(s): '+r.missing.join(', ')+')':'')+'.'});}
+ if(save){await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{missing:r.missing,precedentId:p.id,note:note(name)});}
  return r;
 }
 /* ================= Outlook correspondence (Microsoft Graph, delegated) ================= */
@@ -941,17 +1122,19 @@ async function saveEmailToMatter(mid,msgId,withAtt){
 }
 /* ---- Compose and send ---- */
 let compose=null;
+/* latest content of a matter document: by SharePoint item id when known (survives renames and edits in Word), else by path */
+async function docBlob(d){if(d.itemId&&STORE===GraphStore){try{return await GraphStore.getItemBlob(d.itemId);}catch(e){if(!d.path)throw e;}}return STORE.getFile(d.path);}
 function matterRecipients(m){const out=[];const add=(id,role)=>{const c=getContact(id);if(c&&c.email)out.push({email:c.email,name:c.name,role});};(m.clients||[]).forEach(id=>add(id,'Client'));add(m.otherSide,'Other side');add(m.agent,'Agent');add(m.lender,'Lender');return out;}
 function mailCompose(pre){
  const m=draft;const recips=matterRecipients(m);const textPrecs=state.precedents.filter(p=>p.kind==='text'&&(!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)));
- compose={to:[],extraTo:'',cc:'',subject:'',body:'',docIds:(pre&&pre.docIds)||[],uploads:[]};
+ compose={to:[],extraTo:'',cc:'',subject:'',body:'',docIds:(pre&&pre.docIds)||[],uploads:[],spItems:(pre&&pre.spItems)||[]};
  $('#modal').innerHTML=`<h2>Email from ${esc(state.me.email)} – ${esc(m.number)}</h2>
  <label class="f">To (matter contacts)</label><div id="cmpTo">${recips.length?recips.map((r,i)=>`<label style="display:block"><input type="checkbox" class="cmpRc" value="${esc(r.email)}" data-name="${esc(r.name)}" ${i===0&&r.role==='Client'?'checked':''}> ${esc(r.name)} &lt;${esc(r.email)}&gt; <span class="hint">${esc(r.role)}</span></label>`).join(''):'<span class="hint">No linked contacts have an email address.</span>'}</div>
  <div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:8px"><div><label class="f">Other recipients (separate with ;)</label><input type="text" id="cmpExtra"></div><div><label class="f">Cc</label><input type="text" id="cmpCc"></div>
  <div class="span2"><label class="f">Template (optional)</label><select id="cmpTpl"><option value="">— none —</option>${textPrecs.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
  <div class="span2"><label class="f">Subject</label><input type="text" id="cmpSubject" value="${esc(m.number+' – '+(m.address||''))}"></div>
  <div class="span2"><label class="f">Message ({{fields}} are merged when you preview)</label><textarea id="cmpBody" style="min-height:200px"></textarea></div>
- <div class="span2"><label class="f">Attach matter documents</label><div id="cmpDocs">${(m.documents||[]).slice().sort((a,b)=>b.at-a.at).map(d=>`<label style="display:block"><input type="checkbox" class="cmpDoc" value="${d.id}" ${compose.docIds.includes(d.id)?'checked':''}> ${esc(d.name)} <span class="hint">${d.size?Math.round(d.size/1024)+' KB':''}</span></label>`).join('')||'<span class="hint">No documents on this matter.</span>'}</div>
+ <div class="span2"><label class="f">Attach matter documents</label><div id="cmpDocs">${(m.documents||[]).slice().sort((a,b)=>b.at-a.at).map(d=>`<label style="display:block"><input type="checkbox" class="cmpDoc" value="${d.id}" ${compose.docIds.includes(d.id)?'checked':''}> ${esc(d.name)} <span class="hint">${d.size?Math.round(d.size/1024)+' KB':''}</span></label>`).join('')||'<span class="hint">No documents on this matter.</span>'}${compose.spItems.map(it=>`<label style="display:block"><input type="checkbox" class="cmpSp" value="${esc(it.id)}" checked> ${esc(it.name)} <span class="hint">from SharePoint${it.size?' · '+Math.round(it.size/1024)+' KB':''}</span></label>`).join('')}</div>
  <label class="btn sec sm" style="margin-top:6px">Attach from computer…<input type="file" id="cmpFile" multiple hidden></label> <span id="cmpUploads" class="hint"></span></div></div>
  <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="mailPreview" id="btnMailPreview">Preview…</button></div>`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
@@ -968,7 +1151,8 @@ async function mailPreview(){
  const subj=mergeText($('#cmpSubject').value,vals,false),body=mergeText($('#cmpBody').value,vals,false),bodyHtml=mergeText($('#cmpBody').value,vals,true);
  const missing=[...new Set([...subj.missing,...body.missing])];
  const docs=(m.documents||[]).filter(d=>$$('.cmpDoc').filter(c=>c.checked).map(c=>c.value).includes(d.id));
- const atts=[...docs.map(d=>({name:d.name,size:d.size||0,doc:d})),...compose.uploads.map(f=>({name:f.name,size:f.size,file:f}))];
+ const spSel=$$('.cmpSp').filter(c=>c.checked).map(c=>c.value);const sp=(compose.spItems||[]).filter(it=>spSel.includes(it.id)&&!docs.some(d=>d.itemId===it.id));
+ const atts=[...docs.map(d=>({name:d.name,size:d.size||0,doc:d})),...sp.map(it=>({name:it.name,size:it.size||0,itemId:it.id})),...compose.uploads.map(f=>({name:f.name,size:f.size,file:f}))];
  const total=atts.reduce((t,a)=>t+a.size,0);
  compose.ready={to,cc,subject:subj.text,bodyText:body.text,html:'<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">'+esc(body.text).replace(/\n/g,'<br>')+'</div>',atts,missing};
  $('#modal').innerHTML=`<h2>Check before sending</h2>
@@ -984,7 +1168,7 @@ async function mailSend(){
  if(!confirm('Send this email now to '+r.to.map(x=>x.email).join(', ')+'?\n\nIt will be sent from '+state.me.email+' and saved in your Sent Items.'))return;
  const btn=$('#btnMailSend');btn.disabled=true;btn.textContent='Sending…';
  try{
-  const attachments=[];for(const a of r.atts){const blob=a.file||await STORE.getFile(a.doc.path);attachments.push({'@odata.type':'#microsoft.graph.fileAttachment',name:a.name,contentType:blob.type||'application/octet-stream',contentBytes:await blobToB64(blob)});}
+  const attachments=[];for(const a of r.atts){const blob=a.file||await docBlob(a.itemId?{itemId:a.itemId}:a.doc);attachments.push({'@odata.type':'#microsoft.graph.fileAttachment',name:a.name,contentType:blob.type||'application/octet-stream',contentBytes:await blobToB64(blob)});}
   await graph('POST','/me/sendMail',{body:{message:{subject:r.subject,body:{contentType:'HTML',content:r.html},toRecipients:r.to.map(x=>({emailAddress:{address:x.email,name:x.name||undefined}})),ccRecipients:r.cc.map(x=>({emailAddress:{address:x.email}})),attachments},saveToSentItems:true}});
   const m=getMatter(draft.id);const rec={id:uid(),dir:'out',subject:r.subject,from:state.me.name+' <'+state.me.email+'>',to:r.to.map(x=>x.email).join('; '),cc:r.cc.map(x=>x.email).join('; '),date:new Date().toISOString(),preview:r.bodyText.slice(0,200),bodyText:r.bodyText,attachments:r.atts.map(a=>a.name),savedBy:state.me.name,savedAt:Date.now()};
   const up=await STORE.putFile(matterFolder(m)+'/Correspondence/'+safeName(todayISO()+' SENT '+r.subject).slice(0,100)+' '+uid().slice(-4)+'.html',new Blob(['<html><body><p><b>From:</b> '+esc(rec.from)+'<br><b>To:</b> '+esc(rec.to)+(rec.cc?'<br><b>Cc:</b> '+esc(rec.cc):'')+'<br><b>Sent:</b> '+esc(fmtStamp(Date.now()))+'<br><b>Subject:</b> '+esc(rec.subject)+'<br><b>Attachments:</b> '+esc(rec.attachments.join(', '))+'</p><hr>'+r.html+'</body></html>'],{type:'text/html'}));
