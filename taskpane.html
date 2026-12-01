@@ -343,7 +343,7 @@ function contactName(id){const c=getContact(id);return c?c.name+(c.company?' ('+
 function clientNames(m){return (m.clients||[]).map(id=>{const c=getContact(id);return c?c.name:'';}).filter(Boolean).join(', ');}
 
 function newChecklist(type){return (CHECKLISTS[type]||[]).map(([k,t])=>({id:uid(),k,text:t,done:false,doneAt:null}));}
-function blankMatter(){return {id:null,number:'',type:'Purchase',status:'Enquiry',residential:true,clients:[],address:'',lotDp:'',titleRef:'',price:null,deposit:null,otherParty:'',otherSide:'',agent:'',lender:'',notes:'',dates:{exchange:'',finance:'',buildingPest:'',settlement:'',settlementAuto:true,coolingOffWaived:false,coolingOffOverride:''},dateDone:{},customDates:[],checklist:[],fileNotes:[],adjustments:[],documents:[],correspondence:[],orders:[],signing:[],created:null,updated:null};}
+function blankMatter(){return {id:null,number:'',type:'Purchase',status:'Enquiry',residential:true,clients:[],address:'',lotDp:'',titleRef:'',titleType:'',propertyArea:'',councilName:'',councilRatesAnnual:null,waterRatesQuarterly:null,price:null,deposit:null,depositBalance:null,depositBalanceDue:'',dutyAmount:null,otherParty:'',otherSide:'',otherSideRef:'',otherSidePostal:'',agent:'',lender:'',notes:'',dates:{exchange:'',finance:'',buildingPest:'',settlement:'',settlementAuto:true,coolingOffWaived:false,coolingOffOverride:''},dateDone:{},customDates:[],checklist:[],fileNotes:[],adjustments:[],documents:[],correspondence:[],orders:[],signing:[],created:null,updated:null};}
 
 /* ================= Date logic per matter ================= */
 function coolingOffApplies(m){return m.type!=='Property Transfer'&&m.residential!==false;}
@@ -478,7 +478,7 @@ function encPath(p){return p.split('/').map(encodeURIComponent).join('/');}
    MatterManager/settings/settings.json, MatterManager/precedent-files/{id}.docx, MatterManager/Matter Files/{matter no}/...
    Every write uses If-Match with the item's eTag (or conflictBehavior=fail for new items), so a stale save gets HTTP 412. */
 const GraphStore={
- name:'cloud',driveId:null,siteId:null,root:'MatterManager',base:'MatterManager',webUrl:null,
+ name:'cloud',driveId:null,siteId:null,root:'MatterManager',base:'MatterManager',webUrl:null,contactsIndexEtag:null,
  itemUrl(rel,useBase){return '/drives/'+this.driveId+'/root:/'+encPath((useBase?this.base:this.root)+'/'+rel);},
  /* base = shared settings folder (also company 1's folder, so v1/v2 data stays where it is); root = the selected company's folder */
  async setRoot(root){this.root=root;await this.ensureFolder('');await this.learnFolders(root);for(const k of [...KINDS,'precedent-files','Matter Files'])await this.ensureFolder(k);},
@@ -517,14 +517,64 @@ const GraphStore={
   return out;
  },
  async download(item){const u=item['@microsoft.graph.downloadUrl'];if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');},
+ isIndexName(name){return String(name||'').toLowerCase()==='_index.json';},
+ async contactsIndexItem(){
+  const r=await graph('GET',this.itemUrl('contacts/_index.json')+'?$select=id,name,eTag,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl',{allow404:true});
+  if(r.status===404)return null;return await r.json();
+ },
+ async getContactsIndex(){
+  const item=await this.contactsIndexItem();if(!item)return null;
+  const c=await this.download(item);let rec;try{rec=await c.json();}catch(e){return null;}
+  if(!rec||rec.kind&&rec.kind!=='contacts-index'){/* still accept a well-formed contacts list */}
+  return {rec,etag:item.eTag,item};
+ },
+ async putContactsIndex(index){
+  const r=await graph('PUT',this.itemUrl('contacts/_index.json')+':/content?@microsoft.graph.conflictBehavior=replace',{body:JSON.stringify(index),headers:{'Content-Type':'application/json'}});
+  const j=await r.json();this.contactsIndexEtag=j.eTag;return j.eTag;
+ },
+ async writeContactsIndexFrom(recs){
+  const Imp=window.AwmmContactImport;if(!Imp)return null;
+  const list=(recs||[]).filter(c=>c&&c.id&&c.id!=='_index').map(c=>Imp.indexEntry(c));
+  return this.putContactsIndex(Imp.buildIndex(list));
+ },
+ async loadContacts(){
+  const idx=await this.getContactsIndex();
+  const indexed=idx&&idx.rec&&Array.isArray(idx.rec.contacts)?idx.rec.contacts.filter(c=>c&&c.id&&c.id!=='_index'):null;
+  if(indexed&&indexed.length){
+   this.contactsIndexEtag=idx.etag;
+   return indexed.map(c=>({rec:Object.assign({_fromIndex:true},c),etag:undefined}));
+  }
+  const files=(await this.listChildren('contacts')).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));
+  if(indexed&&!files.length){
+   this.contactsIndexEtag=idx.etag;
+   return [];
+  }
+  const recs=await this.fetchRecords(files.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i})));
+  this.contactsIndexEtag=null;
+  if(recs.length){
+   try{await this.writeContactsIndexFrom(recs.map(x=>x.rec));}catch(e){console.warn('contacts index',e);}
+  }
+  return recs;
+ },
  async listVersions(){
   const out={};
-  await Promise.all(KINDS.map(async k=>{const items=(await this.listChildren(k)).filter(i=>/\.json$/.test(i.name));out[k]=items.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i}));}));
+  await Promise.all(KINDS.map(async k=>{
+   if(k==='contacts'){
+    const item=await this.contactsIndexItem();
+    if(item){out[k]=[{id:'__index__',etag:item.eTag,item,isIndex:true}];return;}
+   }
+   const items=(await this.listChildren(k)).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));
+   out[k]=items.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i}));
+  }));
   return out;
  },
- async fetchRecords(list){const res=[];let i=0;const worker=async()=>{while(i<list.length){const x=list[i++];try{const r=await this.download(x.item);res.push({rec:await r.json(),etag:x.etag});}catch(e){console.warn('skip',x.id,e);}}};await Promise.all([1,2,3,4,5,6].map(worker));return res;},
+ async fetchRecords(list){const res=[];let i=0;const worker=async()=>{while(i<list.length){const x=list[i++];if(x.isIndex)continue;try{const r=await this.download(x.item);res.push({rec:await r.json(),etag:x.etag});}catch(e){console.warn('skip',x.id,e);}}};await Promise.all([1,2,3,4,5,6].map(worker));return res;},
  async loadAll(){
-  const v=await this.listVersions();const out={};for(const k of KINDS)out[k]=await this.fetchRecords(v[k]);
+  const out={};
+  for(const k of KINDS){
+   if(k==='contacts')out[k]=await this.loadContacts();
+   else{const items=(await this.listChildren(k)).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));out[k]=await this.fetchRecords(items.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i})));}
+  }
   const s=await this.getSettings();return {kinds:out,settings:s&&s.rec,settingsEtag:s&&s.etag};
  },
  async get(kind,id){
@@ -618,8 +668,11 @@ function removeCached(kind,id){state[kind]=state[kind].filter(x=>x.id!==id);dele
 function getRec(kind,id){return state[kind].find(x=>x.id===id);}
 async function saveRec(kind,rec,opts={}){
  rec._meta={by:state.me.name||state.me.email||'Unknown user',email:state.me.email||'',at:Date.now()};rec.updated=rec._meta.at;if(!rec.companyId)rec.companyId=state.company;
+ if(kind==='contacts'&&rec._fromIndex)delete rec._fromIndex;
  const etag=state.etags[kind][rec.id];const isNew=opts.isNew!=null?opts.isNew:(etag==null&&!getRec(kind,rec.id));
- const v=await STORE.put(kind,rec,isNew?null:etag,isNew);upsert(kind,rec,v);return rec;
+ const v=await STORE.put(kind,rec,isNew?null:etag,isNew);upsert(kind,rec,v);
+ if(kind==='contacts')scheduleContactsIndexWrite();
+ return rec;
 }
 async function refreshRec(kind,id){const r=await STORE.get(kind,id);if(r){upsert(kind,r.rec,r.etag);return r.rec;}removeCached(kind,id);return null;}
 /* Apply a small change (tick, note, task done...) and retry on conflict using the latest saved version. */
@@ -653,7 +706,7 @@ function conflictDialog(kind,conflicts,theirs){
   const done=v=>{closeModal();res(v);};$('#cfCancel').onclick=()=>done('cancel');$('#cfTheirs').onclick=()=>done('theirs');$('#cfMine').onclick=()=>done('mine');
  });
 }
-async function deleteRec(kind,id){await STORE.del(kind,id,state.etags[kind][id]);removeCached(kind,id);}
+async function deleteRec(kind,id){await STORE.del(kind,id,state.etags[kind][id]);removeCached(kind,id);if(kind==='contacts')scheduleContactsIndexWrite();}
 
 /* ================= Settings (shared) ================= */
 async function saveSettingsMut(fn){
@@ -685,6 +738,55 @@ function staffList(all){const list=(state.settings.staff||[]).filter(s=>all||sta
 function staffName(email){const s=staffList().find(x=>x.email===email);return s?s.name:(email||'');}
 
 /* ================= Load and sync ================= */
+/* ================= Contacts index (lazy-load; never treat _index.json as a contact) ================= */
+let contactsIndexTimer=null;
+function scheduleContactsIndexWrite(ms){
+ if(state.mode!=='cloud'||STORE!==GraphStore)return;
+ if(contactsIndexTimer)clearTimeout(contactsIndexTimer);
+ contactsIndexTimer=setTimeout(()=>{contactsIndexTimer=null;writeContactsIndexNow().catch(e=>console.warn('contacts index',e));},ms==null?400:ms);
+}
+async function writeContactsIndexNow(){
+ if(state.mode!=='cloud'||STORE!==GraphStore||!GraphStore.writeContactsIndexFrom)return;
+ try{await GraphStore.writeContactsIndexFrom(state.contacts);}catch(e){console.warn('contacts index',e);}
+}
+async function applyContactsIndex(idx,changedIds){
+ if(!idx||!idx.rec||!Array.isArray(idx.rec.contacts))return 0;
+ const entries=idx.rec.contacts.filter(c=>c&&c.id&&c.id!=='_index');
+ const byId=new Map(entries.map(c=>[c.id,c]));
+ let changed=0;
+ for(const e of entries){
+  const cur=getRec('contacts',e.id);
+  if(!cur){
+   upsert('contacts',Object.assign({_fromIndex:true},e));changed++;if(changedIds)changedIds.push(e.id);
+  }else if(cur._fromIndex){
+   upsert('contacts',Object.assign({_fromIndex:true},e));changed++;if(changedIds)changedIds.push(e.id);
+  }else if((e.updated||0)>(cur.updated||0)){
+   try{const r=await STORE.get('contacts',e.id);if(r){upsert('contacts',Object.assign({},r.rec,{_fromIndex:false}),r.etag);changed++;if(changedIds)changedIds.push(e.id);}}
+   catch(err){upsert('contacts',Object.assign({_fromIndex:true},e));changed++;if(changedIds)changedIds.push(e.id);}
+  }
+ }
+ for(const rec of state.contacts.slice()){if(!byId.has(rec.id)){removeCached('contacts',rec.id);changed++;}}
+ GraphStore.contactsIndexEtag=idx.etag;
+ return changed;
+}
+async function syncContacts(changedIds){
+ const item=await GraphStore.contactsIndexItem();
+ if(!item){
+  const items=(await GraphStore.listChildren('contacts')).filter(i=>/\.json$/.test(i.name)&&!GraphStore.isIndexName(i.name));
+  const list=items.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i}));
+  let changed=0;const ids=new Set(list.map(x=>x.id));
+  const stale=list.filter(x=>state.etags.contacts[x.id]!==x.etag);
+  for(const r of await GraphStore.fetchRecords(stale)){upsert('contacts',r.rec,r.etag);changed++;if(changedIds)changedIds.push(r.rec.id);}
+  for(const rec of state.contacts.slice()){if(!ids.has(rec.id)&&state.etags.contacts[rec.id]!=null){removeCached('contacts',rec.id);changed++;}}
+  scheduleContactsIndexWrite(0);
+  return changed;
+ }
+ if(item.eTag===GraphStore.contactsIndexEtag)return 0;
+ const idx=await GraphStore.getContactsIndex();
+ return applyContactsIndex(idx,changedIds);
+}
+
+
 async function loadAll(){
  const d=await STORE.loadAll();
  KINDS.forEach(k=>{state[k]=[];state.etags[k]={};(d.kinds[k]||[]).forEach(x=>upsert(k,x.rec,x.etag));});
@@ -696,6 +798,7 @@ async function syncNow(){
  if(state.mode!=='cloud'||state.switching)return {changed:0};
  const v=await STORE.listVersions();let changed=0;const changedIds=[];
  for(const k of KINDS){
+  if(k==='contacts'){changed+=await syncContacts(changedIds);continue;}
   const list=v[k]||[];const ids=new Set(list.map(x=>x.id));
   const stale=list.filter(x=>state.etags[k][x.id]!==x.etag);
   for(const r of await STORE.fetchRecords(stale)){upsert(k,r.rec,r.etag);changed++;changedIds.push(r.rec.id);}
@@ -799,9 +902,9 @@ const FIELD_GROUPS=[
  ['Matter',[['matter_number','Matter number',m=>m.number],['matter_type','Matter type',m=>m.type],['transaction','Transaction in words (e.g. purchase, sale)',m=>transactionWord(m)],['matter_status','Matter status',m=>m.status],['today','Today (DD/MM/YYYY)',()=>fmtDate(todayISO())],['today_long','Today (e.g. 1 December 2026)',()=>longDate(todayISO())]]],
  ['Client',[['client_names','Client name(s)',m=>clientNamesJoined(m)],['client_salutation','Client salutation (e.g. Dear Jane and John)',m=>salutationOf(m)],['client_address','Client postal address',m=>cField(clientIds(m)[0],'address')],['client_email','Client email(s)',m=>clientIds(m).map(id=>cField(id,'email')).filter(Boolean).join('; ')],['client_phone','Client phone',m=>clientIds(m).map(id=>cField(id,'phone')||cField(id,'mobile')).filter(Boolean).join('; ')],['client_mobile','Client mobile',m=>clientIds(m).map(id=>cField(id,'mobile')).filter(Boolean).join('; ')],['client_dob','Client date(s) of birth',m=>clientIds(m).map(id=>fmtDate(cField(id,'dob'))).filter(Boolean).join('; ')],['client_voi_date','Client ID verified (VOI) date',m=>clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?fmtDate(c.aml.date):'';}).filter(Boolean).join('; ')],['client_voi_method','Client VOI method',m=>[...new Set(clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?c.aml.method:'';}).filter(Boolean))].join('; ')]]],
  ['Parties',[['vendor_names','Vendor name(s) (client on a sale, other party on a purchase)',m=>isSale(m)?clientNamesJoined(m):(m.otherParty||'')],['purchaser_names','Purchaser name(s) (client on a purchase, other party on a sale)',m=>isSale(m)?(m.otherParty||''):clientNamesJoined(m)],['other_party_names','Other party (vendor / purchaser) name(s)',m=>m.otherParty]]],
- ['Property and money',[['property_address','Property address',m=>m.address],['lot_dp','Lot / DP (lot and plan)',m=>m.lotDp],['title_ref','Title reference (folio identifier)',m=>m.titleRef],['price','Price (e.g. $850,000.00)',m=>m.price!=null&&m.price!==''?letterMoney(m.price):''],['deposit','Deposit',m=>m.deposit!=null&&m.deposit!==''?letterMoney(m.deposit):''],['balance','Balance (price less deposit)',m=>(m.price!=null&&m.price!==''&&m.deposit!=null&&m.deposit!=='')?letterMoney(m.price-m.deposit):'']]],
+ ['Property and money',[['property_address','Property address',m=>m.address],['lot_dp','Lot / DP (lot and plan)',m=>m.lotDp],['title_ref','Title reference (folio identifier)',m=>m.titleRef],['title_type','Title type (e.g. Torrens, Strata, Old System)',m=>m.titleType||''],['property_area','Land / unit area',m=>m.propertyArea||''],['council_name','Council name',m=>m.councilName||''],['council_rates_annual','Annual council rates',m=>m.councilRatesAnnual!=null&&m.councilRatesAnnual!==''?letterMoney(m.councilRatesAnnual):''],['water_rates_quarterly','Quarterly water rates',m=>m.waterRatesQuarterly!=null&&m.waterRatesQuarterly!==''?letterMoney(m.waterRatesQuarterly):''],['price','Price (e.g. $850,000.00)',m=>m.price!=null&&m.price!==''?letterMoney(m.price):''],['deposit','Deposit',m=>m.deposit!=null&&m.deposit!==''?letterMoney(m.deposit):''],['deposit_balance','Balance of deposit still to be paid',m=>m.depositBalance!=null&&m.depositBalance!==''?letterMoney(m.depositBalance):''],['deposit_balance_due','Balance of deposit due date',m=>fmtDate(m.depositBalanceDue)],['deposit_balance_due_long','Balance of deposit due date (long)',m=>longDate(m.depositBalanceDue)],['duty_amount','Transfer duty',m=>m.dutyAmount!=null&&m.dutyAmount!==''?letterMoney(m.dutyAmount):''],['balance','Balance (price less deposit)',m=>(m.price!=null&&m.price!==''&&m.deposit!=null&&m.deposit!=='')?letterMoney(m.price-m.deposit):'']]],
  ['Key dates',[['exchange_date','Exchange date (DD/MM/YYYY)',m=>fmtDate(m.dates&&m.dates.exchange)],['exchange_date_long','Exchange date (long)',m=>longDate(m.dates&&m.dates.exchange)],['contract_date','Date of contract (= exchange date, long)',m=>longDate(m.dates&&m.dates.exchange)],['cooling_off_end','Cooling-off ends (e.g. 5:00pm on Tuesday 8 December 2026)',m=>{const c=coolingOff(m);return c&&c.date?'5:00pm on '+weekdayLong(c.date):(c&&c.waived?'not applicable (waived)':'');}],['finance_date','Finance approval due',m=>fmtDate(m.dates&&m.dates.finance)],['finance_date_long','Finance approval due (long)',m=>longDate(m.dates&&m.dates.finance)],['building_pest_date','Building and pest due',m=>fmtDate(m.dates&&m.dates.buildingPest)],['building_pest_date_long','Building and pest due (long)',m=>longDate(m.dates&&m.dates.buildingPest)],['settlement_date','Settlement date',m=>fmtDate(m.dates&&m.dates.settlement)],['settlement_date_long','Settlement date (long)',m=>longDate(m.dates&&m.dates.settlement)],['duty_due_date','Duty due date',m=>fmtDate(dutyDue(m))],['duty_due_date_long','Duty due date (long)',m=>longDate(dutyDue(m))]]],
- ['Other side, agent and lender',[['other_side_name',"Other side's conveyancer / solicitor",m=>cField(m.otherSide,'name')],['other_side_firm',"Other side's firm",m=>cField(m.otherSide,'company')||cField(m.otherSide,'name')],['other_side_email',"Other side's email",m=>cField(m.otherSide,'email')],['other_side_phone',"Other side's phone",m=>cField(m.otherSide,'phone')],['agent_name','Agent name',m=>cField(m.agent,'name')],['agent_firm','Agency',m=>cField(m.agent,'company')],['agent_email','Agent email',m=>cField(m.agent,'email')],['agent_phone','Agent phone',m=>cField(m.agent,'phone')],['lender','Lender',m=>cField(m.lender,'company')||cField(m.lender,'name')]]],
+ ['Other side, agent and lender',[['other_side_name',"Other side's conveyancer / solicitor",m=>cField(m.otherSide,'name')],['other_side_firm',"Other side's firm",m=>cField(m.otherSide,'company')||cField(m.otherSide,'name')],['other_side_email',"Other side's email",m=>cField(m.otherSide,'email')],['other_side_phone',"Other side's phone",m=>cField(m.otherSide,'phone')],['other_side_address',"Other side's postal address",m=>(m.otherSidePostal||'').trim()||cField(m.otherSide,'address')],['other_side_ref',"Other side's reference (Your ref)",m=>m.otherSideRef||''],['agent_name','Agent name',m=>cField(m.agent,'name')],['agent_firm','Agency',m=>cField(m.agent,'company')],['agent_email','Agent email',m=>cField(m.agent,'email')],['agent_phone','Agent phone',m=>cField(m.agent,'phone')],['lender','Lender',m=>cField(m.lender,'company')||cField(m.lender,'name')]]],
  ['Adjustments (latest saved in the matter)',[['adjustment_net','Net settlement adjustment (amount)',m=>{const a=latestAdj(m);return a?letterMoney(Math.abs(a.net)):'';}],['adjustment_net_direction','Who the net adjustment favours',m=>{const a=latestAdj(m);return a?(a.net>=0?'payable by the purchaser to the vendor':'allowed to the purchaser'):'';}],['settlement_balance','Balance payable at settlement (after adjustments)',m=>{const a=latestAdj(m);return a&&a.balance!=null?letterMoney(a.balance):'';}],
   ['water_usage_supplier','Water usage – supplier',m=>{const w=latestWater(m);return w?w.supplier:'';}],['water_usage_kl','Water usage – kL (measured or estimated)',m=>{const w=latestWater(m);return w?String(w.kl):'';}],['water_usage_days','Water usage – days since last reading',m=>{const w=latestWater(m);return w?String(w.days):'';}],['water_usage_rate','Water usage – rate per kL',m=>{const w=latestWater(m);return w?'$'+w.rate+' per kL'+(w.sewerRate?' plus sewerage $'+w.sewerRate+' per kL':''):'';}],['water_usage_reading_date','Water usage – last meter reading date',m=>{const w=latestWater(m);return w?longDate(w.from):'';}],['water_usage_amount','Water usage adjustment (amount)',m=>{const w=latestWater(m);return w?letterMoney(Math.abs(w.adj)):'';}],['water_usage_credit_to','Water usage – who is credited',m=>{const w=latestWater(m);return w?(w.adj<=0?'the purchaser':'the vendor'):'';}],['water_usage_workings','Water usage – workings',m=>{const w=latestWater(m);return w?w.workings:'';}]]],
  ['Firm (selected company)',[['conveyancer_name','Conveyancer name',()=>state.settings.conveyancerName||state.me.name],['conveyancer_email','Conveyancer email',()=>state.me.email||activeCompany().email||state.settings.firmEmail],['firm_name','Company name',()=>activeCompany().name],['firm_abn','Company ABN',()=>activeCompany().abn],['firm_licence','Company licence number',()=>activeCompany().licence],['firm_phone','Company phone',()=>activeCompany().phone||(activeCompany().id==='c1'?FIRM.phone:'')],['firm_email','Company email',()=>activeCompany().email||state.settings.firmEmail],['firm_logo','Company logo (Word documents only)',()=>activeCompany().logo&&activeCompany().logo.b64?LOGO_MARK:'']]]
@@ -889,7 +992,7 @@ function viewPrecedents(){
  const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();
  app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div><span class="spacer"></span>
- <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
+ <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn sec" data-act="importFirmPrec" id="btnImportFirmPrec">Import firm precedents</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
  <div class="card"><div class="row"><div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="pq" placeholder="Search precedents – name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
  ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':p.kind==='email'?'Email':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
  <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table><div class="empty" id="pqNone" hidden>No precedents match your search.</div><p class="hint" id="pqCount"></p>`:'<div class="empty">No precedents yet. Add the starter precedents or upload your own Word templates.</div>'}</div>
@@ -1060,6 +1163,50 @@ async function generateDoc(mid,pid,save){
  downloadBlob(r.blob,name);
  if(save){await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{missing:r.missing,precedentId:p.id,note:note(name)});}
  return r;
+}
+
+function firmPrecPackBase(){return (typeof siteBase==='function'?siteBase():(location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')))+'precedents-pack/';}
+async function importFirmPrecedents(){
+ const btn=$('#btnImportFirmPrec');if(btn){if(btn.disabled)return;btn.disabled=true;btn.textContent='Importing…';}
+ const base=firmPrecPackBase();
+ try{
+  const res=await fetch(base+'manifest.json',{cache:'no-store'});
+  if(!res.ok)throw new Error('Could not load the firm precedents pack from this site ('+res.status+'). Upload the precedents-pack folder next to index.html.');
+  const man=await res.json();
+  const list=(man.precedents||[]).filter(p=>p.kind==='docx'&&p.file);
+  if(!list.length){alert('No Word precedents found in the pack.');return;}
+  if(!confirm('Import '+list.length+' firm precedents?\n\nStarter precedents and templates you added yourself will not be changed. Previously imported firm precedents with the same id will be updated.'))return;
+  let added=0,updated=0,failed=0;
+  for(const p of list){
+   try{
+    const fr=await fetch(base+p.file,{cache:'no-store'});
+    if(!fr.ok)throw new Error('Missing file '+p.file+' ('+fr.status+')');
+    const buf=await fr.arrayBuffer();
+    const fields=docxFields(buf).fields;
+    const existing=state.precedents.filter(x=>x.importId===p.id).sort((a,b)=>(a.created||0)-(b.created||0));
+    for(const dup of existing.slice(1))await deleteRec('precedents',dup.id);
+    const cur=existing[0];
+    if(!cur){
+     const rec={id:uid(),importId:p.id,importVersion:man.version,name:p.name,kind:'docx',matterTypes:p.matterTypes||[],description:p.description||'',created:Date.now(),fields};
+     rec.filePath='precedent-files/'+rec.id+'.docx';
+     rec.fileName=safeName(p.name)+'.docx';
+     await STORE.putFile(rec.filePath,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+     await saveRec('precedents',rec,{isNew:true});
+     added++;
+    }else{
+     const filePath=cur.filePath||('precedent-files/'+cur.id+'.docx');
+     await STORE.putFile(filePath,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+     await mutateRec('precedents',cur.id,x=>{Object.assign(x,{importVersion:man.version,name:p.name,kind:'docx',matterTypes:p.matterTypes||[],description:p.description||'',fields,filePath,fileName:safeName(p.name)+'.docx'});});
+     updated++;
+    }
+   }catch(e){console.warn('firm prec',p&&p.id,e);failed++;}
+  }
+  const msg=added+' added, '+updated+' updated'+(failed?'. '+failed+' could not be imported.':'');
+  toast(msg);
+  if(failed)alert(msg);
+  if(current.view==='precedents')viewPrecedents();
+ }catch(e){alert(e.message||String(e));}
+ finally{if(btn){btn.disabled=false;btn.textContent='Import firm precedents';}}
 }
 
 function tabMatterPrec(b){
