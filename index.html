@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.1.0-letters-in-sharepoint">
+<meta name="awmm-version" content="2.2.0-contacts-in-matter">
 <title>Matter Manager</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314284b'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3EAW%3C/text%3E%3C/svg%3E">
 <style>
@@ -81,7 +81,12 @@ textarea{min-height:80px;resize:vertical}
 .tabs button:disabled{opacity:.4;cursor:not-allowed}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .chip{background:#e8edf6;border-radius:20px;padding:3px 6px 3px 10px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip.openable{cursor:pointer}
+.chip.openable:hover{background:#d5deee}
 .chip button{border:none;background:none;cursor:pointer;color:var(--muted);font-size:15px;line-height:1}
+.chip button:hover{color:var(--red)}
+.w-open{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--navy);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.w-open:hover{color:var(--blue)}
 .check{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--line)}
 .check input{margin-top:3px;width:17px;height:17px}
 .check.done .t{color:var(--muted);text-decoration:line-through}
@@ -912,13 +917,15 @@ function renderMatterPage(){
  <div class="tabs">${tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${activeTab===k?'active':''}" ${isNew&&k!=='details'?'disabled title="Create the matter first"':''}>${l}</button>`).join('')}</div>
  <div id="tabBody"></div>`;
  renderTab();
+ setDirty(draftDirty);
 }
 function renderTab(){
  const b=$('#tabBody');if(!b)return;
  ({details:tabDetails,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,docs:tabDocs,mail:tabMail,integr:tabIntegr}[activeTab]||tabDetails)(b);
 }
 function contactField(field,label,cat){
- return `<div><label class="f">${label}</label><div class="row" style="flex-wrap:nowrap"><select data-bind="${field}">${contactOpts(draft[field],cat)}</select><button class="btn sec sm" data-act="newContactFor" data-field="${field}" data-cat="${esc(cat)}" title="Add a new contact">+ New</button></div></div>`;
+ const id=draft[field]||'';
+ return `<div><label class="f">${label}</label><div class="row" style="flex-wrap:nowrap"><select data-bind="${field}" data-contact-field="${field}">${contactOpts(id,cat)}</select><button class="btn sec sm" data-act="openMatterContact" data-field="${field}" data-id="${esc(id)}" ${id?'':'disabled'} title="Open the contact card">Open</button><button class="btn sec sm" data-act="newContactFor" data-field="${field}" data-cat="${esc(cat)}" title="Add a new contact">+ New</button></div></div>`;
 }
 function tabDetails(b){
  const d=draft;
@@ -927,7 +934,7 @@ function tabDetails(b){
  <div><label class="f">Status</label><select data-bind="status" id="fStatus">${opts(STATUSES,d.status)}</select></div>
  <div><label class="f">Residential property?</label><label style="display:flex;gap:8px;align-items:center;padding-top:7px"><input type="checkbox" data-bind="residential" data-rerender="1" ${d.residential!==false?'checked':''}> Yes – statutory cooling-off applies to purchases</label></div>
  <div class="span3"><label class="f">Client(s)</label>
-  <div class="chips">${(d.clients||[]).map(id=>`<span class="chip">${esc(contactName(id)||'(deleted contact)')} ${getContact(id)?voiBadge(getContact(id)):''}<button data-act="rmClient" data-id="${id}" title="Remove">&times;</button></span>`).join('')||'<span class="hint">No client linked yet.</span>'}</div>
+  <div class="chips">${(d.clients||[]).map(id=>{const c=getContact(id);const name=esc(contactName(id)||'(deleted contact)');return c?`<span class="chip openable" data-act="editContact" data-id="${id}" title="Open contact card">${name} ${voiBadge(c)}<button data-act="rmClient" data-id="${id}" title="Remove">&times;</button></span>`:`<span class="chip">${name}<button data-act="rmClient" data-id="${id}" title="Remove">&times;</button></span>`;}).join('')||'<span class="hint">No client linked yet.</span>'}</div>
   <div class="row" style="flex-wrap:nowrap"><select id="addClient" data-change="addClient"><option value="">Link an existing contact as client…</option>${state.contacts.filter(c=>!(d.clients||[]).includes(c.id)).sort((a,b)=>(a.category==='Client'?0:1)-(b.category==='Client'?0:1)||a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.category)}</option>`).join('')}</select><button class="btn sec sm" data-act="newContactFor" data-field="clients" data-cat="Client">+ New client</button></div></div>
  <div class="span2"><label class="f">Property address</label><input type="text" data-bind="address" id="fAddress" value="${esc(d.address)}" placeholder="Street, suburb, NSW postcode"></div>
  <div><label class="f">Lot / DP (or SP)</label><input type="text" data-bind="lotDp" id="fLotDp" value="${esc(d.lotDp)}" placeholder="e.g. Lot 12 DP 123456"></div>
@@ -1040,7 +1047,7 @@ function matterWidgets(m){
   <div class="widget"><div class="wt">Next step</div><div id="wNext">${esc(nextStep(m)||'All checklist steps done')}</div><div class="hint">${done} of ${cl.length} workflow steps done</div><div class="bar"><span style="width:${cl.length?Math.round(done*100/cl.length):0}%"></span></div></div>
   <div class="widget"><div class="wt">Critical dates</div>${crit?`<ul class="wlist" id="wCrit">${crit}</ul>`:'<div class="hint">No upcoming critical dates. Enter the exchange date to calculate them.</div>'}</div>
   <div class="widget"><div class="wt">Open tasks</div>${tasks.length?`<ul class="wlist">${tasks.map(x=>`<li>${esc(x.title)}${x.due?' <span class="hint">due '+esc(fmtDate(x.due))+'</span>':''}</li>`).join('')}</ul>`:'<div class="hint">No open tasks for this matter.</div>'}</div>
-  <div class="widget"><div class="wt">Clients &amp; VOI</div>${(m.clients||[]).map(getContact).filter(Boolean).map(c=>`<div>${esc(c.name)} ${voiBadge(c)}${c.mobile||c.phone?' <span class="hint">'+phoneLinks(c)+'</span>':''}</div>`).join('')||'<div class="hint">No client linked.</div>'}${vo.length?'<div class="hint" style="color:var(--red)">Verify identity before acting.</div>':''}</div>
+  <div class="widget"><div class="wt">Clients &amp; VOI</div>${(m.clients||[]).map(getContact).filter(Boolean).map(c=>`<div><button type="button" class="w-open" data-act="editContact" data-id="${c.id}" title="Open contact card">${esc(c.name)}</button> ${voiBadge(c)}${c.mobile||c.phone?' <span class="hint">'+phoneLinks(c)+'</span>':''}</div>`).join('')||'<div class="hint">No client linked.</div>'}${vo.length?'<div class="hint" style="color:var(--red)">Verify identity before acting.</div>':''}</div>
  </div>`;
 }
 /* ================= Contacts ================= */
@@ -1124,8 +1131,12 @@ async function saveContactFromModal(){
  Object.assign(base,{name,category:$('#cCat').value,company:$('#cCompany').value.trim(),phone:$('#cPhone').value.trim(),mobile:$('#cMobile').value.trim(),email,dob:dv('cDob'),address:$('#cAddress').value.trim(),salutation:$('#cSalutation').value.trim(),notes:$('#cNotes').value,aml});
  const saved=id?await saveWithMerge('contacts',contactBase||getContact(id),base):await saveRec('contacts',base,{isNew:true});
  if(!saved)return;closeModal();toast('Contact saved');
- if(contactCtx&&draft&&current.view==='matter'){if(contactCtx.field==='clients'){draft.clients=draft.clients||[];if(!draft.clients.includes(saved.id))draft.clients.push(saved.id);}else draft[contactCtx.field]=saved.id;setDirty(true);renderTab();}
- else if(contactCtx&&contactCtx.onSaved){contactCtx.onSaved(saved);}
+ if(contactCtx&&draft&&current.view==='matter'){
+  if(contactCtx.field==='clients'){draft.clients=draft.clients||[];if(!draft.clients.includes(saved.id)){draft.clients.push(saved.id);setDirty(true);}}
+  else if(contactCtx.field&&draft[contactCtx.field]!==saved.id){draft[contactCtx.field]=saved.id;setDirty(true);}
+ }
+ if(current.view==='matter'&&draft)renderMatterPage();
+ else if(contactCtx&&contactCtx.onSaved)contactCtx.onSaved(saved);
  else if(current.view==='contacts')renderContactList();
  contactCtx=null;
 }
@@ -2258,6 +2269,7 @@ document.addEventListener('change',e=>{
  if(el.dataset.cchange==='matter'){calc=newCalc(el.value||null);if(!el.value)calc.matterId='';renderCalc();return;}
  if(!draft||current.view!=='matter')return;
  if(el.dataset.bind){setPath(draft,el.dataset.bind,readVal(el));setDirty(true);}
+ if(el.dataset.contactField){const btn=el.parentElement&&el.parentElement.querySelector('[data-act=openMatterContact]');if(btn){btn.disabled=!el.value;if(el.value)btn.dataset.id=el.value;else btn.removeAttribute('data-id');}}
  const ch=el.dataset.change;
  if(ch==='addClient'){if(el.value){draft.clients=draft.clients||[];draft.clients.push(el.value);setDirty(true);renderTab();}return;}
  if(ch==='exchange'){const def=defaultSettlement(draft);if(def&&(draft.dates.settlementAuto!==false||!draft.dates.settlement)){draft.dates.settlement=def;draft.dates.settlementAuto=true;}renderTab();return;}
@@ -2304,7 +2316,8 @@ const actions={
  rmClient:el=>{draft.clients=draft.clients.filter(x=>x!==el.dataset.id);setDirty(true);renderTab();},
  newContactFor:el=>openContactModal(null,{field:el.dataset.field,cat:el.dataset.cat}),
  newContact:()=>openContactModal(null),
- editContact:el=>openContactModal(getContact(el.dataset.id)),
+ editContact:el=>{const c=getContact(el.dataset.id);if(c)openContactModal(c,{fromMatter:current.view==='matter'});},
+ openMatterContact:el=>{const sel=el.closest('.row')&&el.closest('.row').querySelector('select');const id=(sel&&sel.value)||el.dataset.id||(draft&&el.dataset.field&&draft[el.dataset.field])||'';const c=getContact(id);if(!c){toast('Choose a contact first');return;}openContactModal(c,{field:el.dataset.field,fromMatter:true});},
  deleteContact:el=>deleteContact(el.dataset.id),
  saveContact:()=>saveContactFromModal(),
  closeModal:()=>closeModal(),
@@ -2461,7 +2474,7 @@ async function init(){
 actions.signIn=()=>AUTH.login();
 actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 /* Test hooks (used by automated tests only) */
-window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,version:'2.1'};
+window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,version:'2.2'};
 init();
 })();
 

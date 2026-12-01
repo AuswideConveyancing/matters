@@ -80,7 +80,12 @@ textarea{min-height:80px;resize:vertical}
 .tabs button:disabled{opacity:.4;cursor:not-allowed}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .chip{background:#e8edf6;border-radius:20px;padding:3px 6px 3px 10px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip.openable{cursor:pointer}
+.chip.openable:hover{background:#d5deee}
 .chip button{border:none;background:none;cursor:pointer;color:var(--muted);font-size:15px;line-height:1}
+.chip button:hover{color:var(--red)}
+.w-open{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--navy);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.w-open:hover{color:var(--blue)}
 .check{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--line)}
 .check input{margin-top:3px;width:17px;height:17px}
 .check.done .t{color:var(--muted);text-decoration:line-through}
