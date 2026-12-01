@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Save to matter</title>
+<title>Matter Manager</title>
 <!-- Office.js must be loaded from Microsoft's CDN (Microsoft requirement for add-ins). -->
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <style>
@@ -207,13 +207,21 @@ body{background:#fff}
 </head>
 <body>
 <div id="tpApp">
- <h1>Save to matter</h1>
+ <h1 id="tpTitle">File to matter</h1>
  <div id="tpEmail"></div>
  <div id="tpCompanyRow"><label class="f">Company</label><select id="tpCompany"></select></div>
  <label class="f" style="margin-top:8px">Matter</label><input type="search" id="tpSearch" placeholder="Search matter number, address or client…">
  <div id="tpList"><div class="empty">Signing in…</div></div>
- <label class="hint" style="display:block;margin-bottom:8px"><input type="checkbox" id="tpAtt" checked> Also save attachments as matter documents</label>
- <button class="btn" id="tpSave" disabled>Choose a matter</button>
+ <div id="tpReadActions">
+  <label class="hint" style="display:block;margin-bottom:8px"><input type="checkbox" id="tpAtt" checked> Also save attachments as matter documents</label>
+  <button class="btn" id="tpSave" disabled>Choose a matter</button>
+ </div>
+ <div id="tpComposeActions" hidden>
+  <label class="f">Email template (optional)</label>
+  <select id="tpTpl"><option value="">— matter details only —</option></select>
+  <button class="btn" id="tpInsert" disabled style="margin-top:10px">Insert matter details</button>
+  <p class="hint">This only writes into the draft you have open. It does not send the email.</p>
+ </div>
  <div id="tpMsg" style="margin-top:10px"></div>
 </div>
 <div id="toast" class="toast"></div><div id="modalWrap" hidden></div>
@@ -873,7 +881,7 @@ function seedB64(id){const s=(window.STARTER_PRECEDENTS||[]).find(x=>x.id===id);
 const pFilter={type:'',q:''};
 function filterPrecRows(){const q=(pFilter.q||'').trim();let n=0;const rows=$$('#precTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});
  if($('#pqClear'))$('#pqClear').hidden=!q;if($('#pqNone'))$('#pqNone').hidden=!(rows.length&&!n);if($('#pqCount'))$('#pqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';}
-function precKind(p){return p.kind==='docx'?'Word letter':'Text / email template';}
+function precKind(p){return p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email template';}
 function precMatches(p,q){if(!q)return true;const hay=[p.name,p.description,precKind(p),p.kind,(p.matterTypes||[]).join(' ')||'all matter types',(p.fields||[]).join(' '),(p.fields||[]).map(f=>'{{'+f+'}}').join(' '),p.subject].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
 function seedOutdated(){const seeds=window.STARTER_PRECEDENTS||[];return state.precedents.some(p=>{if(!p.seed)return false;const s=seeds.find(x=>x.id===p.seed);return s&&(p.seedVersion||1)<(s.version||1);})||seeds.some(s=>state.precedents.some(p=>p.seed)&&!state.precedents.some(p=>p.seed===s.id));}
 function viewPrecedents(){
@@ -881,9 +889,9 @@ function viewPrecedents(){
  const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();
  app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div><span class="spacer"></span>
- <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newTextPrec">+ Text / email template</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
+ <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
  <div class="card"><div class="row"><div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="pq" placeholder="Search precedents – name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
- ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
+ ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':p.kind==='email'?'Email':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
  <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table><div class="empty" id="pqNone" hidden>No precedents match your search.</div><p class="hint" id="pqCount"></p>`:'<div class="empty">No precedents yet. Add the starter precedents or upload your own Word templates.</div>'}</div>
  <div class="card"><h2>How merge fields work</h2><p>Type a field in your Word document exactly as <b>{{client_names}}</b>. Word sometimes splits text into pieces behind the scenes; that is handled automatically. Fields with no value in the matter are inserted as <mark class="miss">«MISSING: field_name»</mark> with yellow highlighting so they cannot be missed.</p>
  <p>Smokeball codes such as <b>[[Client/Full Name(s) (All Parties)]]</b> can be converted automatically when you upload. ${smokeballTable()}</p>
@@ -902,7 +910,7 @@ function printFieldList(){
 }
 function precModal(p,kind){
  const x=p?clone(p):{id:null,name:'',kind,matterTypes:[],description:'',subject:'',body:''};
- $('#modal').innerHTML=`<h2>${p?'Edit':'New'} ${x.kind==='docx'?'Word template':'text / email template'}</h2>
+ $('#modal').innerHTML=`<h2>${p?'Edit':'New'} ${x.kind==='docx'?'Word template':x.kind==='email'?'email template':'text template'}</h2>
  <div class="fgrid" style="grid-template-columns:1fr 1fr">
  <div class="span2"><label class="f">Name *</label><input type="text" id="pName" value="${esc(x.name)}"></div>
  <div class="span2"><label class="f">Matter types (none ticked = all)</label><div class="row">${TYPES.map(t=>`<label><input type="checkbox" class="pTypeCb" value="${esc(t)}" ${(x.matterTypes||[]).includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}</div></div>
@@ -986,7 +994,7 @@ function tabDocs(b){
  const m=draft;const cloud=state.mode==='cloud';const precs=state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const docs=(m.documents||[]).slice().sort((a,b)=>b.at-a.at);
  b.innerHTML=`<div class="card"><h2>Generate document from a precedent</h2>
- ${precs.length?`<div class="row"><select id="genPrec" style="max-width:420px">${precs.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.kind==='docx'?'Word':'text'})</option>`).join('')}</select><button class="btn sec" data-act="checkFields">Check fields</button><button class="btn" data-act="genDoc" id="btnGenDoc">${cloud?'Create letter in SharePoint':'Generate .docx'}</button></div>
+ ${precs.length?`<div class="row"><select id="genPrec" style="max-width:420px">${precs.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.kind==='docx'?'Word':p.kind==='email'?'email':'text'})</option>`).join('')}</select><button class="btn sec" data-act="checkFields">Check fields</button><button class="btn" data-act="genDoc" id="btnGenDoc">${cloud?'Create letter in SharePoint':'Generate .docx'}</button></div>
  ${cloud?`<p class="hint" style="margin-top:6px">The letter is saved in this matter's SharePoint folder (Letters) and logged as a file note. Open it in Word to edit – changes save automatically back to SharePoint. Nothing is downloaded to this computer.</p><input type="checkbox" id="genSave" checked hidden>`:`<label class="hint" style="display:block;margin-top:6px"><input type="checkbox" id="genSave" checked> Save a copy in the matter's documents (this browser) and log a file note</label>`}
  <div id="genInfo"></div>`:'<div class="empty">No precedents for this matter type yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>
  ${cloud?`<div class="card"><div class="row"><h2 style="margin:0">Letters and documents</h2><span class="spacer"></span><button class="btn sec sm" data-act="spRefresh" id="btnSpRefresh">Refresh</button><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
@@ -1006,7 +1014,7 @@ async function loadSpDocs(mid){
  const recs=(m.documents||[]);
  box.innerHTML=items.length?`<table id="spDocTable"><thead><tr><th>Name</th><th>Modified</th><th>Modified by</th><th></th></tr></thead><tbody>${items.map(it=>{const d=recs.find(x=>x.itemId===it.id);const by=it.lastModifiedBy&&it.lastModifiedBy.user?(it.lastModifiedBy.user.displayName||it.lastModifiedBy.user.email||''):'';
   return `<tr data-item="${esc(it.id)}"><td><b>${esc(it.name)}</b>${it._folder?` <span class="hint">in ${esc(it._folder)}</span>`:''}${d&&d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td class="hint">${it.lastModifiedDateTime?esc(fmtStamp(Date.parse(it.lastModifiedDateTime))):''}</td><td class="hint">${esc(by)}</td>
-  <td class="num">${openButtons(it)} <button class="btn sec sm" data-act="spAttach" data-item="${esc(it.id)}">Attach to email</button> <button class="btn sec sm" data-act="spRename" data-item="${esc(it.id)}">Rename</button> <button class="btn danger sm" data-act="spDelete" data-item="${esc(it.id)}">Delete</button></td></tr>`;}).join('')}</tbody></table>`:'<div class="empty">No letters or documents in this matter\'s SharePoint folder yet.</div>';
+  <td class="num">${openButtons(it)} <button class="btn sec sm" data-act="spAttach" data-item="${esc(it.id)}">Email</button> <button class="btn sec sm" data-act="spRename" data-item="${esc(it.id)}">Rename</button> <button class="btn danger sm" data-act="spDelete" data-item="${esc(it.id)}">Delete</button></td></tr>`;}).join('')}</tbody></table>`:'<div class="empty">No letters or documents in this matter\'s SharePoint folder yet.</div>';
 }
 function spItem(id){return spDocs.items.find(x=>x.id===id);}
 async function spRename(id){
@@ -1064,37 +1072,45 @@ function tabMatterPrec(b){
  <div id="mPrecInfo" style="margin-top:10px"></div>
  ${list.length?`<table id="mPrecTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th></th></tr></thead><tbody>
  ${list.map(p=>{const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);
-  return `<tr class="precrow click" data-act="genMatterPrec" data-id="${p.id}" title="Create letter from this precedent"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">Create letter</button></td></tr>`;}).join('')}
+  const email=isEmailPrec(p);return `<tr class="precrow click" data-act="genMatterPrec" data-id="${p.id}" title="${email?'Create an Outlook draft from this email template':'Create letter from this precedent'}"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">${email?'Create email':'Create letter'}</button></td></tr>`;}).join('')}
  </tbody></table><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
  const inp=$('#mpq');if(inp){const filter=()=>{const q=inp.value.trim();let n=0,rows=$$('#mPrecTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});if($('#mpqClear'))$('#mpqClear').hidden=!q;if($('#mpqNone'))$('#mpqNone').hidden=!(rows.length&&!n);if($('#mpqCount'))$('#mpqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';};inp.addEventListener('input',filter);}
 }
-/* ================= Outlook correspondence (Microsoft Graph, delegated) ================= */
-const MAIL_SELECT='id,subject,from,toRecipients,ccRecipients,receivedDateTime,sentDateTime,bodyPreview,hasAttachments,internetMessageId';
+/* ================= Outlook correspondence (Microsoft Graph, delegated) =================
+   Emails are filed to SharePoint Matter Files/<matter>/Emails/ as .eml plus a JSON sidecar (and attachments).
+   The Email action creates a Graph *draft* (POST /me/messages) and opens it in Outlook. It never auto-sends. */
+const MAIL_SELECT='id,subject,from,toRecipients,ccRecipients,receivedDateTime,sentDateTime,bodyPreview,hasAttachments,internetMessageId,webLink,isDraft';
 function addrList(a){return (a||[]).map(x=>x.emailAddress?(x.emailAddress.name&&x.emailAddress.name!==x.emailAddress.address?x.emailAddress.name+' <'+x.emailAddress.address+'>':x.emailAddress.address):'').filter(Boolean).join('; ');}
 function htmlToText(h){const d=new DOMParser().parseFromString(String(h||''),'text/html');d.querySelectorAll('script,style').forEach(n=>n.remove());d.querySelectorAll('br').forEach(n=>n.replaceWith('\n'));d.querySelectorAll('p,div,tr,li').forEach(n=>n.append('\n'));return (d.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();}
 function needCloud(){if(state.mode!=='cloud'){return '<div class="infobox">Outlook features need shared mode: sign in with Microsoft 365 in <a href="#/settings">Settings</a>.</div>';}return '';}
+function emailsFolder(m){return matterFolder(m)+'/Emails';}
+function isEmailPrec(p){return p&&(p.kind==='email'||p.kind==='text');}
+function emailPrecsFor(m){return state.precedents.filter(p=>isEmailPrec(p)&&(!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)));}
+function defaultEmailSubject(m){return (m.number||'')+' - '+(m.address||'');}
+function corrBadge(c){if(c.dir==='draft')return '<span class="badge">Draft</span>';if(c.dir==='out')return '<span class="badge green">Sent</span>';return '<span class="badge">Received</span>';}
 function tabMail(b){
  const m=draft;const list=(m.correspondence||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- b.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Correspondence</h2><span class="spacer"></span>
- <button class="btn sec" data-act="mailBrowse" ${state.mode!=='cloud'?'disabled':''}>Save emails from Outlook…</button><button class="btn" data-act="mailCompose" id="btnCompose" ${state.mode!=='cloud'?'disabled':''}>Compose email</button></div>${needCloud()}
- ${list.length?`<table id="corrTable" style="margin-top:10px"><thead><tr><th></th><th>Date</th><th>Subject</th><th>From / To</th><th>Attachments</th><th>Saved by</th></tr></thead><tbody>${list.map(c=>`<tr class="click" data-act="viewCorr" data-id="${c.id}"><td><span class="badge ${c.dir==='out'?'green':''}">${c.dir==='out'?'Sent':'Received'}</span></td><td class="hint">${esc(fmtStamp(Date.parse(c.date)))}</td><td><b>${esc(c.subject||'(no subject)')}</b><div class="hint">${esc((c.preview||'').slice(0,120))}</div></td><td class="hint">${c.dir==='out'?'To: '+esc(c.to):esc(c.from)}</td><td class="hint">${(c.attachments||[]).map(esc).join(', ')}</td><td class="hint">${esc(c.savedBy||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No emails saved to this matter yet.</div>'}</div>`;
+ b.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Emails</h2><span class="spacer"></span>
+ <button class="btn sec" data-act="mailBrowse" ${state.mode!=='cloud'?'disabled':''}>File emails from Outlook…</button><button class="btn" data-act="mailCompose" id="btnCompose" ${state.mode!=='cloud'?'disabled':''}>Compose email</button></div>${needCloud()}
+ <p class="hint">Filed emails are stored in SharePoint under ${esc(emailsFolder(m))}/ as .eml (or HTML) plus a JSON copy. Attachments are saved in the same folder. Use the Outlook add-in's <b>File to matter</b> button, or file from your Inbox here.</p>
+ ${list.length?`<table id="corrTable" style="margin-top:10px"><thead><tr><th></th><th>Date</th><th>Subject</th><th>From / To</th><th>Attachments</th><th>Saved by</th></tr></thead><tbody>${list.map(c=>`<tr class="click" data-act="viewCorr" data-id="${c.id}"><td>${corrBadge(c)}</td><td class="hint">${esc(fmtStamp(Date.parse(c.date)))}</td><td><b>${esc(c.subject||'(no subject)')}</b><div class="hint">${esc((c.preview||'').slice(0,120))}</div></td><td class="hint">${c.dir==='out'||c.dir==='draft'?'To: '+esc(c.to):esc(c.from)}</td><td class="hint">${(c.attachments||[]).map(esc).join(', ')}</td><td class="hint">${esc(c.savedBy||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No emails filed to this matter yet.</div>'}</div>`;
 }
 function viewCorr(id){
  const c=(draft.correspondence||[]).find(x=>x.id===id);if(!c)return;
- $('#modal').innerHTML=`<h2>${esc(c.subject||'(no subject)')}</h2><table class="kv"><tbody><tr><td>${c.dir==='out'?'Sent':'Received'}</td><td>${esc(fmtStamp(Date.parse(c.date)))}</td></tr><tr><td>From</td><td>${esc(c.from)}</td></tr><tr><td>To</td><td>${esc(c.to)}</td></tr>${c.cc?`<tr><td>Cc</td><td>${esc(c.cc)}</td></tr>`:''}<tr><td>Attachments</td><td>${(c.attachments||[]).map(esc).join(', ')||'none'}</td></tr><tr><td>Saved</td><td>${esc(c.savedBy||'')} · ${esc(fmtStamp(c.savedAt))}</td></tr></tbody></table>
+ $('#modal').innerHTML=`<h2>${esc(c.subject||'(no subject)')}</h2><table class="kv"><tbody><tr><td>${c.dir==='draft'?'Draft':c.dir==='out'?'Sent':'Received'}</td><td>${esc(fmtStamp(Date.parse(c.date)))}</td></tr><tr><td>From</td><td>${esc(c.from)}</td></tr><tr><td>To</td><td>${esc(c.to)}</td></tr>${c.cc?`<tr><td>Cc</td><td>${esc(c.cc)}</td></tr>`:''}<tr><td>Attachments</td><td>${(c.attachments||[]).map(esc).join(', ')||'none'}</td></tr><tr><td>Saved</td><td>${esc(c.savedBy||'')} · ${esc(fmtStamp(c.savedAt))}</td></tr></tbody></table>
  <pre class="mailbody">${esc(c.bodyText||'')}</pre>
- <div class="row"><span class="spacer"></span>${c.path?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
+ <div class="row"><span class="spacer"></span>${c.path?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':c.path.endsWith('.json')?'.json':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
 }
 /* ---- Browse / search / suggest ---- */
 let mailCtx=null;
 async function mailBrowse(){
  mailCtx={folder:'inbox',q:'',items:[]};
- $('#modal').innerHTML=`<h2>Save emails to ${esc(draft.number)}</h2>
+ $('#modal').innerHTML=`<h2>File emails to ${esc(draft.number)}</h2>
  <div class="row"><select id="mbFolder" style="max-width:160px"><option value="inbox">Inbox</option><option value="sentitems">Sent Items</option></select><input type="search" id="mbQ" placeholder="Search Outlook (subject, sender, words)…" style="flex:1"><button class="btn sec" data-act="mailSearch">Search</button><button class="btn sec" data-act="mailSuggest" id="btnSuggest">Suggest for this matter</button></div>
  <label class="hint"><input type="checkbox" id="mbAtt" checked> Also save attachments as matter documents</label>
  <div id="mbList" style="margin-top:10px;max-height:52vh;overflow:auto"><div class="empty">Loading…</div></div>
- <div class="row" style="margin-top:12px"><span class="hint" id="mbCount"></span><span class="spacer"></span><button class="btn sec" data-act="closeModal">Close</button><button class="btn" data-act="mailSave" id="btnMailSave">Save selected to matter</button></div>`;
+ <div class="row" style="margin-top:12px"><span class="hint" id="mbCount"></span><span class="spacer"></span><button class="btn sec" data-act="closeModal">Close</button><button class="btn" data-act="mailSave" id="btnMailSave">File selected to matter</button></div>`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
  $('#mbFolder').addEventListener('change',()=>{mailCtx.folder=$('#mbFolder').value;mailLoad();});
  $('#mbQ').addEventListener('keydown',e=>{if(e.key==='Enter')mailLoad($('#mbQ').value.trim());});
@@ -1121,48 +1137,65 @@ function renderMailList(items,title){
  $('#mbCount').textContent=items.length+' email(s)';
 }
 async function mailSave(){
- const ids=$$('.mbCb').filter(c=>c.checked).map(c=>c.value);if(!ids.length){alert('Tick the emails to save.');return;}
- const withAtt=$('#mbAtt').checked;const btn=$('#btnMailSave');btn.disabled=true;btn.textContent='Saving…';
+ const ids=$$('.mbCb').filter(c=>c.checked).map(c=>c.value);if(!ids.length){alert('Tick the emails to file.');return;}
+ const withAtt=$('#mbAtt').checked;const btn=$('#btnMailSave');btn.disabled=true;btn.textContent='Filing…';
  const mid=draft.id;let n=0;
  try{for(const id of ids){await saveEmailToMatter(mid,id,withAtt);n++;}}
- catch(e){alert('Saved '+n+' email(s), then an error: '+e.message);}
- closeModal();toast('Saved '+n+' email(s) to the matter');renderTab();
+ catch(e){alert('Filed '+n+' email(s), then an error: '+e.message);}
+ closeModal();toast('Filed '+n+' email(s) to the matter');renderTab();
 }
 async function saveEmailToMatter(mid,msgId,withAtt){
  const m=getMatter(mid);const e=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'?$select='+MAIL_SELECT+',body')).json();
  if((m.correspondence||[]).some(c=>c.internetMessageId&&c.internetMessageId===e.internetMessageId))return;
  const mime=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/$value')).blob();
  const date=e.receivedDateTime||e.sentDateTime||new Date().toISOString();
- const base=matterFolder(m)+'/Correspondence/'+safeName(date.slice(0,10)+' '+(e.subject||'email')).slice(0,100)+' '+uid().slice(-4);
+ const base=emailsFolder(m)+'/'+safeName(date.slice(0,10)+' '+(e.subject||'email')).slice(0,100)+' '+uid().slice(-4);
  const up=await STORE.putFile(base+'.eml',new Blob([mime],{type:'message/rfc822'}));
  let attNames=[];const docIds=[];
  if(e.hasAttachments){const atts=(await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments?$select=id,name,size,contentType,isInline')).json()).value||[];
   attNames=atts.filter(a=>!a.isInline).map(a=>a.name);
-  if(withAtt)for(const a of atts.filter(a=>!a.isInline)){const full=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments/'+encodeURIComponent(a.id))).json();if(full.contentBytes){const d=await addMatterFile(mid,a.name,b64ToBlob(full.contentBytes,a.contentType),'Email attachment: '+(e.subject||''));docIds.push(d.id);}}}
+  if(withAtt)for(const a of atts.filter(a=>!a.isInline)){const full=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments/'+encodeURIComponent(a.id))).json();if(full.contentBytes){const d=await addMatterFile(mid,a.name,b64ToBlob(full.contentBytes,a.contentType),'Email attachment: '+(e.subject||''),{subfolder:'Emails'});docIds.push(d.id);}}}
  const bodyText=e.body&&e.body.contentType==='html'?htmlToText(e.body.content):(e.body&&e.body.content)||'';
  const rec={id:uid(),dir:(e.from&&e.from.emailAddress&&e.from.emailAddress.address||'').toLowerCase()===state.me.email?'out':'in',subject:e.subject||'',from:addrList([e.from]),to:addrList(e.toRecipients),cc:addrList(e.ccRecipients),date,preview:e.bodyPreview||'',bodyText:bodyText.slice(0,100000),attachments:attNames,docIds,path:up.path,webUrl:up.webUrl,internetMessageId:e.internetMessageId||null,graphId:msgId,savedBy:state.me.name,savedAt:Date.now()};
+ try{await STORE.putFile(base+'.json',new Blob([JSON.stringify({id:rec.id,dir:rec.dir,subject:rec.subject,from:rec.from,to:rec.to,cc:rec.cc,date:rec.date,preview:rec.preview,attachments:attNames,internetMessageId:rec.internetMessageId,graphId:msgId,savedBy:rec.savedBy,savedAt:rec.savedAt,eml:up.path},null,2)],{type:'application/json'}));}catch(err){console.warn('email json',err);}
  const saved=await mutateRec('matters',mid,x=>{x.correspondence=x.correspondence||[];if(!x.correspondence.some(c=>c.internetMessageId&&c.internetMessageId===rec.internetMessageId))x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Email saved to matter: "'+rec.subject+'" from '+rec.from+'.'});});
  if(draft&&draft.id===mid){draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);draft.documents=clone(saved.documents);}
 }
-/* ---- Compose and send ---- */
+/* ---- Compose a draft (never auto-send) ---- */
 let compose=null;
 /* latest content of a matter document: by SharePoint item id when known (survives renames and edits in Word), else by path */
 async function docBlob(d){if(d.itemId&&STORE===GraphStore){try{return await GraphStore.getItemBlob(d.itemId);}catch(e){if(!d.path)throw e;}}return STORE.getFile(d.path);}
-function matterRecipients(m){const out=[];const add=(id,role)=>{const c=getContact(id);if(c&&c.email)out.push({email:c.email,name:c.name,role});};(m.clients||[]).forEach(id=>add(id,'Client'));add(m.otherSide,'Other side');add(m.agent,'Agent');add(m.lender,'Lender');return out;}
+function matterRecipients(m){const out=[];const add=(id,role)=>{const c=getContact(id);if(c&&c.email)out.push({id:c.id,email:c.email,name:c.name,role});};(m.clients||[]).forEach(id=>add(id,'Client'));add(m.otherSide,'Other side');add(m.agent,'Agent');add(m.lender,'Lender');return out;}
+function matterInsertBlock(m){
+ const lines=['Our ref: '+(m.number||''),'Property: '+(m.address||'')];
+ if(m.type)lines.push('Matter type: '+m.type);
+ const clients=typeof clientNames==='function'?clientNames(m):'';
+ if(clients)lines.push('Client: '+clients);
+ if(m.otherParty)lines.push('Other party: '+m.otherParty);
+ if(m.lotDp)lines.push('Lot/DP: '+m.lotDp);
+ if(m.titleRef)lines.push('Title reference: '+m.titleRef);
+ return lines.join('\n');
+}
 function mailCompose(pre){
- const m=draft;const recips=matterRecipients(m);const textPrecs=state.precedents.filter(p=>p.kind==='text'&&(!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)));
- compose={to:[],extraTo:'',cc:'',subject:'',body:'',docIds:(pre&&pre.docIds)||[],uploads:[],spItems:(pre&&pre.spItems)||[]};
+ const m=draft;const recips=matterRecipients(m);const templates=emailPrecsFor(m);
+ const prefer=(pre&&pre.toEmail||'').toLowerCase();
+ const preferId=pre&&pre.toId;
+ compose={to:[],extraTo:'',cc:'',subject:'',body:'',docIds:(pre&&pre.docIds)||[],uploads:[],spItems:(pre&&pre.spItems)||[],templateId:(pre&&pre.templateId)||'',prefer};
  $('#modal').innerHTML=`<h2>Email from ${esc(state.me.email)} – ${esc(m.number)}</h2>
- <label class="f">To (matter contacts)</label><div id="cmpTo">${recips.length?recips.map((r,i)=>`<label style="display:block"><input type="checkbox" class="cmpRc" value="${esc(r.email)}" data-name="${esc(r.name)}" ${i===0&&r.role==='Client'?'checked':''}> ${esc(r.name)} &lt;${esc(r.email)}&gt; <span class="hint">${esc(r.role)}</span></label>`).join(''):'<span class="hint">No linked contacts have an email address.</span>'}</div>
- <div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:8px"><div><label class="f">Other recipients (separate with ;)</label><input type="text" id="cmpExtra"></div><div><label class="f">Cc</label><input type="text" id="cmpCc"></div>
- <div class="span2"><label class="f">Template (optional)</label><select id="cmpTpl"><option value="">— none —</option>${textPrecs.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
- <div class="span2"><label class="f">Subject</label><input type="text" id="cmpSubject" value="${esc(m.number+' – '+(m.address||''))}"></div>
+ <p class="hint">This creates a <b>draft</b> in your Outlook mailbox and opens it for you. Nothing is sent until you press Send in Outlook.</p>
+ <label class="f">To (matter contacts)</label><div id="cmpTo">${recips.length?recips.map((r,i)=>{const on=prefer?(r.email||'').toLowerCase()===prefer||r.id===preferId:(!prefer&&i===0&&r.role==='Client');return `<label style="display:block"><input type="checkbox" class="cmpRc" value="${esc(r.email)}" data-name="${esc(r.name)}" ${on?'checked':''}> ${esc(r.name)} &lt;${esc(r.email)}&gt; <span class="hint">${esc(r.role)}</span></label>`;}).join(''):'<span class="hint">No linked contacts have an email address.</span>'}</div>
+ <div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:8px"><div><label class="f">Other recipients (separate with ;)</label><input type="text" id="cmpExtra" value="${esc(prefer&&!recips.some(r=>(r.email||'').toLowerCase()===prefer)?(pre.toEmail||''):'')}"></div><div><label class="f">Cc</label><input type="text" id="cmpCc"></div>
+ <div class="span2"><label class="f">Email template (optional – merge fields are filled from this matter)</label><select id="cmpTpl"><option value="">— none —</option>${templates.map(p=>`<option value="${p.id}" ${compose.templateId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+ <div class="span2"><label class="f">Subject</label><input type="text" id="cmpSubject" value="${esc(defaultEmailSubject(m))}"></div>
  <div class="span2"><label class="f">Message ({{fields}} are merged when you preview)</label><textarea id="cmpBody" style="min-height:200px"></textarea></div>
- <div class="span2"><label class="f">Attach matter documents</label><div id="cmpDocs">${(m.documents||[]).slice().sort((a,b)=>b.at-a.at).map(d=>`<label style="display:block"><input type="checkbox" class="cmpDoc" value="${d.id}" ${compose.docIds.includes(d.id)?'checked':''}> ${esc(d.name)} <span class="hint">${d.size?Math.round(d.size/1024)+' KB':''}</span></label>`).join('')||'<span class="hint">No documents on this matter.</span>'}${compose.spItems.map(it=>`<label style="display:block"><input type="checkbox" class="cmpSp" value="${esc(it.id)}" checked> ${esc(it.name)} <span class="hint">from SharePoint${it.size?' · '+Math.round(it.size/1024)+' KB':''}</span></label>`).join('')}</div>
+ <div class="span2"><label class="f">Attach or link matter documents</label><div id="cmpDocs">${(m.documents||[]).slice().sort((a,b)=>b.at-a.at).map(d=>`<label style="display:block"><input type="checkbox" class="cmpDoc" value="${d.id}" ${compose.docIds.includes(d.id)?'checked':''}> ${esc(d.name)} <span class="hint">${d.size?Math.round(d.size/1024)+' KB':''}</span></label>`).join('')||'<span class="hint">No documents on this matter.</span>'}${compose.spItems.map(it=>`<label style="display:block"><input type="checkbox" class="cmpSp" value="${esc(it.id)}" checked> ${esc(it.name)} <span class="hint">from SharePoint${it.size?' · '+Math.round(it.size/1024)+' KB':''}</span></label>`).join('')}</div>
+ <label class="hint" style="display:block;margin-top:6px"><input type="checkbox" id="cmpLinks"> Also include a SharePoint link in the draft for each selected document (useful if a file is too large to attach)</label>
  <label class="btn sec sm" style="margin-top:6px">Attach from computer…<input type="file" id="cmpFile" multiple hidden></label> <span id="cmpUploads" class="hint"></span></div></div>
  <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="mailPreview" id="btnMailPreview">Preview…</button></div>`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
- $('#cmpTpl').addEventListener('change',e=>{const p=getRec('precedents',e.target.value);if(!p)return;if(p.subject)$('#cmpSubject').value=p.subject;$('#cmpBody').value=p.body||'';});
+ const applyTpl=()=>{const p=getRec('precedents',$('#cmpTpl').value);if(!p)return;if(p.subject)$('#cmpSubject').value=p.subject;$('#cmpBody').value=p.body||'';};
+ $('#cmpTpl').addEventListener('change',applyTpl);
+ if(compose.templateId)applyTpl();
  $('#cmpFile').addEventListener('change',e=>{compose.uploads.push(...e.target.files);$('#cmpUploads').textContent=compose.uploads.map(f=>f.name).join(', ');});
 }
 function splitAddrs(s){return String(s||'').split(/[;,]\s*/).map(x=>x.trim()).filter(Boolean);}
@@ -1176,46 +1209,96 @@ async function mailPreview(){
  const missing=[...new Set([...subj.missing,...body.missing])];
  const docs=(m.documents||[]).filter(d=>$$('.cmpDoc').filter(c=>c.checked).map(c=>c.value).includes(d.id));
  const spSel=$$('.cmpSp').filter(c=>c.checked).map(c=>c.value);const sp=(compose.spItems||[]).filter(it=>spSel.includes(it.id)&&!docs.some(d=>d.itemId===it.id));
- const atts=[...docs.map(d=>({name:d.name,size:d.size||0,doc:d})),...sp.map(it=>({name:it.name,size:it.size||0,itemId:it.id})),...compose.uploads.map(f=>({name:f.name,size:f.size,file:f}))];
- const total=atts.reduce((t,a)=>t+a.size,0);
- compose.ready={to,cc,subject:subj.text,bodyText:body.text,html:'<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">'+esc(body.text).replace(/\n/g,'<br>')+'</div>',atts,missing};
- $('#modal').innerHTML=`<h2>Check before sending</h2>
- <table class="kv" id="mailPreviewTable"><tbody><tr><td>From</td><td>${esc(state.me.name)} &lt;${esc(state.me.email)}&gt;</td></tr><tr><td>To</td><td>${to.map(r=>esc(r.name?r.name+' <'+r.email+'>':r.email)).join('; ')}</td></tr>${cc.length?`<tr><td>Cc</td><td>${cc.map(r=>esc(r.email)).join('; ')}</td></tr>`:''}<tr><td>Subject</td><td><b>${esc(subj.text)}</b></td></tr><tr><td>Attachments</td><td>${atts.map(a=>esc(a.name)+' ('+Math.round(a.size/1024)+' KB)').join('<br>')||'none'}</td></tr></tbody></table>
+ const atts=[...docs.map(d=>({name:d.name,size:d.size||0,doc:d,webUrl:d.webUrl})),...sp.map(it=>({name:it.name,size:it.size||0,itemId:it.id,webUrl:it.webUrl})),...compose.uploads.map(f=>({name:f.name,size:f.size,file:f}))];
+ const total=atts.reduce((t,a)=>t+(a.size||0),0);
+ const wantLinks=$('#cmpLinks')&&$('#cmpLinks').checked;
+ compose.ready={to,cc,subject:subj.text,bodyText:body.text,html:'<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">'+esc(body.text).replace(/\n/g,'<br>')+'</div>',atts,missing,wantLinks,total};
+ $('#modal').innerHTML=`<h2>Check this Outlook draft</h2>
+ <p class="hint">Nothing will be sent from here. A draft is created in your mailbox; you press Send in Outlook.</p>
+ <table class="kv" id="mailPreviewTable"><tbody><tr><td>From</td><td>${esc(state.me.name)} &lt;${esc(state.me.email)}&gt;</td></tr><tr><td>To</td><td>${to.map(r=>esc(r.name?r.name+' <'+r.email+'>':r.email)).join('; ')}</td></tr>${cc.length?`<tr><td>Cc</td><td>${cc.map(r=>esc(r.email)).join('; ')}</td></tr>`:''}<tr><td>Subject</td><td><b>${esc(subj.text)}</b></td></tr><tr><td>Attachments</td><td>${atts.map(a=>esc(a.name)+' ('+Math.round((a.size||0)/1024)+' KB)').join('<br>')||'none'}</td></tr></tbody></table>
  ${missing.length?`<div class="errbox"><b>Missing fields:</b> ${missing.map(k=>'{{'+esc(k)+'}}').join(', ')} – they will appear as «MISSING: …» in the email. Go back and fix them unless that is intended.</div>`:''}
- ${total>3*1024*1024?'<div class="errbox">Attachments total more than 3 MB. Microsoft limits this kind of send; remove some attachments or share them from SharePoint instead.</div>':''}
+ ${total>3*1024*1024?'<div class="infobox">Attachments total more than 3 MB. Files that are too large will be included as a SharePoint link in the draft instead of being attached.</div>':''}
  <div class="mailbody" id="mailPreviewBody">${bodyHtml.text.replace(/\n/g,'<br>')}</div>
- <div class="row" style="margin-top:12px"><button class="btn sec" data-act="mailBack">&larr; Back to edit</button><span class="spacer"></span><button class="btn" data-act="mailSend" id="btnMailSend" ${total>3*1024*1024?'disabled':''}>Send email</button></div>`;
- compose.form={extra:$('#cmpExtra')?null:null};
+ <div class="row" style="margin-top:12px"><button class="btn sec" data-act="mailBack">&larr; Back to edit</button><span class="spacer"></span><button class="btn" data-act="mailCreateDraft" id="btnMailOpen">Open draft in Outlook</button></div>`;
 }
-async function mailSend(){
+function outlookDraftLinks(msg){
+ const id=msg&&msg.id||'';
+ const web=(msg&&msg.webLink)||(id?'https://outlook.office.com/mail/deeplink/compose/'+encodeURIComponent(id):'');
+ /* Best-effort desktop protocol. If Outlook desktop is not the handler, the webLink still opens Outlook on the web. */
+ const desktop=id?'ms-outlook://emails/compose?itemid='+encodeURIComponent(id):(web?'ms-outlook://emails?url='+encodeURIComponent(web):'');
+ return {desktop,web};
+}
+function showOutlookDraftResult(msg,rec){
+ const l=outlookDraftLinks(msg);
+ $('#modal').innerHTML=`<h2>Draft ready in Outlook</h2>
+ <div class="okbox" id="mailDraftReady">A draft has been saved in your mailbox${rec&&rec.to?' to <b>'+esc(rec.to)+'</b>':''}. Nothing has been sent. Open it and press <b>Send</b> yourself in Outlook.</div>
+ <p class="hint">Subject: <b>${esc((msg&&msg.subject)||(rec&&rec.subject)||'')}</b></p>
+ <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${l.desktop?`<a class="btn" id="mailOutlookDesktop" href="${esc(l.desktop)}">Open in Outlook (desktop)</a>`:''}${l.web?`<a class="btn sec" id="mailOutlookWeb" href="${esc(l.web)}" target="_blank" rel="noopener">Open in Outlook on the web</a>`:''}<span class="spacer"></span><button class="btn sec" data-act="closeModal">Close</button></div>`;
+ $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
+ if(!window.__AW_TEST_AUTH){
+  const href=l.desktop||l.web;
+  if(href){const a=document.createElement('a');a.href=href;if(href===l.web){a.target='_blank';a.rel='noopener';}document.body.appendChild(a);a.click();a.remove();}
+ }
+}
+async function mailCreateDraft(){
  const r=compose&&compose.ready;if(!r)return;
- if(!confirm('Send this email now to '+r.to.map(x=>x.email).join(', ')+'?\n\nIt will be sent from '+state.me.email+' and saved in your Sent Items.'))return;
- const btn=$('#btnMailSend');btn.disabled=true;btn.textContent='Sending…';
+ const btn=$('#btnMailOpen');if(btn){btn.disabled=true;btn.textContent='Creating draft…';}
  try{
-  const attachments=[];for(const a of r.atts){const blob=a.file||await docBlob(a.itemId?{itemId:a.itemId}:a.doc);attachments.push({'@odata.type':'#microsoft.graph.fileAttachment',name:a.name,contentType:blob.type||'application/octet-stream',contentBytes:await blobToB64(blob)});}
-  await graph('POST','/me/sendMail',{body:{message:{subject:r.subject,body:{contentType:'HTML',content:r.html},toRecipients:r.to.map(x=>({emailAddress:{address:x.email,name:x.name||undefined}})),ccRecipients:r.cc.map(x=>({emailAddress:{address:x.email}})),attachments},saveToSentItems:true}});
-  const m=getMatter(draft.id);const rec={id:uid(),dir:'out',subject:r.subject,from:state.me.name+' <'+state.me.email+'>',to:r.to.map(x=>x.email).join('; '),cc:r.cc.map(x=>x.email).join('; '),date:new Date().toISOString(),preview:r.bodyText.slice(0,200),bodyText:r.bodyText,attachments:r.atts.map(a=>a.name),savedBy:state.me.name,savedAt:Date.now()};
-  const up=await STORE.putFile(matterFolder(m)+'/Correspondence/'+safeName(todayISO()+' SENT '+r.subject).slice(0,100)+' '+uid().slice(-4)+'.html',new Blob(['<html><body><p><b>From:</b> '+esc(rec.from)+'<br><b>To:</b> '+esc(rec.to)+(rec.cc?'<br><b>Cc:</b> '+esc(rec.cc):'')+'<br><b>Sent:</b> '+esc(fmtStamp(Date.now()))+'<br><b>Subject:</b> '+esc(rec.subject)+'<br><b>Attachments:</b> '+esc(rec.attachments.join(', '))+'</p><hr>'+r.html+'</body></html>'],{type:'text/html'}));
-  rec.path=up.path;rec.webUrl=up.webUrl;
-  const saved=await mutateRec('matters',m.id,x=>{x.correspondence=x.correspondence||[];x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Email sent: "'+rec.subject+'" to '+rec.to+(rec.attachments.length?' with '+rec.attachments.join(', '):'')+'.'});});
+  const attachments=[];const links=[];const limit=3*1024*1024;let used=0;
+  for(const a of r.atts){
+   const url=a.webUrl||(a.doc&&a.doc.webUrl);
+   const tooBig=(a.size||0)>limit||(used+(a.size||0)>limit&&(a.size||0)>512*1024);
+   if((tooBig||r.wantLinks)&&url){links.push({name:a.name,url});if(tooBig)continue;}
+   const blob=a.file||await docBlob(a.itemId?{itemId:a.itemId}:a.doc);
+   attachments.push({'@odata.type':'#microsoft.graph.fileAttachment',name:a.name,contentType:blob.type||'application/octet-stream',contentBytes:await blobToB64(blob)});
+   used+=(a.size||blob.size||0);
+  }
+  let html=r.html;
+  if(links.length)html+='<p>Documents on the matter (SharePoint):</p><ul>'+links.map(x=>'<li><a href="'+esc(x.url)+'">'+esc(x.name)+'</a></li>').join('')+'</ul>';
+  const payload={subject:r.subject,body:{contentType:'HTML',content:html},toRecipients:r.to.map(x=>({emailAddress:{address:x.email,name:x.name||undefined}})),ccRecipients:r.cc.map(x=>({emailAddress:{address:x.email}}))};
+  if(attachments.length)payload.attachments=attachments;
+  const created=await (await graph('POST','/me/messages',{body:payload})).json();
+  const m=getMatter(draft.id);const rec={id:uid(),dir:'draft',subject:r.subject,from:state.me.name+' <'+state.me.email+'>',to:r.to.map(x=>x.email).join('; '),cc:r.cc.map(x=>x.email).join('; '),date:new Date().toISOString(),preview:r.bodyText.slice(0,200),bodyText:r.bodyText,attachments:r.atts.map(a=>a.name),graphId:created.id||null,webLink:(created.webLink||outlookDraftLinks(created).web),savedBy:state.me.name,savedAt:Date.now()};
+  const base=emailsFolder(m)+'/'+safeName(todayISO()+' DRAFT '+r.subject).slice(0,100)+' '+uid().slice(-4);
+  try{
+   let mime=null;
+   if(created.id){try{mime=await (await graph('GET','/me/messages/'+encodeURIComponent(created.id)+'/$value')).blob();}catch(e){}}
+   const up=await STORE.putFile(base+(mime?'.eml':'.html'),mime||new Blob(['<html><body><p><b>From:</b> '+esc(rec.from)+'<br><b>To:</b> '+esc(rec.to)+(rec.cc?'<br><b>Cc:</b> '+esc(rec.cc):'')+'<br><b>Draft:</b> '+esc(fmtStamp(Date.now()))+'<br><b>Subject:</b> '+esc(rec.subject)+'<br><b>Attachments:</b> '+esc(rec.attachments.join(', '))+'</p><hr>'+html+'</body></html>'],{type:mime?'message/rfc822':'text/html'}));
+   rec.path=up.path;rec.webUrl=up.webUrl;
+   await STORE.putFile(base+'.json',new Blob([JSON.stringify({id:rec.id,dir:'draft',subject:rec.subject,from:rec.from,to:rec.to,cc:rec.cc,date:rec.date,attachments:rec.attachments,graphId:rec.graphId,webLink:rec.webLink,savedBy:rec.savedBy,savedAt:rec.savedAt,path:rec.path},null,2)],{type:'application/json'}));
+  }catch(err){console.warn('draft file',err);}
+  const saved=await mutateRec('matters',m.id,x=>{x.correspondence=x.correspondence||[];x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Outlook draft created: "'+rec.subject+'" to '+rec.to+(rec.attachments.length?' with '+rec.attachments.join(', '):'')+'. Press Send in Outlook – nothing was sent from the Matter Manager.'});});
   draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);
-  closeModal();toast('Email sent and logged to the matter');renderTab();
- }catch(e){btn.disabled=false;btn.textContent='Send email';alert('The email was NOT sent: '+e.message);}
+  showOutlookDraftResult(created,rec);
+  toast('Draft opened in Outlook. Press Send there – nothing has been sent from the Matter Manager.');
+  /* Keep the result modal open; refresh the Emails list behind it. */
+  if(activeTab==='mail'){const box=$('#tabBody');if(box)tabMail(box);}
+ }catch(e){if(btn){btn.disabled=false;btn.textContent='Open draft in Outlook';}alert('The Outlook draft was not created: '+e.message);}
 }
-/* ================= Outlook add-in task pane ("Save to matter") =================
+/* Legacy name: the Email action must never auto-send. */
+async function mailSend(){return mailCreateDraft();}
+/* ================= Outlook add-in task pane ("File to matter" / "Insert matter details") =================
    Reuses the app's own storage, company and email-saving code (bundled from src/), so the layout in SharePoint is identical. */
 const app=()=>$('#tpApp');
 let current={view:'taskpane',id:null},draft=null,draftBase=null,draftDirty=false;
 function setDirty(){} function closeModal(){} function go(){} function route(){} function renderPanel(){} function updateBadges(){}
 function renderTab(){} function renderMatterPage(){}
-const TP={item:null,restId:null,list:[],sel:null};
+const TP={item:null,restId:null,list:[],sel:null,mode:'read'};
 function tpMsg(html,cls){$('#tpMsg').innerHTML=html?`<div class="${cls||'infobox'}">${html}</div>`:'';}
 function officeReady(){return new Promise(res=>{if(window.Office&&Office.onReady)Office.onReady(info=>res(info||{}));else res({});});}
+function tpIsCompose(){
+ const q=new URLSearchParams(location.search);
+ if(q.get('mode')==='compose')return true;
+ const it=window.Office&&Office.context&&Office.context.mailbox&&Office.context.mailbox.item;
+ if(!it)return false;
+ if(typeof it.body?.prependAsync==='function'&&!it.from&&!it.itemId)return true;
+ return false;
+}
 /* Sign-in inside Outlook: Nested App Authentication (MSAL createNestablePublicClientApplication) – no popups or extra pages. */
 AUTH.init=async function(){
  if(this.test()){const t=this.test();state.me={name:t.name,email:t.email};return true;}
  const c=cloudConfig();if(!c.clientId||!c.tenantId)throw new AuthError('This add-in has not been set up. Download the manifest again from Matter Manager › Settings › Outlook add-in.');
- const rq=Office.context.requirements;if(!(rq&&rq.isSetSupported&&rq.isSetSupported('NestedAppAuth','1.1')))throw new AuthError('This version of Outlook does not support add-in sign-in (Nested App Authentication). Update Outlook, or use "Save emails from Outlook…" on the matter\'s Correspondence tab in the Matter Manager.');
+ const rq=Office.context.requirements;if(!(rq&&rq.isSetSupported&&rq.isSetSupported('NestedAppAuth','1.1')))throw new AuthError('This version of Outlook does not support add-in sign-in (Nested App Authentication). Update Outlook, or use "File emails from Outlook…" on the matter\'s Emails tab in the Matter Manager.');
  this.pca=await msal.createNestablePublicClientApplication({auth:{clientId:c.clientId,authority:'https://login.microsoftonline.com/'+c.tenantId}});
  const p=Office.context.mailbox.userProfile;state.me={name:p.displayName,email:String(p.emailAddress||'').toLowerCase()};return true;
 };
@@ -1224,9 +1307,18 @@ AUTH.token=async function(){const t=this.test();if(t)return t.token;const rq={sc
 function readCfg(){const q=new URLSearchParams(location.search).get('cfg');if(!q)return;try{const c=JSON.parse(decodeURIComponent(escape(atob(q))));LS.set('cloud',Object.assign(cloudConfig(),c));}catch(e){console.warn('bad cfg',e);}}
 async function tpStart(){
  const info=await officeReady();
- if(!window.Office||!Office.context||!Office.context.mailbox){app().innerHTML='<div class="infobox">Open this from the <b>Save to matter</b> button in Outlook.</div>';return;}
- readCfg();TP.item=Office.context.mailbox.item;
- const it=TP.item;$('#tpEmail').innerHTML=`<b>${esc(it.subject||'(no subject)')}</b><div class="hint">${esc(it.from?(it.from.displayName||'')+' <'+(it.from.emailAddress||'')+'>':'')}${it.attachments&&it.attachments.length?' · '+it.attachments.length+' attachment(s)':''}</div>`;
+ if(!window.Office||!Office.context||!Office.context.mailbox){app().innerHTML='<div class="infobox">Open this from the <b>File to matter</b> or <b>Insert matter details</b> button in Outlook.</div>';return;}
+ readCfg();TP.item=Office.context.mailbox.item;TP.mode=tpIsCompose()?'compose':'read';
+ const it=TP.item;
+ if(TP.mode==='compose'){
+  $('#tpTitle').textContent='Insert matter details';
+  $('#tpReadActions').hidden=true;$('#tpComposeActions').hidden=false;
+  const subj=await tpGetSubject();
+  $('#tpEmail').innerHTML='<div class="hint">Insert the selected matter\'s number, property and client into this draft. Nothing is sent from here.</div>'+(subj?`<div class="hint">Current subject: <b>${esc(subj)}</b></div>`:'');
+ }else{
+  $('#tpTitle').textContent='File to matter';
+  $('#tpEmail').innerHTML=`<b>${esc(it.subject||'(no subject)')}</b><div class="hint">${esc(it.from?(it.from.displayName||'')+' <'+(it.from.emailAddress||'')+'>':'')}${it.attachments&&it.attachments.length?' · '+it.attachments.length+' attachment(s)':''}</div>`;
+ }
  try{
   state.mode='cloud';STORE=GraphStore;await AUTH.init();await GraphStore.init();
   const s=await GraphStore.getSettings();state.settings=Object.assign(clone(DEFAULT_SETTINGS),s?s.rec:{});state.settingsEtag=s?s.etag:null;
@@ -1234,19 +1326,33 @@ async function tpStart(){
   $('#tpCompany').innerHTML=mine.map(c=>`<option value="${c.id}"${c.id===state.company?' selected':''}>${esc(companyLabel(c))}</option>`).join('');
   $('#tpCompanyRow').hidden=mine.length<2;
   $('#tpCompany').addEventListener('change',async e=>{state.company=e.target.value;LS.set('company',state.company);await tpLoad();});
-  $('#tpSearch').addEventListener('input',tpRender);$('#tpSave').addEventListener('click',tpSave);
+  $('#tpSearch').addEventListener('input',tpRender);
+  if($('#tpSave'))$('#tpSave').addEventListener('click',tpSave);
+  if($('#tpInsert'))$('#tpInsert').addEventListener('click',tpInsert);
   await tpLoad();
  }catch(e){console.error(e);tpMsg(esc(e.message||String(e)),'errbox');}
+}
+function tpGetSubject(){
+ return new Promise(res=>{
+  const it=TP.item;if(!it)return res('');
+  if(typeof it.subject==='string')return res(it.subject);
+  if(it.subject&&typeof it.subject.getAsync==='function')return it.subject.getAsync(r=>res((r&&r.value)||''));
+  res('');
+ });
 }
 async function tpLoad(){
  $('#tpList').innerHTML='<div class="empty">Loading matters…</div>';TP.sel=null;
  GraphStore.root=companyRoot(activeCompany());
- const v={};for(const k of ['matters','contacts'])v[k]=((await GraphStore.listChildren(k)).filter(i=>/\.json$/.test(i.name))).map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i}));
- for(const k of ['matters','contacts']){state[k]=[];state.etags[k]={};(await GraphStore.fetchRecords(v[k])).forEach(r=>upsert(k,r.rec,r.etag));}
- /* suggest: a matter number in the subject, else the street of the property address in the subject or preview */
- const subj=String(TP.item.subject||'').toLowerCase();
+ const kinds=TP.mode==='compose'?['matters','contacts','precedents']:['matters','contacts'];
+ const v={};for(const k of kinds)v[k]=((await GraphStore.listChildren(k)).filter(i=>/\.json$/.test(i.name))).map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i}));
+ for(const k of kinds){state[k]=[];state.etags[k]={};(await GraphStore.fetchRecords(v[k])).forEach(r=>upsert(k,r.rec,r.etag));}
+ const subj=String(await tpGetSubject()||(TP.item&&TP.item.subject)||'').toLowerCase();
  const hit=state.matters.find(m=>m.number&&subj.includes(m.number.toLowerCase()))||state.matters.find(m=>{const st=(m.address||'').split(',')[0].trim().toLowerCase();return st.length>4&&subj.includes(st);});
  if(hit){TP.sel=hit.id;$('#tpSearch').value='';}
+ if(TP.mode==='compose'&&$('#tpTpl')){
+  const tpls=state.precedents.filter(isEmailPrec);
+  $('#tpTpl').innerHTML='<option value="">— matter details only —</option>'+tpls.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+ }
  tpRender();
 }
 function tpRender(){
@@ -1257,8 +1363,9 @@ function tpRender(){
  list=list.slice(0,40);
  $('#tpList').innerHTML=list.length?list.map(m=>`<label class="tpm${m.id===TP.sel?' on':''}"><input type="radio" name="tpm" value="${m.id}"${m.id===TP.sel?' checked':''}><span><b>${esc(m.number)}</b>${CLOSED.includes(m.status)?' <span class="badge">'+esc(m.status)+'</span>':''}<br><span class="hint">${esc(m.address||'')}${clientNames(m)?' · '+esc(clientNames(m)):''}</span></span></label>`).join(''):'<div class="empty">No matching matters in '+esc(companyLabel(activeCompany()))+'.</div>';
  $$('#tpList input[name=tpm]').forEach(r=>r.addEventListener('change',()=>{TP.sel=r.value;tpRender();}));
- $('#tpSave').disabled=!TP.sel;
- const m=TP.sel&&getMatter(TP.sel);$('#tpSave').textContent=m?'Save to '+m.number:'Choose a matter';
+ const m=TP.sel&&getMatter(TP.sel);
+ if($('#tpSave')){$('#tpSave').disabled=!TP.sel;$('#tpSave').textContent=m?'File to '+m.number:'Choose a matter';}
+ if($('#tpInsert')){$('#tpInsert').disabled=!TP.sel;$('#tpInsert').textContent=m?'Insert details for '+m.number:'Choose a matter';}
 }
 async function tpSave(){
  const mid=TP.sel;if(!mid)return;const btn=$('#tpSave');btn.disabled=true;btn.textContent='Saving…';tpMsg('');
@@ -1271,9 +1378,41 @@ async function tpSave(){
   const after=getMatter(mid);
   if((after.correspondence||[]).length===before){tpMsg('This email is already saved to <b>'+esc(m.number)+'</b>.');return;}
   const c=after.correspondence[after.correspondence.length-1];
-  tpMsg(`Saved to <b>${esc(m.number)}</b> (${esc(companyLabel(activeCompany()))}) with ${(c.docIds||[]).length} attachment(s) and a file note.${c.webUrl?` <a href="${esc(c.webUrl)}" target="_blank" rel="noopener">Open in SharePoint</a>`:''}`,'okbox');
+  tpMsg(`Filed to <b>${esc(m.number)}</b> (${esc(companyLabel(activeCompany()))}) with ${(c.docIds||[]).length} attachment(s) and a file note.${c.webUrl?` <a href="${esc(c.webUrl)}" target="_blank" rel="noopener">Open in SharePoint</a>`:''}`,'okbox');
  }catch(e){console.error(e);tpMsg('Not saved: '+esc(e.message||String(e)),'errbox');}
- finally{btn.disabled=!TP.sel;const m=TP.sel&&getMatter(TP.sel);btn.textContent=m?'Save to '+m.number:'Choose a matter';}
+ finally{btn.disabled=!TP.sel;const m=TP.sel&&getMatter(TP.sel);btn.textContent=m?'File to '+m.number:'Choose a matter';}
+}
+function officeCb(fn){return new Promise((res,rej)=>fn((r)=>{if(!r||r.status==='succeeded'||r.status===Office.AsyncResultStatus&&Office.AsyncResultStatus.Succeeded)res(r);else if(r.status==='failed'||(Office.AsyncResultStatus&&r.status===Office.AsyncResultStatus.Failed))rej(new Error((r.error&&r.error.message)||'Outlook could not update the draft'));else res(r);}));}
+async function tpInsert(){
+ const mid=TP.sel;if(!mid)return;const btn=$('#tpInsert');btn.disabled=true;btn.textContent='Inserting…';tpMsg('');
+ try{
+  const m=getMatter(mid);if(!m)throw new Error('Matter not found.');
+  const item=TP.item;
+  const tplId=$('#tpTpl')&&$('#tpTpl').value;
+  const p=tplId&&getRec('precedents',tplId);
+  const vals=fieldValues(m);
+  let subject='', bodyText=matterInsertBlock(m), html='';
+  if(p){
+   const subj=mergeText(p.subject||defaultEmailSubject(m),vals,false);
+   const body=mergeText(p.body||'',vals,false);
+   subject=subj.text;
+   bodyText=body.text;
+   html='<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">'+esc(body.text).replace(/\n/g,'<br>')+'</div>';
+  }else{
+   html='<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">'+esc(bodyText).replace(/\n/g,'<br>')+'</div>';
+  }
+  const coercion=(Office.CoercionType&&Office.CoercionType.Html)||'html';
+  if(subject&&item.subject&&typeof item.subject.setAsync==='function'){
+   await officeCb(cb=>item.subject.setAsync(subject,cb));
+  }
+  if(item.body&&typeof item.body.setAsync==='function'&&p){
+   await officeCb(cb=>item.body.setAsync(html,{coercionType:coercion},cb));
+  }else if(item.body&&typeof item.body.prependAsync==='function'){
+   await officeCb(cb=>item.body.prependAsync(html,{coercionType:coercion},cb));
+  }else throw new Error('This Outlook window cannot edit the draft from the add-in.');
+  tpMsg('Inserted details for <b>'+esc(m.number)+'</b> into the draft. Press Send in Outlook when you are ready – nothing has been sent.','okbox');
+ }catch(e){console.error(e);tpMsg('Not inserted: '+esc(e.message||String(e)),'errbox');}
+ finally{btn.disabled=!TP.sel;const m=TP.sel&&getMatter(TP.sel);btn.textContent=m?'Insert details for '+m.number:'Choose a matter';}
 }
 window.AWTP={state,TP};
 tpStart();
