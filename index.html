@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.2.0-contacts-in-matter">
+<meta name="awmm-version" content="2.3.0-accounting-xero">
 <title>Matter Manager</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314284b'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3EAW%3C/text%3E%3C/svg%3E">
 <style>
@@ -193,6 +193,10 @@ body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 .stage .n{font-size:22px;font-weight:700;color:#14284b}.stage .l{font-size:12px;color:#5a6b85}.stage.zero{opacity:.55}
 .stage:hover{border-color:#14284b}
 
+#invLines input, #invLines select{width:100%;max-width:100%}
+#invLines td.num, #invTable td.num, #invTable th.num{text-align:right;white-space:nowrap}
+#invEditor .infobox{margin-top:8px}
+
 </style>
 </head>
 <body>
@@ -204,6 +208,7 @@ body.panel-open #btnExport,body.panel-open #btnImport{display:none}
   <a href="#/phone" data-nav="phone" id="navPhone">Phone messages<span id="phoneBadge" style="display:none">0</span></a>
   <a href="#/contacts" data-nav="contacts">Contacts</a>
   <a href="#/precedents" data-nav="precedents">Precedents</a>
+  <a href="#/accounting" data-nav="accounting">Accounting</a>
   <a href="#/calculator" data-nav="calculator">Adjustments</a>
   <a href="#/settings" data-nav="settings">Settings</a>
  </nav>
@@ -233,7 +238,7 @@ body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 /* ================= Constants ================= */
 const APP_ID='auswide-matter-manager', SCHEMA=1, DB_NAME='auswide-matter-manager', DB_VER=1;
 /* FIRM follows the company selected in the header switcher (see 15-company.js). */
-const FIRM={get name(){return activeCompany().name||'Company not set up';},get phone(){return activeCompany().phone||'';},get abn(){return activeCompany().abn||'';},get licence(){return activeCompany().licence||'';}};
+const FIRM={get name(){return activeCompany().name||'Company not set up';},get legalName(){return companyLegalName(activeCompany());},get phone(){return activeCompany().phone||'';},get email(){return companyEmail(activeCompany());},get abn(){return companyAbn(activeCompany());},get licence(){return activeCompany().licence||'';}};
 const TYPES=['Purchase','Sale','Off-the-Plan Purchase','Property Transfer'];
 const STATUSES=['Enquiry','Contract review','Exchanged','Unconditional','Settlement booked','Settled','Closed'];
 const CLOSED=['Settled','Closed'];
@@ -820,6 +825,7 @@ function route(keepScroll){
   case 'calculator':return viewCalculator(q.get('matter'));
   case 'settings':return viewSettings();
   case 'precedents':return viewPrecedents();
+  case 'accounting':return viewAccounting();
   case 'phone':return viewPhone(q);
   default:return viewDashboard();
  }
@@ -892,16 +898,17 @@ function renderMatterList(){
 }
 /* ================= Matter detail ================= */
 function viewMatter(id,q){
- if(id==='new'){draft=blankMatter();draftBase=null;activeTab='details';}
+ if(id==='new'){draft=blankMatter();draftBase=null;activeTab='details';invEdit=null;}
  else{const m=getMatter(id);if(!m){app().innerHTML='<div class="card"><h2>Matter not found</h2><p><a href="#/matters">Back to matters</a></p></div>';return;}
-  if(!(current.view==='matter'&&current.id===id&&draft&&draft.id===id)){draft=clone(m);draftBase=clone(m);}
-  activeTab=(q&&q.get('tab'))||(current.view==='matter'&&current.id===id?activeTab:'details');}
+  if(!(current.view==='matter'&&current.id===id&&draft&&draft.id===id)){draft=clone(m);draftBase=clone(m);invEdit=null;}
+  activeTab=(q&&q.get('tab'))||(current.view==='matter'&&current.id===id?activeTab:'details');
+  if(q&&q.get('invoice')){const inv=(draft.invoices||[]).find(z=>z.id===q.get('invoice'));if(inv){invEdit=clone(inv);invEdit._matterId=draft.id;activeTab='invoices';}}}
  current={view:'matter',id};setDirty(false);
  renderMatterPage();
 }
 function renderMatterPage(){
  const isNew=!draft.id;
- const tabs=[['details','Parties, property & contract'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['docs','Documents & letters'],['mail','Correspondence'],['integr','Searches & e-sign'],['adjust','Adjustments & settlement']];
+ const tabs=[['details','Parties, property & contract'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Correspondence'],['integr','Searches & e-sign'],['adjust','Adjustments & settlement']];
  app().innerHTML=`
  <div class="row"><div><a href="#/matters" class="hint">&larr; All matters</a>
  <h1 id="matterHeading">${isNew?'New matter':matterTitle(draft)}</h1>
@@ -921,7 +928,7 @@ function renderMatterPage(){
 }
 function renderTab(){
  const b=$('#tabBody');if(!b)return;
- ({details:tabDetails,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,docs:tabDocs,mail:tabMail,integr:tabIntegr}[activeTab]||tabDetails)(b);
+ ({details:tabDetails,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,integr:tabIntegr}[activeTab]||tabDetails)(b);
 }
 function contactField(field,label,cat){
  const id=draft[field]||'';
@@ -1343,6 +1350,7 @@ function viewSettings(){
   </div>
   <div class="row" style="margin-top:10px"><button class="btn sec" data-act="saveInteg" id="btnSaveInteg">Save integration settings</button><button class="btn danger sm" data-act="clearKeys">Remove keys from this browser</button></div>
  </div>
+ ${xeroSettingsCard()}
  <div class="card"><h2>Backup</h2>
  <p>${state.mode==='local'?'Export a backup at least weekly. Save it somewhere that is itself backed up (for example OneDrive).':'Shared data is kept in SharePoint with version history. An export is still a useful extra copy.'}</p>
  <p>Last backup from this browser: <b>${s.lastBackup?fmtStamp(s.lastBackup):'never'}</b> · ${state.matters.length} matter(s), ${state.contacts.length} contact(s), ${state.precedents.length} precedent(s), ${state.tasks.length} task(s), ${state.memos.length} phone message(s).</p>
@@ -1357,7 +1365,7 @@ function viewSettings(){
  </tbody></table>
  <div class="row" style="margin-top:10px"><input type="date" id="hDate" style="max-width:180px"><input type="text" id="hName" placeholder="Holiday name" style="max-width:280px"><button class="btn sec" data-act="addHoliday">Add holiday</button></div></div>
  <div class="card"><h2>About and limits</h2><ul>
- <li>No PEXA, Revenue NSW, NSW LRS or Smokeball integration. PleaseSign and InfoTrack work by deep link and upload until API access is arranged.</li>
+ <li>No PEXA, Revenue NSW, NSW LRS or Smokeball integration. PleaseSign and InfoTrack work by deep link and upload until API access is arranged. Tax invoices can be raised in Accounting; sending them to Xero needs the free single-organisation app and the free proxy described in Settings › Xero.</li>
  <li>Local mode: single computer, data only in this browser. Shared mode: data in your firm's SharePoint, visible to its members.</li>
  <li>Cooling-off, duty and adjustment calculations are guides only. Always check them against the contract and current legislation.</li></ul>
  <p class="hint">${esc(FIRM.name)} · ${esc(FIRM.phone)} · Matter Manager v2</p></div>
@@ -1561,6 +1569,522 @@ async function downloadManifest(kind){
  for(const f of ['color.png','outline.png']){const r=await fetch(base+'assets/'+f);if(!r.ok){alert('Could not read assets/'+f+' from this site. Upload the assets folder too.');return;}zip.file(f,await r.arrayBuffer());}
  downloadBlob(zip.generate({type:'blob',mimeType:'application/zip'}),'matter-manager-outlook-addin-unified.zip');
 }
+/* ================= Accounting: tax invoices and Xero =================
+   Invoices live on the matter (m.invoices). GST is 10%, rounded to the nearest cent (half-up).
+   Tax invoices are saved as PDF and Word in the matter's SharePoint Invoices folder.
+   Xero cannot be called from the browser (no CORS; SPAs are not supported), so API calls go
+   through a small free proxy (Cloudflare Worker). The Free single-organisation Xero plan has no fee. */
+
+const INV_STATUSES=['draft','outstanding','paid'];
+function companyLegalName(c){c=c||activeCompany();const n=(c&&c.legalName||'').trim();if(n)return n;if(c&&c.id==='c1')return 'Auswide Conveyancing Pty Ltd';return (c&&c.name)||'';}
+function companyAbn(c){c=c||activeCompany();const a=(c&&c.abn||'').trim();if(a)return a;if(c&&c.id==='c1')return '27 618 088 298';return '';}
+function companyEmail(c){c=c||activeCompany();const e=(c&&c.email||'').trim();if(e)return e;if(c&&c.id==='c1')return 'nicole@auswideconveyancing.com.au';return '';}
+
+/* Half-up to 2 decimal places (ATO conventional rounding). */
+function gstRound(n){n=Number(n);if(!isFinite(n))return 0;const s=n<0?-1:1;return s*Math.round(Math.abs(n)*100+1e-8)/100;}
+function lineAmounts(line){
+ const qty=num(line.qty);const q=(qty==null||qty===0)?1:qty;
+ const raw=num(line.amount);const gstOn=line.gst!==false;
+ if(raw==null)return {qty:q,unitEx:0,unitGst:0,unitInc:0,ex:0,gst:0,inc:0,empty:true,gstOn};
+ let unitEx,unitGst,unitInc;
+ if(!gstOn){unitEx=gstRound(raw);unitGst=0;unitInc=unitEx;}
+ else if(line.amountGst==='inc'){unitInc=gstRound(raw);unitGst=gstRound(unitInc/11);unitEx=gstRound(unitInc-unitGst);}
+ else{unitEx=gstRound(raw);unitGst=gstRound(unitEx*0.1);unitInc=gstRound(unitEx+unitGst);}
+ return {qty:q,unitEx,unitGst,unitInc,ex:gstRound(unitEx*q),gst:gstRound(unitGst*q),inc:gstRound(unitInc*q),empty:false,gstOn,
+  description:line.description||'',kind:line.kind||'fee',id:line.id};
+}
+function computeInvoice(inv){
+ const rows=(inv&&inv.lines||[]).map(lineAmounts);
+ const used=rows.filter(r=>!r.empty);
+ const subtotal=gstRound(used.reduce((s,r)=>s+r.ex,0));
+ const gst=gstRound(used.reduce((s,r)=>s+r.gst,0));
+ const total=gstRound(subtotal+gst);
+ return {rows,used,subtotal,gst,total,empty:!used.length};
+}
+function invMoney(n){if(n===''||n==null||isNaN(+n))return '';const v=+n;return (v<0?'-':'')+'A$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function allInvoices(){
+ const out=[];
+ (state.matters||[]).forEach(m=>(m.invoices||[]).forEach(inv=>out.push(Object.assign({matterId:m.id,matterNumber:m.number,matterAddress:m.address,clients:clientNames(m)},clone(inv)))));
+ return out;
+}
+function formatInvoiceNumber(c,n,y){return companyPrefix(c)+'-INV-'+y+'-'+String(n).padStart(3,'0');}
+function invoiceNumberRe(c,y){const pre=companyPrefix(c).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('^'+pre+'-INV-'+y+'-(\\d+)$','i');}
+function highestInvoiceUsed(c,y){const re=invoiceNumberRe(c,y);let max=0;allInvoices().forEach(i=>{const x=re.exec(i.number||'');if(x)max=Math.max(max,+x[1]);});return max;}
+function invoiceNumberTaken(num,exceptId){const k=String(num||'').trim().toUpperCase();return allInvoices().find(i=>i.id!==exceptId&&String(i.number||'').trim().toUpperCase()===k)||null;}
+function nextInvoiceNumberInfo(c){c=c||activeCompany();const y=todayISO().slice(0,4);const q=((state.settings.invSeqBy||{})[c.id])||{};const n=Math.max(+(q[y]||0),highestInvoiceUsed(c,y))+1;return {next:n,number:formatInvoiceNumber(c,n,y)};}
+async function allocateInvoiceNumber(exceptId){
+ const c=activeCompany();const y=todayISO().slice(0,4);let num;
+ await saveSettingsMut(s=>{s.invSeqBy=s.invSeqBy||{};const q=s.invSeqBy[c.id]=s.invSeqBy[c.id]||{};let n=Math.max(+(q[y]||0),highestInvoiceUsed(c,y))+1;while(invoiceNumberTaken(formatInvoiceNumber(c,n,y),exceptId))n++;q[y]=n;num=n;});
+ return formatInvoiceNumber(c,num,y);
+}
+
+function blankInvoice(m){
+ m=m||draft;const cl=(m&&m.clients||[]).map(getContact).filter(Boolean)[0];
+ const typ=(m&&m.type)||'Purchase';const prop=(m&&m.address)||'the property';
+ return {id:uid(),number:'',date:todayISO(),due:addDays(todayISO(),14),status:'draft',
+  clientId:cl?cl.id:'',clientName:cl?cl.name:'',clientEmail:cl&&cl.email||'',clientAddress:cl&&cl.address||'',
+  lines:[
+   {id:uid(),kind:'fee',description:'Professional fees \u2013 conveyancing for the '+String(typ).toLowerCase()+' of '+prop,qty:1,amount:null,amountGst:'ex',gst:true},
+   {id:uid(),kind:'disbursement',description:'Disbursements \u2013 searches and enquiries',qty:1,amount:null,amountGst:'ex',gst:true}
+  ],
+  notes:'',xeroId:'',xeroStatus:'',xeroAmountDue:null,pdfPath:'',docxPath:'',pdfWebUrl:'',docxWebUrl:'',created:Date.now()};
+}
+function invStatusLabel(inv){return inv.status==='paid'?'Paid':inv.status==='outstanding'?'Outstanding':'Draft';}
+function invStatusBadge(inv){const st=inv.status||'draft';const cls=st==='paid'?'green':st==='outstanding'?'amber':'';return '<span class="badge '+cls+'">'+esc(invStatusLabel(inv))+'</span>'+(inv.xeroId?' <span class="badge" title="Sent to Xero">Sent to Xero</span>':'');}
+
+/* ---------- Tax invoice text / Word / PDF ---------- */
+function invoiceHeadingBits(){
+ const c=activeCompany();
+ return {legal:companyLegalName(c),abn:companyAbn(c),phone:c.phone||FIRM.phone||'',email:companyEmail(c)};
+}
+function invoicePlainText(inv,m){
+ const r=computeInvoice(inv);const h=invoiceHeadingBits();
+ const lines=['TAX INVOICE','',h.legal,h.abn?'ABN '+h.abn:'',[h.phone&&('Phone '+h.phone),h.email&&('Email '+h.email)].filter(Boolean).join('  '),'',
+  'Invoice number: '+(inv.number||'(draft)'),'Date: '+fmtDate(inv.date),(inv.due?'Due date: '+fmtDate(inv.due):''),'',
+  'Bill to:',inv.clientName||'',inv.clientAddress||'',inv.clientEmail||'','',
+  m?('Matter: '+(m.number||'')+(m.address?'  \u2013  '+m.address:'')):'',''];
+ r.used.forEach(x=>{lines.push((x.description||'')+'  '+(x.gstOn?'GST 10%':'GST-free')+'  qty '+x.qty+'  '+invMoney(x.ex)+' ex GST  GST '+invMoney(x.gst)+'  '+invMoney(x.inc)+' inc GST');});
+ lines.push('','Subtotal (excluding GST): '+invMoney(r.subtotal),'GST: '+invMoney(r.gst),'Total: '+invMoney(r.total),'');
+ if(inv.notes)lines.push(inv.notes,'');
+ lines.push('This document is a tax invoice for GST purposes.','GST is calculated at 10% and shown separately for each taxable supply.');
+ return lines.filter((l,i,a)=>l!==''||(a[i-1]!=='')).join('\n');
+}
+function invoiceToDocx(inv,m){
+ const zip=new PizZip();
+ zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ const rpr='<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr>';
+ const bpr='<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="14284B"/><w:sz w:val="32"/></w:rPr>';
+ const hpr='<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="28"/></w:rPr>';
+ const p=(t,pr)=>'<w:p><w:r>'+(pr||rpr)+'<w:t xml:space="preserve">'+xmlEsc(t)+'</w:t></w:r></w:p>';
+ const h=invoiceHeadingBits();const r=computeInvoice(inv);
+ let body=p('TAX INVOICE',hpr)+p(h.legal,bpr)+(h.abn?p('ABN '+h.abn):'')+p([h.phone&&('Phone '+h.phone),h.email&&('Email '+h.email)].filter(Boolean).join('   '))+p('')+
+  p('Invoice number: '+(inv.number||'(draft)'))+p('Date: '+fmtDate(inv.date))+(inv.due?p('Due date: '+fmtDate(inv.due)):'')+p('')+
+  p('Bill to:', '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="22"/></w:rPr>')+p(inv.clientName||'')+p(inv.clientAddress||'')+p(inv.clientEmail||'')+p('');
+ if(m)body+=p('Matter: '+(m.number||'')+(m.address?'  –  '+m.address:''))+p('');
+ r.used.forEach(x=>{body+=p((x.description||'')+'  ·  '+(x.gstOn?'GST 10%':'GST-free')+'  ·  qty '+x.qty+'  ·  '+invMoney(x.ex)+' ex GST  ·  GST '+invMoney(x.gst)+'  ·  '+invMoney(x.inc)+' inc GST');});
+ body+=p('')+p('Subtotal (excluding GST): '+invMoney(r.subtotal))+p('GST: '+invMoney(r.gst))+p('Total: '+invMoney(r.total),'<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="24"/></w:rPr>');
+ if(inv.notes)body+=p('')+p(inv.notes);
+ body+=p('')+p('This document is a tax invoice for GST purposes. GST is calculated at 10% and shown separately for each taxable supply.');
+ zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>');
+ return zip.generate({type:'blob',mimeType:DOCX_MIME,compression:'DEFLATE'});
+}
+
+/* Minimal A4 PDF (Helvetica, WinAnsi). */
+function pdfLit(s){let t='';for(let i=0;i<String(s||'').length;i++){const ch=s[i],c=ch.charCodeAt(0);if(ch==='('||ch===')'||ch==='\\')t+='\\'+ch;else if(c===0x2013||c===0x2014||c===0x2212)t+='-';else if(c===0x2018||c===0x2019)t+="'";else if(c===0x201C||c===0x201D)t+='"';else if(c>=32&&c<=126)t+=ch;else if(c<256)t+='\\'+c.toString(8).padStart(3,'0');else t+='?';}return '('+t+')';}
+function buildInvoicePdf(inv,m){
+ const r=computeInvoice(inv);const h=invoiceHeadingBits();
+ const W=595.28,H=841.89,L=50,R=545,y0=800;
+ const ops=[];let y=y0;
+ const text=(str,x,yy,font,size)=>{ops.push('BT /'+font+' '+size+' Tf '+x.toFixed(2)+' '+yy.toFixed(2)+' Td '+pdfLit(str)+' Tj ET');};
+ const rule=(yy)=>{ops.push('0.4 G '+L+' '+yy.toFixed(2)+' m '+R+' '+yy.toFixed(2)+' l S 0 G');};
+ text('TAX INVOICE',L,y,'F2',16);y-=22;
+ text(h.legal,L,y,'F2',13);y-=16;
+ if(h.abn){text('ABN '+h.abn,L,y,'F1',10);y-=13;}
+ const contact=[h.phone&&('Phone '+h.phone),h.email&&('Email '+h.email)].filter(Boolean).join('    ');
+ if(contact){text(contact,L,y,'F1',10);y-=16;}
+ y-=4;rule(y);y-=18;
+ text('Invoice number: '+(inv.number||'(draft)'),L,y,'F1',10);
+ text('Date: '+fmtDate(inv.date),360,y,'F1',10);y-=14;
+ if(inv.due){text('Due date: '+fmtDate(inv.due),360,y,'F1',10);y-=14;}
+ y-=6;text('Bill to',L,y,'F2',10);y-=14;
+ if(inv.clientName){text(inv.clientName,L,y,'F1',10);y-=13;}
+ if(inv.clientAddress){text(inv.clientAddress,L,y,'F1',10);y-=13;}
+ if(inv.clientEmail){text(inv.clientEmail,L,y,'F1',10);y-=13;}
+ if(m){y-=4;text('Matter: '+(m.number||'')+(m.address?'  -  '+m.address:''),L,y,'F1',10);y-=16;}
+ y-=2;rule(y);y-=16;
+ text('Description',L,y,'F2',9);text('GST',330,y,'F2',9);text('Ex GST',390,y,'F2',9);text('GST amt',450,y,'F2',9);text('Inc GST',510,y,'F2',9);y-=12;rule(y);y-=14;
+ const wrap=(s,max)=>{s=String(s||'');const out=[];let line='';s.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(t.length>max&&line){out.push(line);line=w;}else line=t;});if(line)out.push(line);return out.length?out:[''];};
+ r.used.forEach(row=>{
+  const lines=wrap(row.description,48);
+  lines.forEach((ln,i)=>{text(ln,L,y,'F1',9);if(i===0){text(row.gstOn?'10%':'GST-free',330,y,'F1',9);text(invMoney(row.ex),390,y,'F1',9);text(invMoney(row.gst),450,y,'F1',9);text(invMoney(row.inc),510,y,'F1',9);}y-=12;});
+  y-=2;
+ });
+ y-=6;rule(y);y-=16;
+ const tot=(label,val,bold)=>{text(label,360,y,bold?'F2':'F1',10);text(invMoney(val),490,y,bold?'F2':'F1',10);y-=14;};
+ tot('Subtotal (ex GST)',r.subtotal,false);tot('GST',r.gst,false);tot('Total',r.total,true);
+ y-=16;text('This document is a tax invoice for GST purposes.',L,y,'F1',8);y-=11;
+ text('GST is calculated at 10% and shown separately for each taxable supply.',L,y,'F1',8);
+ if(inv.notes){y-=18;text('Notes',L,y,'F2',9);y-=13;wrap(inv.notes,90).forEach(ln=>{text(ln,L,y,'F1',9);y-=12;});}
+ const stream=ops.join('\n');
+ const objs=[];
+ const add=s=>{objs.push(s);return objs.length;};
+ const idCat=add('<< /Type /Catalog /Pages 2 0 R >>');
+ const idPages=add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ const idPage=add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>');
+ const idC=add('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
+ const idF1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+ const idF2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+ let pdf='%PDF-1.4\n';const xref=[0];
+ objs.forEach((body,i)=>{xref.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+body+'\nendobj\n';});
+ const start=pdf.length;
+ pdf+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';
+ xref.slice(1).forEach(off=>{pdf+=String(off).padStart(10,'0')+' 00000 n \n';});
+ pdf+='trailer << /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF';
+ return new Blob([pdf],{type:'application/pdf'});
+}
+
+function invoiceFileStem(inv){return safeName((inv.number||'draft')+' Tax Invoice');}
+
+async function saveInvoiceFiles(mid,inv){
+ const m=getMatter(mid)||draft;const pdf=buildInvoicePdf(inv,m);const docx=invoiceToDocx(inv,m);
+ const stem=invoiceFileStem(inv);
+ const pdfDoc=await addMatterFile(mid,stem+'.pdf',pdf,'Tax invoice '+inv.number,{subfolder:'Invoices',noOverwrite:true});
+ const docxDoc=await addMatterFile(mid,stem+'.docx',docx,'Tax invoice '+inv.number+' (Word)',{subfolder:'Invoices',noOverwrite:true});
+ inv.pdfPath=pdfDoc.path;inv.pdfWebUrl=pdfDoc.webUrl;inv.pdfItemId=pdfDoc.itemId;inv.pdfName=pdfDoc.name;
+ inv.docxPath=docxDoc.path;inv.docxWebUrl=docxDoc.webUrl;inv.docxItemId=docxDoc.itemId;inv.docxName=docxDoc.name;
+ return {pdf:pdfDoc,docx:docxDoc};
+}
+
+/* ---------- Persistence ---------- */
+async function saveInvoiceToMatter(mid,inv,opts){
+ opts=opts||{};
+ if(!inv.number)inv.number=await allocateInvoiceNumber(inv.id);
+ inv.updated=Date.now();inv.updatedBy=state.me.name;
+ const saved=await mutateRec('matters',mid,x=>{x.invoices=x.invoices||[];const i=x.invoices.findIndex(z=>z.id===inv.id);if(i>=0)x.invoices[i]=clone(inv);else x.invoices.push(clone(inv));
+  if(opts.note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:opts.note});}});
+ if(draft&&draft.id===mid){draft.invoices=clone(saved.invoices);draft.fileNotes=clone(saved.fileNotes||draft.fileNotes);if(draftBase){draftBase.invoices=clone(saved.invoices);draftBase.fileNotes=clone(saved.fileNotes||[]);}}
+ return (saved.invoices||[]).find(z=>z.id===inv.id)||inv;
+}
+async function deleteInvoiceFromMatter(mid,id){
+ const inv=(getMatter(mid)||draft).invoices.find(z=>z.id===id);
+ if(!confirm('Delete tax invoice '+(inv&&inv.number||'')+'? This does not void it in Xero.'))return false;
+ await mutateRec('matters',mid,x=>{x.invoices=(x.invoices||[]).filter(z=>z.id!==id);});
+ if(draft&&draft.id===mid){const s=getMatter(mid);draft.invoices=clone(s.invoices||[]);if(draftBase)draftBase.invoices=clone(s.invoices||[]);}
+ return true;
+}
+
+/* ---------- Views ---------- */
+let invEdit=null; /* invoice being edited (clone) */
+const invFilter={q:'',status:''};
+
+function viewAccounting(){
+ current={view:'accounting'};invEdit=null;
+ const list=allInvoices().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.number||'').localeCompare(String(a.number||'')));
+ const q=invFilter.q.trim().toLowerCase();const st=invFilter.status;
+ const shown=list.filter(inv=>{
+  if(st==='sent')return !!inv.xeroId;
+  if(st&&inv.status!==st)return false;
+  if(!q)return true;
+  const hay=[inv.number,inv.clientName,inv.matterNumber,inv.matterAddress,invStatusLabel(inv),inv.xeroId&&'xero'].join(' ').toLowerCase();
+  return q.split(/\s+/).every(w=>hay.includes(w));
+ });
+ const open=list.filter(i=>i.status==='outstanding');
+ const paidM=list.filter(i=>i.status==='paid'&&(i.paidDate||i.date||'').slice(0,7)===todayISO().slice(0,7));
+ const drafts=list.filter(i=>i.status==='draft');
+ const sent=list.filter(i=>i.xeroId);
+ const sum=a=>gstRound(a.reduce((s,i)=>s+(computeInvoice(i).total||0),0));
+ app().innerHTML=`<div class="row"><div><h1>Accounting</h1><p class="sub">Tax invoices for ${esc(companyLegalName())}. GST is shown separately. Send a finished invoice to Xero when the connection is set up in Settings.</p></div></div>
+ <div class="grid g4" style="margin-bottom:16px">
+  <div class="stat ${open.length?'red':''}"><div class="n" id="accOut">${invMoney(sum(open))||'A$0.00'}</div><div class="l">Outstanding (${open.length})</div></div>
+  <div class="stat"><div class="n" id="accPaid">${invMoney(sum(paidM))||'A$0.00'}</div><div class="l">Paid this month (${paidM.length})</div></div>
+  <div class="stat"><div class="n" id="accDraft">${drafts.length}</div><div class="l">Drafts</div></div>
+  <div class="stat"><div class="n" id="accXero">${sent.length}</div><div class="l">Sent to Xero</div></div>
+ </div>
+ <div class="card"><div class="row">
+  <div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="invQ" placeholder="Search invoices \u2013 number, client, matter\u2026" value="${esc(invFilter.q)}" aria-label="Search invoices"><button class="clearx" data-act="clearInvQ" ${invFilter.q?'':'hidden'}>&times;</button></div>
+  <div style="flex:1;min-width:160px"><select id="invSt"><option value="">All invoices</option><option value="draft"${st==='draft'?' selected':''}>Draft</option><option value="sent"${st==='sent'?' selected':''}>Sent to Xero</option><option value="outstanding"${st==='outstanding'?' selected':''}>Outstanding</option><option value="paid"${st==='paid'?' selected':''}>Paid</option></select></div>
+ </div>
+ <div id="invList" style="margin-top:12px">${invTable(shown,true)}</div></div>
+ <p class="hint">${xeroConnected()?'Connected to Xero organisation: '+esc(xeroCfg().tenantName||'yes')+'.':'Xero is not connected yet. You can still raise tax invoices here. To send them to Xero, open Settings \u203a Xero (the API itself is free on the single-organisation plan; a free Cloudflare Worker is needed as a proxy).'}</p>`;
+ const upd=()=>{invFilter.q=$('#invQ').value;invFilter.status=$('#invSt').value;viewAccounting();};
+ if($('#invQ'))$('#invQ').addEventListener('input',()=>{invFilter.q=$('#invQ').value;if($('#invQ').parentElement.querySelector('.clearx'))$('#invQ').parentElement.querySelector('.clearx').hidden=!$('#invQ').value;});
+ if($('#invSt'))$('#invSt').addEventListener('change',upd);
+ if($('#invQ'))$('#invQ').addEventListener('keydown',e=>{if(e.key==='Enter')upd();});
+}
+function invTable(list,withMatter){
+ if(!list.length)return '<div class="empty">No invoices match.</div>';
+ return `<table id="invTable"><thead><tr>${withMatter?'<th>Matter</th>':''}<th>Invoice</th><th>Date</th><th>Client</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>${list.map(inv=>{const t=computeInvoice(inv).total;
+  return `<tr class="click" data-act="openInvoice" data-mid="${esc(inv.matterId)}" data-id="${esc(inv.id)}">${withMatter?`<td>${esc(inv.matterNumber||'')}</td>`:''}<td><b>${esc(inv.number||'(draft)')}</b></td><td>${fmtDate(inv.date)}</td><td>${esc(inv.clientName||'')}</td><td class="num">${invMoney(t)}</td><td>${invStatusBadge(inv)}</td></tr>`;}).join('')}</tbody></table>`;
+}
+
+function tabInvoices(b){
+ const m=draft;if(!m||!m.id){b.innerHTML='<div class="card"><p class="hint">Create the matter first, then you can raise a tax invoice.</p></div>';return;}
+ if(invEdit&&invEdit._matterId===m.id){renderInvoiceEditor(b,m,invEdit);return;}
+ const list=(m.invoices||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ b.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Tax invoices</h2><span class="spacer"></span><button class="btn" data-act="newInvoice" id="btnNewInvoice">+ New tax invoice</button></div>
+ <p class="sub" style="margin-top:8px">Australian GST tax invoices for this matter. The words \u201cTax Invoice\u201d, the supplier\u2019s name and ABN, the date, the invoice number and GST are shown on the PDF. Prefill uses the linked client and the property.</p>
+ ${invTable(list.map(inv=>Object.assign({matterId:m.id,matterNumber:m.number},inv)),false)}
+ </div>`;
+}
+
+function renderInvoiceEditor(b,m,inv){
+ const r=computeInvoice(inv);const h=invoiceHeadingBits();
+ const cloud=state.mode==='cloud';
+ b.innerHTML=`<div class="card" id="invEditor"><div class="row"><div><a href="#" data-act="closeInvEditor" class="hint">&larr; Back to invoices</a><h2 style="margin-top:6px">${inv.number?esc(inv.number):'New tax invoice'}</h2><p class="sub">${invStatusBadge(inv)} \u00b7 Issued by ${esc(h.legal)}${h.abn?' \u00b7 ABN '+esc(h.abn):''}</p></div>
+  <span class="spacer"></span>
+  <button class="btn" data-act="saveInvoice" id="btnSaveInvoice">Save draft</button>
+  <button class="btn sec" data-act="issueInvoice" id="btnIssueInvoice">Save and create tax invoice</button>
+  ${cloud&&xeroConnected()?'<button class="btn sec" data-act="sendXero" id="btnSendXero">Send to Xero</button><button class="btn sec" data-act="refreshXero" id="btnRefreshXero">Refresh payment status</button>':''}
+  ${inv.status!=='paid'?'<button class="btn sec" data-act="markPaid" id="btnMarkPaid">Mark as paid</button>':''}
+  <button class="btn danger" data-act="deleteInvoice" id="btnDelInvoice">Delete</button>
+ </div>
+ <div class="infobox">This will be a tax invoice. Check the description, amounts and GST (10% or GST-free) before you issue it. GST is calculated at 10% and rounded to the nearest cent, and is shown separately.</div>
+ <div class="fgrid" style="margin-top:10px">
+  <div><label class="f">Invoice number</label><input type="text" id="invNo" value="${esc(inv.number)}" placeholder="${esc(nextInvoiceNumberInfo().number)} (allocated when you first save)" ${inv.number?'':'disabled'}></div>
+  <div><label class="f">Date</label><input type="date" id="invDate" value="${esc(inv.date)}"></div>
+  <div><label class="f">Due date</label><input type="date" id="invDue" value="${esc(inv.due||'')}"></div>
+  <div><label class="f">Status</label><div style="padding-top:8px">${invStatusBadge(inv)}</div></div>
+  <div><label class="f">Client name</label><input type="text" id="invClient" value="${esc(inv.clientName)}"></div>
+  <div><label class="f">Client email</label><input type="email" id="invCEmail" value="${esc(inv.clientEmail)}"></div>
+  <div class="span2"><label class="f">Client postal address</label><input type="text" id="invCAddr" value="${esc(inv.clientAddress)}"></div>
+ </div>
+ <h3>Line items</h3>
+ <table id="invLines"><thead><tr><th>Type</th><th>Description</th><th>Qty</th><th>Amount (A$)</th><th>Entered as</th><th>GST</th><th class="num">Ex GST</th><th class="num">GST</th><th class="num">Inc GST</th><th></th></tr></thead>
+ <tbody>${(inv.lines||[]).map((ln,i)=>{const a=lineAmounts(ln);return `<tr data-i="${i}">
+  <td><select class="lnKind"><option value="fee"${ln.kind!=='disbursement'?' selected':''}>Professional fees</option><option value="disbursement"${ln.kind==='disbursement'?' selected':''}>Disbursement</option></select></td>
+  <td><input type="text" class="lnDesc" value="${esc(ln.description||'')}" placeholder="Description of the supply"></td>
+  <td><input type="number" class="lnQty" min="0" step="1" value="${ln.qty??1}" style="width:70px"></td>
+  <td><input type="number" class="lnAmt" min="0" step="0.01" value="${ln.amount??''}" style="width:110px"></td>
+  <td><select class="lnInc"><option value="ex"${ln.amountGst!=='inc'?' selected':''}>Excluding GST</option><option value="inc"${ln.amountGst==='inc'?' selected':''}>Including GST</option></select></td>
+  <td><select class="lnGst"><option value="1"${ln.gst!==false?' selected':''}>GST 10%</option><option value="0"${ln.gst===false?' selected':''}>GST-free</option></select></td>
+  <td class="num">${a.empty?'':invMoney(a.ex)}</td><td class="num">${a.empty?'':invMoney(a.gst)}</td><td class="num">${a.empty?'':invMoney(a.inc)}</td>
+  <td><button class="btn danger sm" data-act="rmInvLine" data-i="${i}">Remove</button></td>
+ </tr>`;}).join('')}</tbody>
+ <tfoot><tr><td colspan="6"><button class="btn sec sm" data-act="addInvLine" id="btnAddInvLine">+ Add line</button></td><td class="num"><b>${invMoney(r.subtotal)}</b></td><td class="num"><b id="invGstTotal">${invMoney(r.gst)}</b></td><td class="num"><b id="invIncTotal">${invMoney(r.total)}</b></td><td></td></tr></tfoot>
+ </table>
+ <div style="margin-top:12px"><label class="f">Notes (shown on the invoice)</label><textarea id="invNotes">${esc(inv.notes||'')}</textarea></div>
+ <div id="invMsg" style="margin-top:10px"></div>
+ ${inv.pdfPath||inv.docxPath?`<p class="hint">Saved tax invoice: ${inv.pdfName?esc(inv.pdfName)+' (PDF)':''}${inv.docxName?(inv.pdfName?' and ':'')+esc(inv.docxName)+' (Word)':''} in the matter\u2019s Invoices folder.
+  ${inv.docxWebUrl||inv.pdfWebUrl?openButtons({name:inv.docxName||inv.pdfName,webUrl:inv.docxWebUrl||inv.pdfWebUrl,_path:GraphStore.root+'/'+(inv.docxPath||inv.pdfPath)},'invFile'):''}</p>`:''}
+ ${inv.xeroId?`<p class="hint">Xero invoice ID ${esc(inv.xeroId)}${inv.xeroStatus?' \u00b7 Xero status: '+esc(inv.xeroStatus):''}${inv.xeroAmountDue!=null?' \u00b7 amount due '+invMoney(inv.xeroAmountDue):''}</p>`:''}
+ </div>`;
+ bindInvoiceEditor(inv);
+}
+function readInvoiceForm(inv){
+ inv.date=parseDMY($('#invDate').value)||$('#invDate').value||inv.date;
+ inv.due=parseDMY($('#invDue').value)||$('#invDue').value||'';
+ if($('#invNo')&&!$('#invNo').disabled)inv.number=$('#invNo').value.trim()||inv.number;
+ inv.clientName=$('#invClient').value.trim();inv.clientEmail=$('#invCEmail').value.trim();inv.clientAddress=$('#invCAddr').value.trim();
+ inv.notes=$('#invNotes').value;inv.lines=$$('#invLines tbody tr').map(tr=>{
+  const i=+tr.dataset.i;const prev=(inv.lines||[])[i]||{id:uid()};
+  return {id:prev.id||uid(),kind:tr.querySelector('.lnKind').value,description:tr.querySelector('.lnDesc').value.trim(),
+   qty:num(tr.querySelector('.lnQty').value),amount:num(tr.querySelector('.lnAmt').value),amountGst:tr.querySelector('.lnInc').value,gst:tr.querySelector('.lnGst').value==='1'};
+ });
+ return inv;
+}
+function bindInvoiceEditor(inv){
+ const refresh=()=>{if(!invEdit)return;readInvoiceForm(invEdit);const r=computeInvoice(invEdit);
+  $$('#invLines tbody tr').forEach((tr,i)=>{const a=lineAmounts((invEdit.lines||[])[i]||{});const cells=tr.querySelectorAll('td.num');
+   if(cells[0])cells[0].textContent=a.empty?'':invMoney(a.ex);if(cells[1])cells[1].textContent=a.empty?'':invMoney(a.gst);if(cells[2])cells[2].textContent=a.empty?'':invMoney(a.inc);});
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  set('invGstTotal',invMoney(r.gst));set('invIncTotal',invMoney(r.total));
+  const sub=document.querySelector('#invLines tfoot td.num');if(sub&&sub!==$('#invGstTotal')&&!$('#invGstTotal',sub)){/* first numeric footer cell is subtotal */}
+  const foot=$$('#invLines tfoot td.num');if(foot[0])foot[0].innerHTML='<b>'+invMoney(r.subtotal)+'</b>';if(foot[1])foot[1].innerHTML='<b id="invGstTotal">'+invMoney(r.gst)+'</b>';if(foot[2])foot[2].innerHTML='<b id="invIncTotal">'+invMoney(r.total)+'</b>';
+ };
+ $$('#invLines input, #invLines select, #invClient, #invCEmail, #invCAddr, #invNotes, #invDate, #invDue, #invNo').forEach(el=>{el.addEventListener('input',refresh);el.addEventListener('change',refresh);});
+}
+function openInvoiceEditor(mid,id){
+ const m=getMatter(mid)||(draft&&draft.id===mid?draft:null);if(!m){go('#/matter/'+mid+'?tab=invoices');return;}
+ const inv=id?(m.invoices||[]).find(z=>z.id===id):null;
+ invEdit=inv?clone(inv):blankInvoice(m);invEdit._matterId=m.id;
+ if(current.view==='matter'&&draft&&draft.id===m.id){activeTab='invoices';if($('.tabs'))$$('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='invoices'));renderTab();}
+ else go('#/matter/'+m.id+'?tab=invoices&invoice='+(invEdit.id||'new'));
+}
+
+async function actionSaveInvoice(issue){
+ if(!draft||!invEdit)return;
+ readInvoiceForm(invEdit);
+ if(!invEdit.clientName){$('#invMsg').innerHTML='<div class="errbox">Enter the client name (the recipient of the tax invoice).</div>';return;}
+ const r=computeInvoice(invEdit);
+ if(issue&&r.empty){$('#invMsg').innerHTML='<div class="errbox">Add at least one line with an amount before creating the tax invoice.</div>';return;}
+ if(invEdit.clientEmail&&!validEmail(invEdit.clientEmail)){$('#invMsg').innerHTML='<div class="errbox">That client email address does not look right.</div>';return;}
+ try{
+  if(!invEdit.number)invEdit.number=await allocateInvoiceNumber(invEdit.id);
+  let note='';
+  if(issue){invEdit.status=invEdit.status==='paid'?invEdit.status:'outstanding';const files=await saveInvoiceFiles(draft.id,invEdit);note='Tax invoice '+invEdit.number+' issued (total '+invMoney(r.total)+'; GST '+invMoney(r.gst)+'). Saved as '+files.pdf.name+' and '+files.docx.name+'.';}
+  const saved=await saveInvoiceToMatter(draft.id,invEdit,{note});
+  invEdit=clone(saved);toast(issue?'Tax invoice '+saved.number+' saved to the Invoices folder':'Draft invoice '+saved.number+' saved');
+  renderTab();
+ }catch(e){console.error(e);if($('#invMsg'))$('#invMsg').innerHTML='<div class="errbox">Could not save the invoice: '+esc(e&&e.message||e)+'</div>';else alert('Could not save the invoice: '+(e&&e.message||e));}
+}
+async function actionMarkPaid(){
+ if(!invEdit||!draft)return;readInvoiceForm(invEdit);invEdit.status='paid';invEdit.paidDate=todayISO();
+ await saveInvoiceToMatter(draft.id,invEdit,{note:'Tax invoice '+invEdit.number+' marked as paid.'});toast('Marked as paid');renderTab();
+}
+
+/* ---------- Xero (via proxy) ---------- */
+const XERO_SCOPES='openid profile email offline_access accounting.transactions accounting.contacts accounting.settings';
+const XERO_AUTH='https://login.xero.com/identity/connect/authorize';
+const XERO_TOKEN='https://identity.xero.com/connect/token';
+const XERO_API='https://api.xero.com/api.xro/2.0';
+function xeroDefaults(){return {clientId:'',proxyUrl:'',feeAccount:'200',disbursementAccount:'200',taxGst:'OUTPUT',taxFree:'EXEMPTOUTPUT',tenantId:'',tenantName:'',connectedAt:null};}
+function xeroCfg(){return Object.assign(xeroDefaults(),(state.settings.xeroBy&&state.settings.xeroBy[state.company])||{});}
+function xeroTokens(){return LS.get('xeroTokens.'+state.company,null);}
+function setXeroTokens(t){if(t)LS.set('xeroTokens.'+state.company,t);else LS.set('xeroTokens.'+state.company,null);}
+function xeroConnected(){const c=xeroCfg();const t=xeroTokens();return !!(c.clientId&&c.proxyUrl&&c.tenantId&&t&&t.refresh_token);}
+function xeroRedirectUri(){return siteBase().replace(/\/?$/,'/'); /* e.g. https://auswideconveyancing.github.io/matters/ */}
+
+async function saveXeroCfg(patch){
+ await saveSettingsMut(s=>{s.xeroBy=s.xeroBy||{};s.xeroBy[state.company]=Object.assign(xeroDefaults(),s.xeroBy[state.company]||{},patch||{});});
+}
+function readXeroSettingsForm(){
+ return {clientId:$('#xeroClient')?$('#xeroClient').value.trim():xeroCfg().clientId,
+  proxyUrl:$('#xeroProxy')?$('#xeroProxy').value.trim().replace(/\/$/,''):xeroCfg().proxyUrl,
+  feeAccount:$('#xeroFeeAcct')?$('#xeroFeeAcct').value.trim()||'200':xeroCfg().feeAccount,
+  disbursementAccount:$('#xeroDisbAcct')?$('#xeroDisbAcct').value.trim()||'200':xeroCfg().disbursementAccount,
+  taxGst:$('#xeroTaxGst')?$('#xeroTaxGst').value.trim()||'OUTPUT':xeroCfg().taxGst,
+  taxFree:$('#xeroTaxFree')?$('#xeroTaxFree').value.trim()||'EXEMPTOUTPUT':xeroCfg().taxFree};
+}
+
+async function b64urlSha256(s){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));const b=String.fromCharCode(...new Uint8Array(buf));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function randB64Url(n){const a=crypto.getRandomValues(new Uint8Array(n||32));return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+
+async function startXeroConnect(){
+ const form=readXeroSettingsForm();
+ if(!form.clientId){alert('Enter the Client ID from your Xero developer app first.');return;}
+ if(!form.proxyUrl){alert('Enter the proxy address (your Cloudflare Worker URL) first. Xero does not allow the browser to call its API directly.');return;}
+ await saveXeroCfg(form);
+ const verifier=randB64Url(32),stateKey=randB64Url(16);
+ sessionStorage.setItem('awmm.xero.verifier',verifier);
+ sessionStorage.setItem('awmm.xero.state',stateKey);
+ const challenge=await b64urlSha256(verifier);
+ const redir=xeroRedirectUri();
+ const url=XERO_AUTH+'?response_type=code&client_id='+encodeURIComponent(form.clientId)+'&redirect_uri='+encodeURIComponent(redir)+'&scope='+encodeURIComponent(XERO_SCOPES)+'&state='+encodeURIComponent(stateKey)+'&code_challenge='+encodeURIComponent(challenge)+'&code_challenge_method=S256';
+ location.href=url;
+}
+async function finishXeroConnect(code){
+ const verifier=sessionStorage.getItem('awmm.xero.verifier');sessionStorage.removeItem('awmm.xero.verifier');sessionStorage.removeItem('awmm.xero.state');
+ if(!verifier){alert('The Xero sign-in could not finish (missing verifier). Please try Connect again.');return;}
+ const cfg=xeroCfg();
+ let tok;try{tok=await xeroTokenRequest({grant_type:'authorization_code',code,redirect_uri:xeroRedirectUri(),code_verifier:verifier,client_id:cfg.clientId});}catch(e){alert('Xero could not complete the connection: '+(e.message||e));return;}
+ setXeroTokens({access_token:tok.access_token,refresh_token:tok.refresh_token,expires_at:Date.now()+(tok.expires_in||1800)*1000});
+ let conns;try{conns=await xeroCall('GET','https://api.xero.com/connections');}catch(e){alert('Connected to Xero but could not list organisations: '+(e.message||e));return;}
+ const first=(Array.isArray(conns)?conns:conns&&conns.items||[])[0];
+ if(!first){alert('Xero did not return an organisation. Make sure you selected your Auswide organisation when asked.');return;}
+ await saveXeroCfg({tenantId:first.tenantId,tenantName:first.tenantName||first.tenantType||'Organisation',connectedAt:Date.now()});
+ toast('Connected to Xero: '+(first.tenantName||'organisation'));
+}
+async function disconnectXero(){
+ if(!confirm('Disconnect this browser from Xero? Tax invoices already in Xero are not deleted.'))return;
+ setXeroTokens(null);await saveXeroCfg({tenantId:'',tenantName:'',connectedAt:null});toast('Xero disconnected');if(current.view==='settings')viewSettings();
+}
+
+async function xeroTokenRequest(body){
+ const cfg=xeroCfg();if(!cfg.proxyUrl)throw new Error('No Xero proxy URL is set.');
+ const r=await fetch(cfg.proxyUrl.replace(/\/$/,'')+'/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const t=await r.text();let j;try{j=JSON.parse(t);}catch(e){throw new Error(r.status+' '+t.slice(0,200));}
+ if(!r.ok)throw new Error((j.error_description||j.error||j.message||t).toString());
+ return j;
+}
+async function xeroAccessToken(){
+ let t=xeroTokens();if(!t||!t.refresh_token)throw new Error('Xero is not connected in this browser. Open Settings \u203a Xero and click Connect.');
+ if(t.access_token&&t.expires_at&&t.expires_at>Date.now()+30000)return t.access_token;
+ const cfg=xeroCfg();
+ const tok=await xeroTokenRequest({grant_type:'refresh_token',refresh_token:t.refresh_token,client_id:cfg.clientId});
+ t={access_token:tok.access_token,refresh_token:tok.refresh_token||t.refresh_token,expires_at:Date.now()+(tok.expires_in||1800)*1000};
+ setXeroTokens(t);return t.access_token;
+}
+async function xeroCall(method,url,body){
+ const cfg=xeroCfg();if(!cfg.proxyUrl)throw new Error('No Xero proxy URL is set.');
+ const token=await xeroAccessToken();
+ const r=await fetch(cfg.proxyUrl.replace(/\/$/,'')+'/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,url,body:body||null,access_token:token,tenant_id:cfg.tenantId||''})});
+ const t=await r.text();let j;try{j=JSON.parse(t);}catch(e){throw new Error(r.status+' '+t.slice(0,300));}
+ if(!r.ok)throw new Error((j.Message||j.Detail||j.error_description||j.message||t).toString());
+ return j;
+}
+
+function xeroInvoicePayload(inv,m){
+ const r=computeInvoice(inv);const cfg=xeroCfg();
+ const contact=inv.xeroContactId?{ContactID:inv.xeroContactId}:{Name:inv.clientName||'Client'};
+ if(!inv.xeroContactId&&inv.clientEmail)contact.EmailAddress=inv.clientEmail;
+ return {Type:'ACCREC',Contact:contact,Date:inv.date,DueDate:inv.due||inv.date,InvoiceNumber:inv.number,
+  Reference:(m&&m.number)||'',LineAmountTypes:'Exclusive',Status:'AUTHORISED',CurrencyCode:'AUD',
+  LineItems:r.used.map(x=>({Description:x.description+(x.kind==='disbursement'?' (disbursement)':''),Quantity:x.qty,UnitAmount:x.unitEx,
+   AccountCode:x.kind==='disbursement'?cfg.disbursementAccount:cfg.feeAccount,TaxType:x.gstOn?cfg.taxGst:cfg.taxFree}))};
+}
+
+async function findOrCreateXeroContact(inv){
+ if(inv.xeroContactId)return inv.xeroContactId;
+ let found=null;
+ if(inv.clientEmail){
+  const where='EmailAddress=="'+String(inv.clientEmail).replace(/"/g,'')+'"';
+  const res=await xeroCall('GET',XERO_API+'/Contacts?where='+encodeURIComponent(where));
+  const list=(res.Contacts||res.contacts||[]);if(list[0])found=list[0];
+ }
+ if(!found&&inv.clientName){
+  const where='Name=="'+String(inv.clientName).replace(/"/g,'')+'"';
+  const res=await xeroCall('GET',XERO_API+'/Contacts?where='+encodeURIComponent(where));
+  const list=(res.Contacts||res.contacts||[]);if(list[0])found=list[0];
+ }
+ if(found)return found.ContactID||found.contactID;
+ const created=await xeroCall('POST',XERO_API+'/Contacts',{Contacts:[{Name:inv.clientName,EmailAddress:inv.clientEmail||undefined,Addresses:inv.clientAddress?[{AddressType:'POBOX',AddressLine1:inv.clientAddress}]:undefined}]});
+ const c=(created.Contacts||created.contacts||[])[0];
+ return c&&(c.ContactID||c.contactID);
+}
+
+async function sendInvoiceToXero(){
+ if(!invEdit||!draft)return;readInvoiceForm(invEdit);
+ if(!xeroConnected()){alert('Connect to Xero in Settings first.');return;}
+ const r=computeInvoice(invEdit);if(r.empty){alert('Add at least one line with an amount first.');return;}
+ if(!invEdit.number)invEdit.number=await allocateInvoiceNumber(invEdit.id);
+ try{
+  const cid=await findOrCreateXeroContact(invEdit);invEdit.xeroContactId=cid;
+  const payload=xeroInvoicePayload(invEdit,draft);payload.Contact={ContactID:cid};
+  const res=await xeroCall('POST',XERO_API+'/Invoices',{Invoices:[payload]});
+  const xi=(res.Invoices||res.invoices||[])[0];if(!xi)throw new Error('Xero did not return an invoice.');
+  applyXeroInvoice(invEdit,xi);
+  if(invEdit.status==='draft')invEdit.status='outstanding';
+  await saveInvoiceToMatter(draft.id,invEdit,{note:'Tax invoice '+invEdit.number+' sent to Xero ('+(invEdit.xeroStatus||'')+').'});
+  toast('Sent to Xero as '+invEdit.number);renderTab();
+ }catch(e){if($('#invMsg'))$('#invMsg').innerHTML='<div class="errbox">Could not send to Xero: '+esc(e.message||e)+'</div>';else alert('Could not send to Xero: '+(e.message||e));}
+}
+function applyXeroInvoice(inv,xi){
+ inv.xeroId=xi.InvoiceID||xi.invoiceID||inv.xeroId;
+ inv.xeroStatus=xi.Status||xi.status||inv.xeroStatus;
+ inv.xeroAmountDue=xi.AmountDue!=null?+xi.AmountDue:(xi.amountDue!=null?+xi.amountDue:inv.xeroAmountDue);
+ const st=(inv.xeroStatus||'').toUpperCase();
+ if(st==='PAID'||(inv.xeroAmountDue===0&&st==='AUTHORISED')){inv.status='paid';inv.paidDate=(xi.FullyPaidOnDate||inv.paidDate||todayISO());}
+ else if(st==='VOIDED'||st==='DELETED'){/* leave local status */}
+ else if(inv.status==='draft'&&st)inv.status='outstanding';
+}
+async function refreshInvoiceFromXero(){
+ if(!invEdit||!invEdit.xeroId){alert('This invoice has not been sent to Xero yet.');return;}
+ try{
+  const res=await xeroCall('GET',XERO_API+'/Invoices/'+encodeURIComponent(invEdit.xeroId));
+  const xi=(res.Invoices||res.invoices||[])[0];if(!xi)throw new Error('Invoice not found in Xero.');
+  applyXeroInvoice(invEdit,xi);
+  await saveInvoiceToMatter(draft.id,invEdit,{note:'Payment status refreshed from Xero for '+invEdit.number+' ('+(invEdit.xeroStatus||'')+(invEdit.xeroAmountDue!=null?', amount due '+invMoney(invEdit.xeroAmountDue):'')+').'});
+  toast(invEdit.status==='paid'?'Xero shows this invoice as paid':'Xero status: '+(invEdit.xeroStatus||'updated'));renderTab();
+ }catch(e){alert('Could not refresh from Xero: '+(e.message||e));}
+}
+
+function xeroSettingsCard(){
+ const c=xeroCfg();const connected=xeroConnected();const redir=xeroRedirectUri();
+ return `<div class="card" id="xeroCard"><h2>Xero <span class="hint">(${esc(companyLabel(activeCompany()))})</span></h2>
+ <p>Raise GST tax invoices in the Matter Manager and, when you choose, send them to your Xero organisation as receivable (ACCREC) invoices. Payment status can be pulled back from Xero.</p>
+ <div class="infobox"><b>Cost: no charge on Xero\u2019s Free single-organisation plan</b> (one organisation, 1,000 API calls a day, 5&nbsp;GB a month). Stay on Free \u2013 do not buy Maker (A$25/month) or Builder (A$150/month) unless you later need higher limits. Custom Connections are a different, paid product (about A$10/month) and are not used here.</div>
+ <p class="hint">Xero\u2019s API does not allow calls from a browser (no CORS, and single-page apps are not supported), so a small free proxy is required. A Cloudflare Worker on the free plan (100,000 requests a day, no credit card) is the option that does not need a paid subscription. Azure Functions\u2019 free grant only applies to a paid Azure subscription and the storage account is billed separately, so it is not used here.</p>
+ <p>The redirect URI to paste into your Xero app is: <span class="mono" id="xeroRedirect">${esc(redir)}</span> <button class="btn sec sm" data-act="copyXeroRedirect">Copy</button></p>
+ <div class="fgrid">
+  <div class="span2"><label class="f">Xero Client ID</label><input type="text" id="xeroClient" value="${esc(c.clientId)}" placeholder="from developer.xero.com \u203a your app" autocomplete="off"></div>
+  <div class="span2"><label class="f">Proxy URL (Cloudflare Worker)</label><input type="url" id="xeroProxy" value="${esc(c.proxyUrl)}" placeholder="https://auswide-xero-proxy.yourname.workers.dev"></div>
+  <div><label class="f">Fees account code</label><input type="text" id="xeroFeeAcct" value="${esc(c.feeAccount)}" placeholder="200"></div>
+  <div><label class="f">Disbursements account code</label><input type="text" id="xeroDisbAcct" value="${esc(c.disbursementAccount)}" placeholder="200"></div>
+  <div><label class="f">GST tax type (taxable)</label><input type="text" id="xeroTaxGst" value="${esc(c.taxGst)}" placeholder="OUTPUT"></div>
+  <div><label class="f">GST-free tax type</label><input type="text" id="xeroTaxFree" value="${esc(c.taxFree)}" placeholder="EXEMPTOUTPUT"></div>
+ </div>
+ <p class="hint" style="margin-top:8px">Australian GST tax types in Xero are usually <span class="mono">OUTPUT</span> (GST on income) and <span class="mono">EXEMPTOUTPUT</span> (GST-free income). Account codes must exist in your Xero chart of accounts (200 is the usual sales account).</p>
+ <div class="row" style="margin-top:10px">
+  <button class="btn sec" data-act="saveXero" id="btnSaveXero">Save Xero settings</button>
+  <button class="btn" data-act="connectXero" id="btnConnectXero">Connect to Xero</button>
+  ${connected?'<button class="btn sec" data-act="disconnectXero" id="btnDisconnectXero">Disconnect</button>':''}
+ </div>
+ <p class="hint" id="xeroStatus">${connected?'Connected in this browser to <b>'+esc(c.tenantName||'your organisation')+'</b>. Each person who needs to send invoices clicks Connect once (same Xero organisation).':'Not connected in this browser. After the Client ID and proxy URL are saved, click Connect and sign in with your Xero login.'}</p>
+ <p class="hint">Step-by-step instructions for creating the free Xero app and deploying the proxy are in the folder <span class="mono">xero-proxy/README.txt</span> in the deploy package, and are also summarised in the Matter Manager README.</p>
+ </div>`;
+}
+
+async function consumeXeroCallback(){
+ const qs=new URLSearchParams(location.search);const code=qs.get('code');const st=qs.get('state');
+ if(!code||!st)return false;
+ if(sessionStorage.getItem('awmm.xero.state')!==st)return false;
+ const path=location.pathname+(location.hash||'#/settings');
+ history.replaceState(null,'',path);
+ try{await finishXeroConnect(code);}catch(e){alert('Xero connection failed: '+(e.message||e));}
+ return true;
+}
 /* ================= Merge fields ================= */
 function longDate(iso){if(!isISO(iso))return '';const p=iso.split('-').map(Number);return p[2]+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][p[1]-1]+' '+p[0];}
 function joinNames(list){list=list.filter(Boolean);return list.length<2?(list[0]||''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];}
@@ -1673,7 +2197,7 @@ function viewPrecedents(){
  current={view:'precedents'};
  const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();
- app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate documents from a matter's Documents tab.</p></div><span class="spacer"></span>
+ app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div><span class="spacer"></span>
  <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newTextPrec">+ Text / email template</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
  <div class="card"><div class="row"><div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="pq" placeholder="Search precedents – name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
  ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
@@ -1845,6 +2369,21 @@ async function generateDoc(mid,pid,save){
  downloadBlob(r.blob,name);
  if(save){await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{missing:r.missing,precedentId:p.id,note:note(name)});}
  return r;
+}
+
+function tabMatterPrec(b){
+ const m=draft;const cloud=state.mode==='cloud';
+ if(!m||!m.id){b.innerHTML='<div class="card"><p class="hint">Create the matter first, then you can generate letters from precedents.</p></div>';return;}
+ const list=state.precedents.slice().sort((a,b)=>{const am=!(a.matterTypes||[]).length||(a.matterTypes||[]).includes(m.type);const bm=!(b.matterTypes||[]).length||(b.matterTypes||[]).includes(m.type);return (bm-am)||a.name.localeCompare(b.name);});
+ b.innerHTML=`<div class="card"><h2>Precedents</h2>
+ <p class="sub">${cloud?'Click a precedent to create a letter for this matter. The letter is saved in this matter\'s SharePoint Letters folder and opens in Word. Edits save straight back to SharePoint \u2013 nothing is downloaded to this computer.':'Click a precedent to generate a letter. In local mode the file is downloaded; use shared mode to save it to SharePoint and open it in Word.'}</p>
+ <div class="searchbox" style="max-width:420px"><input type="search" id="mpq" placeholder="Search precedents\u2026" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearMpq" id="mpqClear" hidden>&times;</button></div>
+ <div id="mPrecInfo" style="margin-top:10px"></div>
+ ${list.length?`<table id="mPrecTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th></th></tr></thead><tbody>
+ ${list.map(p=>{const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);
+  return `<tr class="precrow click" data-act="genMatterPrec" data-id="${p.id}" title="Create letter from this precedent"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">Create letter</button></td></tr>`;}).join('')}
+ </tbody></table><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
+ const inp=$('#mpq');if(inp){const filter=()=>{const q=inp.value.trim();let n=0,rows=$$('#mPrecTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});if($('#mpqClear'))$('#mpqClear').hidden=!q;if($('#mpqNone'))$('#mpqNone').hidden=!(rows.length&&!n);if($('#mpqCount'))$('#mpqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';};inp.addEventListener('input',filter);}
 }
 /* ================= Outlook correspondence (Microsoft Graph, delegated) ================= */
 const MAIL_SELECT='id,subject,from,toRecipients,ccRecipients,receivedDateTime,sentDateTime,bodyPreview,hasAttachments,internetMessageId';
@@ -2297,7 +2836,7 @@ async function saveDraft(){
  if(!saved)return;
  draft=clone(saved);draftBase=clone(saved);setDirty(false);toast('Matter '+d.number+' saved');renderMatterPage();
 }
-async function updateStored(fn){const m=await mutateRec('matters',draft.id,fn);['checklist','fileNotes','adjustments','documents','correspondence','orders','signing'].forEach(k=>{draft[k]=clone(m[k]||[]);if(draftBase)draftBase[k]=clone(m[k]||[]);});return m;}
+async function updateStored(fn){const m=await mutateRec('matters',draft.id,fn);['checklist','fileNotes','adjustments','documents','correspondence','orders','signing','invoices'].forEach(k=>{draft[k]=clone(m[k]||[]);if(draftBase)draftBase[k]=clone(m[k]||[]);});return m;}
 const actions={
  open:el=>go('#/matter/'+el.dataset.id),
  newMatter:()=>go('#/matter/new'),
@@ -2381,6 +2920,36 @@ const actions={
  refreshSeeds:()=>refreshSeeds(),
  clearPq:()=>{pFilter.q='';$('#pq').value='';filterPrecRows();$('#pq').focus();},
  clearMq:()=>{listFilter.q='';$('#mq').value='';renderMatterList();$('#mq').focus();},
+ clearMpq:()=>{if($('#mpq')){$('#mpq').value='';$('#mpq').dispatchEvent(new Event('input'));$('#mpq').focus();}},
+ clearInvQ:()=>{invFilter.q='';viewAccounting();},
+ newInvoice:()=>{if(!draft||!draft.id)return;invEdit=blankInvoice(draft);invEdit._matterId=draft.id;renderTab();},
+ openInvoice:el=>openInvoiceEditor(el.dataset.mid,el.dataset.id),
+ closeInvEditor:()=>{invEdit=null;if(current.view==='matter')renderTab();else viewAccounting();},
+ saveInvoice:()=>actionSaveInvoice(false),
+ issueInvoice:()=>actionSaveInvoice(true),
+ sendXero:()=>sendInvoiceToXero(),
+ refreshXero:()=>refreshInvoiceFromXero(),
+ markPaid:()=>actionMarkPaid(),
+ deleteInvoice:async()=>{if(!draft||!invEdit)return;if(await deleteInvoiceFromMatter(draft.id,invEdit.id)){invEdit=null;toast('Invoice deleted');renderTab();}},
+ addInvLine:()=>{if(!invEdit)return;readInvoiceForm(invEdit);invEdit.lines=invEdit.lines||[];invEdit.lines.push({id:uid(),kind:'disbursement',description:'',qty:1,amount:null,amountGst:'ex',gst:true});renderTab();},
+ rmInvLine:el=>{if(!invEdit)return;readInvoiceForm(invEdit);invEdit.lines.splice(+el.dataset.i,1);renderTab();},
+ saveXero:async()=>{await saveXeroCfg(readXeroSettingsForm());toast('Xero settings saved');viewSettings();},
+ connectXero:()=>startXeroConnect(),
+ disconnectXero:()=>disconnectXero(),
+ copyXeroRedirect:()=>copyText(xeroRedirectUri()),
+ genMatterPrec:async el=>{
+  if(!draft||!draft.id)return;const pid=el.dataset.id,mid=draft.id;
+  if(draftDirty&&!confirm('This matter has unsaved changes. The document uses the last SAVED details. Continue?'))return;
+  const btn=el.closest('button')||el;if(btn&&btn.tagName==='BUTTON')btn.disabled=true;
+  let r;try{r=await generateDoc(mid,pid,true);}finally{if(btn&&btn.tagName==='BUTTON')btn.disabled=false;}
+  if(!draft||draft.id!==mid)return;
+  if(activeTab!=='prec'){activeTab='prec';$$('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='prec'));}
+  renderTab();
+  const keep=missingHtml(r.missing)+(r.doc?`<div class="okbox" id="mPrecSaved">Saved to SharePoint as <b>${esc(r.doc.name)}</b> (Letters folder). ${r.doc.item||r.doc.webUrl?openButtons(Object.assign({},r.doc.item||{},{name:r.doc.name,webUrl:r.doc.webUrl||(r.doc.item&&r.doc.item.webUrl),_path:GraphStore.root+'/'+r.doc.path}),'mPrec'):''}</div>`:(state.mode!=='cloud'?'<div class="okbox" id="mPrecSaved">The document was downloaded because this browser is in local mode. In shared mode it is saved to SharePoint and opened in Word instead.</div>':''));
+  if($('#mPrecInfo'))$('#mPrecInfo').innerHTML=keep;
+  const a=$('#mPrecWord');if(a&&a.getAttribute('href')&&!window.__AW_TEST_AUTH){const x=document.createElement('a');x.href=a.getAttribute('href');document.body.appendChild(x);x.click();x.remove();}
+ },
+
  showAllStatuses:()=>{listFilter.status='';$('#mstatus').value='';renderMatterList();},
  editNumber:()=>editMatterNumber(),
  stage:el=>{listFilter.status=el.dataset.stage;listFilter.q='';go('#/matters');},
@@ -2462,10 +3031,14 @@ async function startMode(fromSettings){
 }
 async function init(){
  const h=location.hash;
+ const qs=new URLSearchParams(location.search);
+ const pendingXero=(qs.get('code')&&qs.get('state')&&sessionStorage.getItem('awmm.xero.state')===qs.get('state'))?{code:qs.get('code')}:null;
+ if(pendingXero)history.replaceState(null,'',location.pathname+'#/settings');
  if(h.startsWith('#setup=')){try{const c=JSON.parse(decodeURIComponent(escape(atob(h.slice(7)))));if(c.company)LS.set('joinCompany',c.company);delete c.company;LS.set('cloud',Object.assign(cloudConfig(),c));LS.set('mode','cloud');history.replaceState(null,'',location.pathname+location.search+'#/dashboard');toast('Shared storage configured – please sign in');}catch(e){alert('That setup link is not valid.');}}
  try{
   if(!window.indexedDB)throw new Error('This browser does not provide IndexedDB storage.');
   await startMode(false);
+  if(pendingXero){await finishXeroConnect(pendingXero.code);if(current.view==='settings')viewSettings();else go('#/settings');}
  }catch(err){
   console.error(err);
   app().innerHTML='<div class="card"><h2 style="color:var(--red)">Storage is not available</h2><p>The Matter Manager could not open its database: '+esc(err&&err.message||err)+'</p><p>Open this file in a normal (not InPrivate) Microsoft Edge window.</p></div>';
@@ -2474,7 +3047,7 @@ async function init(){
 actions.signIn=()=>AUTH.login();
 actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 /* Test hooks (used by automated tests only) */
-window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,version:'2.2'};
+window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.3'};
 init();
 })();
 

@@ -192,6 +192,10 @@ body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 .stage .n{font-size:22px;font-weight:700;color:#14284b}.stage .l{font-size:12px;color:#5a6b85}.stage.zero{opacity:.55}
 .stage:hover{border-color:#14284b}
 
+#invLines input, #invLines select{width:100%;max-width:100%}
+#invLines td.num, #invTable td.num, #invTable th.num{text-align:right;white-space:nowrap}
+#invEditor .infobox{margin-top:8px}
+
 body{background:#fff}
 #tpApp{padding:12px 14px;max-width:520px}
 #tpApp h1{font-size:17px;margin:0 0 8px}
@@ -222,7 +226,7 @@ body{background:#fff}
 /* ================= Constants ================= */
 const APP_ID='auswide-matter-manager', SCHEMA=1, DB_NAME='auswide-matter-manager', DB_VER=1;
 /* FIRM follows the company selected in the header switcher (see 15-company.js). */
-const FIRM={get name(){return activeCompany().name||'Company not set up';},get phone(){return activeCompany().phone||'';},get abn(){return activeCompany().abn||'';},get licence(){return activeCompany().licence||'';}};
+const FIRM={get name(){return activeCompany().name||'Company not set up';},get legalName(){return companyLegalName(activeCompany());},get phone(){return activeCompany().phone||'';},get email(){return companyEmail(activeCompany());},get abn(){return companyAbn(activeCompany());},get licence(){return activeCompany().licence||'';}};
 const TYPES=['Purchase','Sale','Off-the-Plan Purchase','Property Transfer'];
 const STATUSES=['Enquiry','Contract review','Exchanged','Unconditional','Settlement booked','Settled','Closed'];
 const CLOSED=['Settled','Closed'];
@@ -876,7 +880,7 @@ function viewPrecedents(){
  current={view:'precedents'};
  const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();
- app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate documents from a matter's Documents tab.</p></div><span class="spacer"></span>
+ app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div><span class="spacer"></span>
  <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newTextPrec">+ Text / email template</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
  <div class="card"><div class="row"><div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="pq" placeholder="Search precedents – name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
  ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
@@ -1048,6 +1052,21 @@ async function generateDoc(mid,pid,save){
  downloadBlob(r.blob,name);
  if(save){await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{missing:r.missing,precedentId:p.id,note:note(name)});}
  return r;
+}
+
+function tabMatterPrec(b){
+ const m=draft;const cloud=state.mode==='cloud';
+ if(!m||!m.id){b.innerHTML='<div class="card"><p class="hint">Create the matter first, then you can generate letters from precedents.</p></div>';return;}
+ const list=state.precedents.slice().sort((a,b)=>{const am=!(a.matterTypes||[]).length||(a.matterTypes||[]).includes(m.type);const bm=!(b.matterTypes||[]).length||(b.matterTypes||[]).includes(m.type);return (bm-am)||a.name.localeCompare(b.name);});
+ b.innerHTML=`<div class="card"><h2>Precedents</h2>
+ <p class="sub">${cloud?'Click a precedent to create a letter for this matter. The letter is saved in this matter\'s SharePoint Letters folder and opens in Word. Edits save straight back to SharePoint \u2013 nothing is downloaded to this computer.':'Click a precedent to generate a letter. In local mode the file is downloaded; use shared mode to save it to SharePoint and open it in Word.'}</p>
+ <div class="searchbox" style="max-width:420px"><input type="search" id="mpq" placeholder="Search precedents\u2026" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearMpq" id="mpqClear" hidden>&times;</button></div>
+ <div id="mPrecInfo" style="margin-top:10px"></div>
+ ${list.length?`<table id="mPrecTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th></th></tr></thead><tbody>
+ ${list.map(p=>{const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);
+  return `<tr class="precrow click" data-act="genMatterPrec" data-id="${p.id}" title="Create letter from this precedent"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">Create letter</button></td></tr>`;}).join('')}
+ </tbody></table><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
+ const inp=$('#mpq');if(inp){const filter=()=>{const q=inp.value.trim();let n=0,rows=$$('#mPrecTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});if($('#mpqClear'))$('#mpqClear').hidden=!q;if($('#mpqNone'))$('#mpqNone').hidden=!(rows.length&&!n);if($('#mpqCount'))$('#mpqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';};inp.addEventListener('input',filter);}
 }
 /* ================= Outlook correspondence (Microsoft Graph, delegated) ================= */
 const MAIL_SELECT='id,subject,from,toRecipients,ccRecipients,receivedDateTime,sentDateTime,bodyPreview,hasAttachments,internetMessageId';
