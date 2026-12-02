@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.5.0-imports">
+<meta name="awmm-version" content="2.6.0-addins">
 <title>Matter Manager</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314284b'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3EAW%3C/text%3E%3C/svg%3E">
 <style>
@@ -2642,18 +2642,18 @@ function viewSettings(){
   <div class="fgrid" style="margin-top:12px"><div><label class="f">Conveyancer name for letters ({{conveyancer_name}})</label><input type="text" id="setConv" value="${esc(s.conveyancerName||'')}" placeholder="defaults to the signed-in user"></div>
   <div><label class="f">Default email if a company has none</label><input type="email" id="setFirmEmail" value="${esc(s.firmEmail||'')}"></div><div style="align-self:end"><button class="btn sec" data-act="saveFirm">Save</button></div></div>
  </div>
- <div class="card" id="addinCard"><h2>Outlook add-in – "File to matter"</h2>
-  <p>Adds two buttons to Outlook (Outlook on Windows, and Outlook on the web): <b>File to matter</b> when you are reading an email (saves the email and attachments into the matter's Emails folder), and <b>Insert matter details</b> when you are composing (puts the matter number, property and client into the draft). Nothing is sent automatically – you press Send in Outlook.</p>
-  ${state.mode==='cloud'?`<div class="row"><button class="btn sec" data-act="dlManifest" data-kind="xml" id="btnManifestXml">Download manifest.xml (works everywhere)</button><button class="btn sec" data-act="dlManifest" data-kind="json" id="btnManifestJson">Download unified manifest (.zip)</button></div>
-  <div class="infobox" id="addinSideload" style="margin-top:10px"><b>How to sideload (try it on your own mailbox, free)</b>
+ <div class="card" id="addinCard"><h2>Office add-ins – Outlook and Word</h2>
+  <p><b>Outlook</b> (classic Outlook on Windows, new Outlook and Outlook on the web): <b>File to matter</b> when reading an email (saves the email and attachments into the matter's Emails folder) and <b>Insert matter details</b> when writing one. Nothing is sent automatically – you press Send.</p>
+  <p><b>Word</b>: an <b>Auswide Matter</b> button on the Home tab. Pick a matter, insert merge fields at the cursor, <b>Fill fields</b> to replace every {{field}} with the matter's details, and <b>Save to matter</b> to save the open letter into the matter's Letters folder.</p>
+  ${state.mode==='cloud'?`<div class="row"><button class="btn sec" data-act="dlManifest" data-kind="xml" id="btnManifestXml">Download Outlook manifest.xml</button><button class="btn sec" data-act="dlManifest" data-kind="word" id="btnManifestWord">Download Word manifest.xml</button><button class="btn sec" data-act="dlManifest" data-kind="json" id="btnManifestJson">Outlook unified manifest (.zip)</button></div>
+  <div class="infobox" id="addinSideload" style="margin-top:10px"><b>Install (free) – once per computer / mailbox</b>
    <ol style="margin:6px 0 0 18px">
-    <li>Download <b>manifest.xml</b> using the button above (use this copy – it includes your Microsoft 365 details).</li>
-    <li>In <b>Outlook on the web</b> or the new Outlook on Windows: open <b>Get Add-ins</b> (sometimes shown as Apps or Add apps).</li>
-    <li>Open <b>My add-ins</b>, then <b>Add a custom add-in</b> and choose <b>Add from File…</b> (or <b>Add from URL…</b> if you have published the manifest at a https address).</li>
-    <li>Select the manifest.xml file and click Install. Restart Outlook on Windows if the buttons do not appear straight away.</li>
+    <li><b>Outlook:</b> download the Outlook manifest above. Open <span class="mono">https://aka.ms/olksideload</span> in Edge (Outlook on the web › <b>Get Add-ins</b>), choose <b>My add-ins</b> › <b>Add a custom add-in</b> › <b>Add from File…</b> (or <b>Add from URL…</b>) and pick the file. It appears in classic Outlook too after a restart (allow up to 24 hours).</li>
+    <li><b>Word on Windows:</b> download the Word manifest and save it to <span class="mono">Documents\\AuswideAddins</span>. In PowerShell run:<br><span class="mono">New-Item -Path 'HKCU:\\Software\\Microsoft\\Office\\16.0\\WEF\\Developer' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Office\\16.0\\WEF\\Developer' -Name 'AuswideMatterWord' -Value "$env:USERPROFILE\\Documents\\AuswideAddins\\matter-manager-word-manifest.xml"</span><br>then restart Word. <b>Auswide Matter</b> appears on the Home tab.</li>
+    <li><b>For every staff member:</b> Microsoft 365 admin centre › Settings › Integrated apps › Upload custom apps › Office Add-in, then upload each manifest.</li>
    </ol>
-   <p class="hint" style="margin:8px 0 0">Shortcut: open <span class="mono">https://aka.ms/olksideload</span> in Edge while signed in to Outlook on the web, then My add-ins › Add a custom add-in from file. If "Custom add-ins" is missing, your organisation blocks sideloading – an admin can deploy it for everyone in Microsoft 365 admin centre › Integrated apps (free).</p>
-   <p class="hint">Task pane address: <span class="mono">${esc(siteBase())}taskpane.html</span>.</p>
+   <p class="hint" style="margin:8px 0 0">Sign-in inside Office uses the Microsoft 365 account already in Outlook/Word. Your Entra app registration needs two extra Single-page application redirect URIs: <span class="mono">brk-multihub://${esc(location.host)}</span> and <span class="mono">${esc(siteBase())}addin-dialog.html</span>.</p>
+   <p class="hint">Task panes: <span class="mono">${esc(siteBase())}taskpane.html</span> and <span class="mono">${esc(siteBase())}word-taskpane.html</span>.</p>
   </div>`:'<p class="hint">Available in shared mode.</p>'}
  </div>
  <div class="card"><h2>Integrations – PleaseSign and InfoTrack <span class="hint">(${esc(companyLabel(activeCompany()))})</span></h2>
@@ -2886,7 +2886,9 @@ async function ensureFullContact(id){
  }
  return c;
 }
-/* ================= Outlook add-in: manifest generators =================
+/* ================= Outlook and Word add-ins: manifest generators =================
+   v2.6.0: ItemEdit has no RequestedHeight (schema error that stopped classic Outlook installing it); login domain in AppDomains;
+   Word add-in manifest (Home tab > Auswide Matter).
    The add-in task pane (taskpane.html) is hosted next to index.html. These build the two manifest formats with this site's
    address and the shared-storage settings (no secrets) baked into the task pane URL.
    Buttons: "File to matter" (read) and "Insert matter details" (compose). */
@@ -2902,7 +2904,7 @@ function manifestXml(id,base,cfg){
  return `<?xml version="1.0" encoding="UTF-8"?>
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0" xsi:type="MailApp">
   <Id>${id}</Id>
-  <Version>1.1.0.0</Version>
+  <Version>1.2.0.0</Version>
   <ProviderName>Matter Manager</ProviderName>
   <DefaultLocale>en-AU</DefaultLocale>
   <DisplayName DefaultValue="Matter Manager"/>
@@ -2912,6 +2914,7 @@ function manifestXml(id,base,cfg){
   <SupportUrl DefaultValue="${xmlAttr(base)}index.html"/>
   <AppDomains>
     <AppDomain>${xmlAttr(host)}</AppDomain>
+    <AppDomain>https://login.microsoftonline.com</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Mailbox"/>
@@ -2931,7 +2934,6 @@ function manifestXml(id,base,cfg){
     <Form xsi:type="ItemEdit">
       <DesktopSettings>
         <SourceLocation DefaultValue="${xmlAttr(compose)}"/>
-        <RequestedHeight>250</RequestedHeight>
       </DesktopSettings>
     </Form>
   </FormSettings>
@@ -3024,6 +3026,102 @@ function manifestXml(id,base,cfg){
   </VersionOverrides>
 </OfficeApp>
 `;}
+async function wordAddinId(){if(!state.settings.wordAddinId){await saveSettingsMut(s=>{if(!s.wordAddinId)s.wordAddinId=guid();});}return state.settings.wordAddinId;}
+function wordManifestXml(id,base,cfg){
+ const pane=base+'word-taskpane.html?cfg='+cfg;
+ const host=new URL(base).origin;
+ return `<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>${id}</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Matter Manager</ProviderName>
+  <DefaultLocale>en-AU</DefaultLocale>
+  <DisplayName DefaultValue="Auswide Matter"/>
+  <Description DefaultValue="Fill matter details into Word letters and save them to the matter's Letters folder in SharePoint."/>
+  <IconUrl DefaultValue="${xmlAttr(base)}assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="${xmlAttr(base)}assets/icon-64.png"/>
+  <SupportUrl DefaultValue="${xmlAttr(base)}index.html"/>
+  <AppDomains>
+    <AppDomain>${xmlAttr(host)}</AppDomain>
+    <AppDomain>https://login.microsoftonline.com</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="WordApi" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="${xmlAttr(pane)}"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="Support.Url"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="awmmWordGroup">
+                <Label resid="GroupLabel"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="awmmWordButton">
+                  <Label resid="Button.Label"/>
+                  <Supertip>
+                    <Title resid="Button.Label"/>
+                    <Description resid="Button.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>AwmmWordPane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="${xmlAttr(base)}assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="${xmlAttr(base)}assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="${xmlAttr(base)}assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Taskpane.Url" DefaultValue="${xmlAttr(pane)}"/>
+        <bt:Url id="Commands.Url" DefaultValue="${xmlAttr(base)}word-commands.html"/>
+        <bt:Url id="Support.Url" DefaultValue="${xmlAttr(base)}index.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="GroupLabel" DefaultValue="Matter Manager"/>
+        <bt:String id="Button.Label" DefaultValue="Auswide Matter"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Auswide Matter is ready"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Button.Tooltip" DefaultValue="Pick a matter, insert or fill merge fields, and save this letter to the matter's Letters folder."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Click Auswide Matter on the Home tab to fill matter details and save letters to the matter."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
+`;}
 function manifestJson(id,base,cfg){
  const pane=base+'taskpane.html?cfg='+cfg;
  const compose=pane+'&mode=compose';
@@ -3032,7 +3130,7 @@ function manifestJson(id,base,cfg){
  const insertTip={title:'Insert matter details',description:"Insert this matter's number, property and client details into the email you are writing."};
  return {
   "$schema":"https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
-  "manifestVersion":"1.17","version":"1.1.0","id":id,
+  "manifestVersion":"1.17","version":"1.2.0","id":id,
   "localizationInfo":{"defaultLanguageTag":"en-au"},
   "developer":{"name":"Matter Manager","websiteUrl":base+'index.html',"privacyUrl":base+'index.html',"termsOfUseUrl":base+'index.html'},
   "name":{"short":"Matter Manager","full":"Matter Manager – File to matter"},
@@ -3055,8 +3153,9 @@ function manifestJson(id,base,cfg){
 
 async function downloadManifest(kind){
  if(state.mode!=='cloud'){alert('Set up shared storage first – the add-in saves into SharePoint.');return;}
- if(!/^https:/.test(location.href)&&!window.__AW_TEST_AUTH){if(!confirm('This page is not on https. Outlook only loads add-ins from https addresses. Download anyway?'))return;}
+ if(!/^https:/.test(location.href)&&!window.__AW_TEST_AUTH){if(!confirm('This page is not on https. Office only loads add-ins from https addresses. Download anyway?'))return;}
  const id=await addinId(),base=siteBase(),cfg=addinCfgParam();
+ if(kind==='word'){downloadBlob(new Blob([wordManifestXml(await wordAddinId(),base,cfg)],{type:'application/xml'}),'matter-manager-word-manifest.xml');return;}
  if(kind==='xml'){downloadBlob(new Blob([manifestXml(id,base,cfg)],{type:'application/xml'}),'matter-manager-outlook-manifest.xml');return;}
  const zip=new PizZip();zip.file('manifest.json',JSON.stringify(manifestJson(id,base,cfg),null,2));
  for(const f of ['color.png','outline.png']){const r=await fetch(base+'assets/'+f);if(!r.ok){alert('Could not read assets/'+f+' from this site. Upload the assets folder too.');return;}zip.file(f,await r.arrayBuffer());}
@@ -4661,7 +4760,7 @@ async function init(){
 actions.signIn=()=>AUTH.login();
 actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 /* Test hooks (used by automated tests only) */
-window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.5',emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
+window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.6',manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
 init();
 })();
 

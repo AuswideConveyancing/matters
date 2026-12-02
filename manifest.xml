@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0" xsi:type="MailApp">
+  <Id>5f2c8f0e-7a41-4d8b-9c55-2b1e6a9d3f71</Id>
+  <Version>1.2.0.0</Version>
+  <ProviderName>Matter Manager</ProviderName>
+  <DefaultLocale>en-AU</DefaultLocale>
+  <DisplayName DefaultValue="Matter Manager"/>
+  <Description DefaultValue="File an open email and its attachments to a matter, or insert matter details when composing."/>
+  <IconUrl DefaultValue="https://auswideconveyancing.github.io/matters/assets/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://auswideconveyancing.github.io/matters/assets/icon-128.png"/>
+  <SupportUrl DefaultValue="https://auswideconveyancing.github.io/matters/index.html"/>
+  <AppDomains>
+    <AppDomain>https://auswideconveyancing.github.io</AppDomain>
+    <AppDomain>https://login.microsoftonline.com</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.5"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemRead">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="https://auswideconveyancing.github.io/matters/taskpane.html?cfg=eyJjbGllbnRJZCI6IjJhYjlkMzQ3LTZkNDctNDM3MS04YTkyLTAyZjRjZWI2ZDhhMyIsInRlbmFudElkIjoiYjIzYmY1OWUtNWRkZS00M2U4LTgyYjMtZWUxYTViNjQ3Y2U4Iiwic2l0ZVVybCI6Imh0dHBzOi8vYXVzd2lkZWNvbnZleWFuY2luZy5zaGFyZXBvaW50LmNvbS9zaXRlcy9BdXN3aWRlTWF0dGVycyIsImxpYnJhcnkiOiJEb2N1bWVudHMiLCJyb290Rm9sZGVyIjoiTWF0dGVyTWFuYWdlciJ9"/>
+        <RequestedHeight>250</RequestedHeight>
+      </DesktopSettings>
+    </Form>
+    <Form xsi:type="ItemEdit">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="https://auswideconveyancing.github.io/matters/taskpane.html?cfg=eyJjbGllbnRJZCI6IjJhYjlkMzQ3LTZkNDctNDM3MS04YTkyLTAyZjRjZWI2ZDhhMyIsInRlbmFudElkIjoiYjIzYmY1OWUtNWRkZS00M2U4LTgyYjMtZWUxYTViNjQ3Y2U4Iiwic2l0ZVVybCI6Imh0dHBzOi8vYXVzd2lkZWNvbnZleWFuY2luZy5zaGFyZXBvaW50LmNvbS9zaXRlcy9BdXN3aWRlTWF0dGVycyIsImxpYnJhcnkiOiJEb2N1bWVudHMiLCJyb290Rm9sZGVyIjoiTWF0dGVyTWFuYWdlciJ9&amp;mode=compose"/>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadWriteItem</Permissions>
+  <Rule xsi:type="RuleCollection" Mode="Or">
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/>
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>
+  </Rule>
+  <DisableEntityHighlighting>false</DisableEntityHighlighting>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
+      <Requirements>
+        <bt:Sets DefaultMinVersion="1.5">
+          <bt:Set Name="Mailbox"/>
+        </bt:Sets>
+      </Requirements>
+      <Hosts>
+        <Host xsi:type="MailHost">
+          <DesktopFormFactor>
+            <ExtensionPoint xsi:type="MessageReadCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="mmReadGroup">
+                  <Label resid="GroupLabel"/>
+                  <Control xsi:type="Button" id="mmFileToMatter">
+                    <Label resid="FileButton.Label"/>
+                    <Supertip>
+                      <Title resid="FileButton.Label"/>
+                      <Description resid="FileButton.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon.16"/>
+                      <bt:Image size="32" resid="Icon.32"/>
+                      <bt:Image size="80" resid="Icon.80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="Taskpane.Url"/>
+                      <SupportsPinning>true</SupportsPinning>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+            <ExtensionPoint xsi:type="MessageComposeCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="mmComposeGroup">
+                  <Label resid="GroupLabel"/>
+                  <Control xsi:type="Button" id="mmInsertMatter">
+                    <Label resid="InsertButton.Label"/>
+                    <Supertip>
+                      <Title resid="InsertButton.Label"/>
+                      <Description resid="InsertButton.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon.16"/>
+                      <bt:Image size="32" resid="Icon.32"/>
+                      <bt:Image size="80" resid="Icon.80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="ComposePane.Url"/>
+                      <SupportsPinning>true</SupportsPinning>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+          </DesktopFormFactor>
+        </Host>
+      </Hosts>
+      <Resources>
+        <bt:Images>
+          <bt:Image id="Icon.16" DefaultValue="https://auswideconveyancing.github.io/matters/assets/icon-16.png"/>
+          <bt:Image id="Icon.32" DefaultValue="https://auswideconveyancing.github.io/matters/assets/icon-32.png"/>
+          <bt:Image id="Icon.80" DefaultValue="https://auswideconveyancing.github.io/matters/assets/icon-80.png"/>
+        </bt:Images>
+        <bt:Urls>
+          <bt:Url id="Taskpane.Url" DefaultValue="https://auswideconveyancing.github.io/matters/taskpane.html?cfg=eyJjbGllbnRJZCI6IjJhYjlkMzQ3LTZkNDctNDM3MS04YTkyLTAyZjRjZWI2ZDhhMyIsInRlbmFudElkIjoiYjIzYmY1OWUtNWRkZS00M2U4LTgyYjMtZWUxYTViNjQ3Y2U4Iiwic2l0ZVVybCI6Imh0dHBzOi8vYXVzd2lkZWNvbnZleWFuY2luZy5zaGFyZXBvaW50LmNvbS9zaXRlcy9BdXN3aWRlTWF0dGVycyIsImxpYnJhcnkiOiJEb2N1bWVudHMiLCJyb290Rm9sZGVyIjoiTWF0dGVyTWFuYWdlciJ9"/>
+          <bt:Url id="ComposePane.Url" DefaultValue="https://auswideconveyancing.github.io/matters/taskpane.html?cfg=eyJjbGllbnRJZCI6IjJhYjlkMzQ3LTZkNDctNDM3MS04YTkyLTAyZjRjZWI2ZDhhMyIsInRlbmFudElkIjoiYjIzYmY1OWUtNWRkZS00M2U4LTgyYjMtZWUxYTViNjQ3Y2U4Iiwic2l0ZVVybCI6Imh0dHBzOi8vYXVzd2lkZWNvbnZleWFuY2luZy5zaGFyZXBvaW50LmNvbS9zaXRlcy9BdXN3aWRlTWF0dGVycyIsImxpYnJhcnkiOiJEb2N1bWVudHMiLCJyb290Rm9sZGVyIjoiTWF0dGVyTWFuYWdlciJ9&amp;mode=compose"/>
+        </bt:Urls>
+        <bt:ShortStrings>
+          <bt:String id="GroupLabel" DefaultValue="Matter Manager"/>
+          <bt:String id="FileButton.Label" DefaultValue="File to matter"/>
+          <bt:String id="InsertButton.Label" DefaultValue="Insert matter details"/>
+        </bt:ShortStrings>
+        <bt:LongStrings>
+          <bt:String id="FileButton.Tooltip" DefaultValue="File this email and its attachments to a matter's Emails folder, with a file note."/>
+          <bt:String id="InsertButton.Tooltip" DefaultValue="Insert this matter's number, property and client details into the email you are writing."/>
+        </bt:LongStrings>
+      </Resources>
+    </VersionOverrides>
+  </VersionOverrides>
+</OfficeApp>

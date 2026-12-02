@@ -1424,6 +1424,86 @@ async function mailCreateDraft(){
 }
 /* Legacy name: the Email action must never auto-send. */
 async function mailSend(){return mailCreateDraft();}
+/* ================= Add-in sign-in (Outlook and Word task panes) =================
+   1. Nested App Authentication (NAA) – Office signs in with the account already in Outlook/Word. No popups.
+      Needs the SPA redirect URI  brk-multihub://<this host>  on the Entra app registration.
+   2. Fallback when NAA is not available (older builds, or NAA blocked): the Office dialog API opens
+      addin-dialog.html, which signs in with MSAL (redirect) and hands the token back with messageParent.
+      Needs the SPA redirect URI  <site>/addin-dialog.html  on the Entra app registration. */
+function addinBase(){return location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'');}
+function readCfg(){const q=new URLSearchParams(location.search).get('cfg');if(!q)return;try{const c=JSON.parse(decodeURIComponent(escape(atob(q))));LS.set('cloud',Object.assign(cloudConfig(),c));}catch(e){console.warn('bad cfg',e);}}
+function addinCfgB64(){const c=cloudConfig();return btoa(unescape(encodeURIComponent(JSON.stringify({clientId:c.clientId,tenantId:c.tenantId,siteUrl:c.siteUrl,library:c.library,rootFolder:c.rootFolder}))));}
+function naaSupported(){const rq=window.Office&&Office.context&&Office.context.requirements;try{return !!(rq&&rq.isSetSupported&&rq.isSetSupported('NestedAppAuth','1.1'));}catch(e){return false;}}
+AUTH.mode=null;AUTH.dlg=null;
+AUTH.init=async function(){
+ if(this.test()){const t=this.test();state.me={name:t.name,email:t.email};this.mode='test';return true;}
+ const c=cloudConfig();
+ if(!c.clientId||!c.tenantId)throw new AuthError('This add-in has not been set up. Download the manifest again from Matter Manager › Settings › Add-ins.');
+ this.mode='dialog';
+ if(naaSupported()&&window.msal&&msal.createNestablePublicClientApplication){
+  try{this.pca=await msal.createNestablePublicClientApplication({auth:{clientId:c.clientId,authority:'https://login.microsoftonline.com/'+c.tenantId}});this.mode='naa';}
+  catch(e){console.warn('NAA unavailable, using sign-in window',e);}
+ }
+ const mb=window.Office&&Office.context&&Office.context.mailbox;
+ if(mb&&mb.userProfile){const p=mb.userProfile;state.me={name:p.displayName,email:String(p.emailAddress||'').toLowerCase()};}
+ return true;
+};
+AUTH.token=async function(){
+ const t=this.test();if(t)return t.token;
+ const rq={scopes:GRAPH_SCOPES};
+ if(this.mode==='naa'){
+  try{const r=await this.pca.acquireTokenSilent(rq);this.noteAccount(r);return r.accessToken;}
+  catch(e){
+   try{const r=await this.pca.acquireTokenPopup(rq);this.noteAccount(r);return r.accessToken;}
+   catch(e2){console.warn('NAA sign-in failed, trying the sign-in window',e2);this.mode='dialog';}
+  }
+ }
+ if(this.dlg&&Date.now()<this.dlg.exp-120000)return this.dlg.token;
+ if(!this.dlgPending)this.dlgPending=this.dialogToken().finally(()=>{this.dlgPending=null;});
+ return this.dlgPending;
+};
+AUTH.noteAccount=function(r){const a=r&&r.account;if(a&&(!state.me||!state.me.email))state.me={name:a.name||a.username,email:String(a.username||'').toLowerCase()};};
+AUTH.dialogUrl=function(){return addinBase()+'addin-dialog.html?cfg='+encodeURIComponent(addinCfgB64());};
+AUTH.dialogToken=function(){
+ return new Promise((res,rej)=>{
+  if(!(window.Office&&Office.context&&Office.context.ui&&Office.context.ui.displayDialogAsync))return rej(new AuthError('This version of Office does not support add-in sign-in. Update Office (File › Office Account › Update Options), or use the Matter Manager in your browser.'));
+  Office.context.ui.displayDialogAsync(this.dialogUrl(),{height:60,width:35,promptBeforeOpen:false},r=>{
+   if(!r||r.status!=='succeeded'&&r.status!==(Office.AsyncResultStatus&&Office.AsyncResultStatus.Succeeded))return rej(new AuthError('Could not open the Microsoft sign-in window'+(r&&r.error?': '+r.error.message:'')+'. Allow pop-ups for Office add-ins and try again.'));
+   const d=r.value;let done=false;
+   d.addEventHandler(Office.EventType.DialogMessageReceived,a=>{done=true;try{d.close();}catch(e){}
+    let m=null;try{m=JSON.parse(a.message);}catch(e){}
+    if(m&&m.token){this.dlg={token:m.token,exp:+m.exp||Date.now()+30*60000};if(m.email&&(!state.me||!state.me.email))state.me={name:m.name||m.email,email:String(m.email).toLowerCase()};res(m.token);}
+    else rej(new AuthError((m&&m.error)||'Sign-in did not complete.'));});
+   d.addEventHandler(Office.EventType.DialogEventReceived,()=>{if(!done)rej(new AuthError('The sign-in window was closed before sign-in finished.'));});
+  });
+ });
+};
+async function addinWhoAmI(){
+ if(state.me&&state.me.email)return;
+ try{const r=await graph('GET','/me?$select=displayName,mail,userPrincipalName');const j=await r.json();state.me={name:j.displayName||j.userPrincipalName,email:String(j.mail||j.userPrincipalName||'').toLowerCase()};}catch(e){console.warn('me',e);}
+}
+/* Matters + contacts for the pickers. Contacts come from contacts/_index.json (one small file) – never
+   one download per contact (there are thousands). Full contact cards are fetched only for the chosen matter. */
+async function addinLoadMatters(withPrecedents){
+ const kinds=['matters'].concat(withPrecedents?['precedents']:[]);
+ for(const k of kinds){
+  const files=(await GraphStore.listChildren(k)).filter(i=>/\.json$/.test(i.name)&&!GraphStore.isIndexName(i.name));
+  state[k]=[];state.etags[k]={};
+  (await GraphStore.fetchRecords(files.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i})))).forEach(r=>upsert(k,r.rec,r.etag));
+ }
+ state.contacts=[];state.etags.contacts={};
+ (await GraphStore.loadContacts()).forEach(r=>upsert('contacts',r.rec,r.etag));
+}
+function matterContactIds(m){
+ const ids=new Set((m&&m.clients)||[]);const known=new Set(state.contacts.map(c=>c.id));
+ const scan=v=>{if(typeof v==='string'){if(known.has(v))ids.add(v);}else if(Array.isArray(v))v.forEach(scan);else if(v&&typeof v==='object')Object.values(v).forEach(scan);};
+ if(m)Object.keys(m).forEach(k=>{if(!['documents','correspondence','fileNotes','checklist'].includes(k))scan(m[k]);});
+ return [...ids];
+}
+async function addinFullContacts(m){
+ for(const id of matterContactIds(m)){const c=getRec('contacts',id);if(c&&!c._fromIndex)continue;try{await refreshRec('contacts',id);}catch(e){console.warn('contact',id,e);}}
+}
+function matterAppLink(m){return addinBase()+'index.html#/matter/'+encodeURIComponent(m.id);}
 /* ================= Outlook add-in task pane ("File to matter" / "Insert matter details") =================
    Reuses the app's own storage, company and email-saving code (bundled from src/), so the layout in SharePoint is identical. */
 const app=()=>$('#tpApp');
@@ -1441,17 +1521,6 @@ function tpIsCompose(){
  if(typeof it.body?.prependAsync==='function'&&!it.from&&!it.itemId)return true;
  return false;
 }
-/* Sign-in inside Outlook: Nested App Authentication (MSAL createNestablePublicClientApplication) – no popups or extra pages. */
-AUTH.init=async function(){
- if(this.test()){const t=this.test();state.me={name:t.name,email:t.email};return true;}
- const c=cloudConfig();if(!c.clientId||!c.tenantId)throw new AuthError('This add-in has not been set up. Download the manifest again from Matter Manager › Settings › Outlook add-in.');
- const rq=Office.context.requirements;if(!(rq&&rq.isSetSupported&&rq.isSetSupported('NestedAppAuth','1.1')))throw new AuthError('This version of Outlook does not support add-in sign-in (Nested App Authentication). Update Outlook, or use "File emails from Outlook…" on the matter\'s Emails tab in the Matter Manager.');
- this.pca=await msal.createNestablePublicClientApplication({auth:{clientId:c.clientId,authority:'https://login.microsoftonline.com/'+c.tenantId}});
- const p=Office.context.mailbox.userProfile;state.me={name:p.displayName,email:String(p.emailAddress||'').toLowerCase()};return true;
-};
-AUTH.token=async function(){const t=this.test();if(t)return t.token;const rq={scopes:GRAPH_SCOPES};
- try{return (await this.pca.acquireTokenSilent(rq)).accessToken;}catch(e){return (await this.pca.acquireTokenPopup(rq)).accessToken;}};
-function readCfg(){const q=new URLSearchParams(location.search).get('cfg');if(!q)return;try{const c=JSON.parse(decodeURIComponent(escape(atob(q))));LS.set('cloud',Object.assign(cloudConfig(),c));}catch(e){console.warn('bad cfg',e);}}
 async function tpStart(){
  const info=await officeReady();
  if(!window.Office||!Office.context||!Office.context.mailbox){app().innerHTML='<div class="infobox">Open this from the <b>File to matter</b> or <b>Insert matter details</b> button in Outlook.</div>';return;}
@@ -1490,9 +1559,7 @@ function tpGetSubject(){
 async function tpLoad(){
  $('#tpList').innerHTML='<div class="empty">Loading matters…</div>';TP.sel=null;
  GraphStore.root=companyRoot(activeCompany());
- const kinds=TP.mode==='compose'?['matters','contacts','precedents']:['matters','contacts'];
- const v={};for(const k of kinds)v[k]=((await GraphStore.listChildren(k)).filter(i=>/\.json$/.test(i.name))).map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i}));
- for(const k of kinds){state[k]=[];state.etags[k]={};(await GraphStore.fetchRecords(v[k])).forEach(r=>upsert(k,r.rec,r.etag));}
+ await addinLoadMatters(TP.mode==='compose');
  const subj=String(await tpGetSubject()||(TP.item&&TP.item.subject)||'').toLowerCase();
  const hit=state.matters.find(m=>m.number&&subj.includes(m.number.toLowerCase()))||state.matters.find(m=>{const st=(m.address||'').split(',')[0].trim().toLowerCase();return st.length>4&&subj.includes(st);});
  if(hit){TP.sel=hit.id;$('#tpSearch').value='';}
@@ -1534,6 +1601,7 @@ async function tpInsert(){
  const mid=TP.sel;if(!mid)return;const btn=$('#tpInsert');btn.disabled=true;btn.textContent='Inserting…';tpMsg('');
  try{
   const m=getMatter(mid);if(!m)throw new Error('Matter not found.');
+  await addinFullContacts(m);
   const item=TP.item;
   const tplId=$('#tpTpl')&&$('#tpTpl').value;
   const p=tplId&&getRec('precedents',tplId);
