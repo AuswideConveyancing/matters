@@ -196,6 +196,114 @@ body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 #invLines td.num, #invTable td.num, #invTable th.num{text-align:right;white-space:nowrap}
 #invEditor .infobox{margin-top:8px}
 
+/* ======================= v2.8.0 installable app + phone layout ======================= */
+.menubtn{display:none}
+.banner[hidden],.updatebar[hidden]{display:none}
+.steps{margin:6px 0 6px 20px;padding:0}.steps li{margin:4px 0}
+.updatebar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--navy);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -3px 12px rgba(0,0,0,.25)}
+.updatebar span{flex:1 1 220px}
+.updatebar .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.banner .btn{white-space:normal}
+img,canvas,svg{max-width:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.standalone body{overscroll-behavior-y:none}
+.fieldpick{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+@media (max-width:760px){
+ html,body{overflow-x:clip;max-width:100%}
+ body{font-size:15px}
+ /* ---- header: logo/company + Menu button; navigation collapses into a drawer ---- */
+ .topbar{gap:6px 8px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));max-height:100vh;max-height:100dvh;overflow-y:auto}
+ .brand{order:1;flex:1 1 0;min-width:0;gap:8px}
+ .brand .blogo{height:34px;max-width:96px}
+ .brand .bname{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+ .companysel{max-width:100%;min-height:44px;font-size:16px}
+ .menubtn{display:inline-flex;align-items:center;gap:6px;order:2;min-height:44px;min-width:44px;padding:0 14px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+ body.nav-open .menubtn{background:#fff;color:var(--navy)}
+ nav{display:none;order:3;flex:0 0 100%;flex-direction:column;gap:2px;margin-top:4px}
+ body.nav-open nav{display:flex}
+ nav a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:8px 12px;font-size:16px}
+ .hbtns{display:contents}
+ #panelBtn,#btnExport,.syncbadge{display:none}
+ body.nav-open #panelBtn,body.nav-open #btnExport{display:inline-flex;order:4;flex:1 1 45%;justify-content:center;align-items:center}
+ body.nav-open .syncbadge{display:inline-flex;order:5;flex:1 1 100%;min-height:44px;align-items:center;justify-content:center;white-space:normal;text-align:center}
+ body.panel-open #btnExport{display:none}
+ /* ---- page ---- */
+ main{padding:14px calc(12px + env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+ .banner{padding:8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
+ .card{padding:12px;margin-bottom:12px}
+ h1{font-size:20px}
+ .row{gap:8px}
+ .g4,.g2{grid-template-columns:minmax(0,1fr)}
+ .grid>*,.fgrid>*{min-width:0}
+ #app [style*="grid-template-columns"],#modal [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+ .widgets{grid-template-columns:minmax(0,1fr)}
+ .stages{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .fgrid{grid-template-columns:minmax(0,1fr)}
+ .toast{bottom:calc(22px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
+ pre,.mailbody,code{white-space:pre-wrap;overflow-wrap:anywhere}
+ td,th,.note .body,.check .t{overflow-wrap:anywhere}
+ /* ---- tap targets (44px) and inputs (16px, so iOS does not zoom) ---- */
+ .btn,.btn.sm,.btn.light.sm{min-height:44px;padding:9px 14px;font-size:15px;white-space:normal;line-height:1.25}
+ .btn,.btn.sm{min-width:44px}
+ .btn.sm{padding:9px 12px}
+ input[type=file]{min-height:44px;padding:10px 0;font-size:16px;width:100%;max-width:100%}
+ .dwrap{min-width:150px}
+ .dwrap .dtext{min-width:100px}
+ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;align-items:center;gap:6px;min-height:44px}
+ a.hint{display:inline-flex;align-items:center;min-height:44px}
+ table.stack td a{display:inline-flex;align-items:center;min-height:44px}
+ table:not(.stack) td input:not([type=checkbox]):not([type=radio]),table:not(.stack) td select{min-width:120px}
+ table:not(.stack) td .dwrap{min-width:150px}
+ table:not(.stack) td .dwrap .dtext{min-width:100px}
+ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),select,textarea{font-size:16px!important;min-height:44px;padding:9px 10px}
+ textarea{min-height:88px}
+ .dwrap .dpick{min-width:44px;min-height:44px}
+ .w-open,.chip button,.clearx{min-height:44px}
+ .w-open{display:inline-flex;align-items:center}
+ .searchbox .clearx{width:36px;height:36px;right:4px;font-size:20px}
+ .chip{padding:0 0 0 10px;min-height:44px}
+ .chip button{min-width:44px;min-height:44px;font-size:18px}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}
+ .tabs::-webkit-scrollbar{display:none}
+ .tabs button{flex:0 0 auto;min-height:44px;white-space:nowrap}
+ input[type=checkbox],input[type=radio]{width:24px;height:24px;margin:10px;flex:0 0 auto}
+ .check{min-height:44px;align-items:center}
+ .check input{margin:10px;width:24px;height:24px}
+ .ptask{min-height:44px;align-items:center}
+ label.f{margin-bottom:4px}
+ details summary{min-height:44px;display:flex;align-items:center}
+ .ptabs button{min-height:44px;padding:6px 14px}
+ /* ---- Notes & tasks panel and dialogs fill the phone screen ---- */
+ #sidePanel{width:100%;border-left:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);z-index:40}
+ .modal-wrap{padding:calc(10px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom))}
+ .modal{padding:14px;border-radius:10px;max-width:100%}
+ .modal.wide{max-width:100%}
+ /* ---- tables: simple lists become stacked cards, wide editors scroll sideways ---- */
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ table.stack{display:block;overflow:visible}
+ table.stack thead{display:none}
+ table.stack tbody{display:block}
+ table.stack tr{display:block;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+ table.stack td{display:flex;gap:10px;align-items:baseline;justify-content:space-between;text-align:right;padding:8px 12px;border-bottom:1px solid #eef1f6;min-height:36px}
+ table.stack td:last-child{border-bottom:0}
+ table.stack td::before{content:attr(data-label);flex:0 0 38%;max-width:38%;text-align:left;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;color:var(--muted)}
+ table.stack td[data-label=""]::before{display:none}
+ table.stack td>*{max-width:100%}
+ table.stack td .btn,table.stack td button{margin-left:auto}
+ table.stack tr.click:active td{background:#f3f6fb}
+ table.stack tr.overdue{border-color:#f3c1bb}
+ table.stack td.num{white-space:normal}
+ table.stack td.blank{display:none}
+ table.stack td input:not([type=checkbox]):not([type=radio]),table.stack td select{flex:1 1 55%;max-width:60%;min-width:0}
+ table.stack td .dwrap{flex:1 1 55%;max-width:60%;min-width:0}
+ table.stack td input[type=checkbox]{margin:4px 10px}
+ table:not(.stack){width:max-content;min-width:100%}
+ table:not(.stack) th{white-space:nowrap}
+}
+@media (max-width:380px){
+ .brand .bsub{display:none}
+}
+
 body{background:#fff}
 #wpApp{padding:12px 14px;max-width:520px}
 #wpApp h1{font-size:17px;margin:0 0 8px}
@@ -421,6 +529,21 @@ const LocalStore={
 
 /* ================= Microsoft sign-in (MSAL.js, auth code + PKCE) =================
    MSAL v5 is bundled inline. auth.html (the redirect page) runs MSAL's redirect bridge. */
+/* ---- Installed-app (PWA) detection and the sign-in flow choice ----
+   An app on the iPhone home screen (or an Edge/Chrome installed app window) is "standalone". Popup windows are unreliable there
+   (iOS in particular), so standalone ALWAYS signs in with the full-page redirect flow and finishes with handleRedirectPromise().
+   The main app already used the redirect flow in ordinary browser tabs too, so that stays exactly as it was. */
+function isStandaloneMode(){
+ try{
+  if(window.navigator&&window.navigator.standalone===true)return true;
+  if(window.matchMedia){for(const m of ['standalone','fullscreen','minimal-ui','window-controls-overlay']){if(window.matchMedia('(display-mode: '+m+')').matches)return true;}}
+ }catch(e){}
+ return false;
+}
+function chooseAuthFlow(standalone,inOffice){
+ if(inOffice)return 'office';       /* Outlook/Word task panes use their own sign-in (addin-auth.js) */
+ return 'redirect';                 /* standalone app: redirect (popups unreliable); browser tab: redirect, as before */
+}
 const GRAPH_SCOPES=['User.Read','Files.ReadWrite.All','Sites.Read.All','Mail.ReadWrite','Mail.Send'];
 const AUTH={
  pca:null,account:null,
@@ -438,6 +561,8 @@ const AUTH={
   if(this.account){this.pca.setActiveAccount(this.account);state.me={name:this.account.name||this.account.username,email:(this.account.username||'').toLowerCase()};}
   return !!this.account;
  },
+ flow(){return chooseAuthFlow(isStandaloneMode(),!!(window.Office&&Office.context&&Office.context.host));},
+ /* Always the redirect flow in the main app. In standalone mode the page we return to is the app's own start page inside the PWA scope. */
  async login(){if(this.test())return;await this.pca.loginRedirect({scopes:GRAPH_SCOPES,redirectStartPage:location.href.split('#')[0]});},
  async logout(){if(this.test())return;await this.pca.logoutRedirect({account:this.account,postLogoutRedirectUri:location.href.split('#')[0]});},
  async token(){
