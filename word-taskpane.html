@@ -1294,21 +1294,27 @@ async function mailSave(){
  catch(e){alert('Filed '+n+' email(s), then an error: '+e.message);}
  closeModal();toast('Filed '+n+' email(s) to the matter');renderTab();
 }
-async function saveEmailToMatter(mid,msgId,withAtt){
+/* Hazlett Information Services (hazlett.com.au; hazletts.com.au also accepted) result emails: attachments go to the matter's Searches/ folder */
+const HZ_EMAIL_DOMAINS=['hazlett.com.au','hazletts.com.au'];
+function isHazlettsAddress(addr){const a=String(addr||'').toLowerCase().trim();const at=a.lastIndexOf('@');if(at<0)return false;const d=a.slice(at+1);return HZ_EMAIL_DOMAINS.some(z=>d===z||d.endsWith('.'+z));}
+function searchesFolder(m){return matterFolder(m)+'/Searches';}
+async function saveEmailToMatter(mid,msgId,withAtt,opts){
  const m=getMatter(mid);const e=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'?$select='+MAIL_SELECT+',body')).json();
  if((m.correspondence||[]).some(c=>c.internetMessageId&&c.internetMessageId===e.internetMessageId))return;
  const mime=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/$value')).blob();
  const date=e.receivedDateTime||e.sentDateTime||new Date().toISOString();
  const base=emailsFolder(m)+'/'+safeName(date.slice(0,10)+' '+(e.subject||'email')).slice(0,100)+' '+uid().slice(-4);
  const up=await STORE.putFile(base+'.eml',new Blob([mime],{type:'message/rfc822'}));
+ const fromAddr=e.from&&e.from.emailAddress&&e.from.emailAddress.address||'';const hz=isHazlettsAddress(fromAddr);
+ const attFolder=(opts&&opts.attFolder)||(hz?'Searches':'Emails');const toSearches=attFolder==='Searches';
  let attNames=[];const docIds=[];
  if(e.hasAttachments){const atts=(await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments?$select=id,name,size,contentType,isInline')).json()).value||[];
   attNames=atts.filter(a=>!a.isInline).map(a=>a.name);
-  if(withAtt)for(const a of atts.filter(a=>!a.isInline)){const full=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments/'+encodeURIComponent(a.id))).json();if(full.contentBytes){const d=await addMatterFile(mid,a.name,b64ToBlob(full.contentBytes,a.contentType),'Email attachment: '+(e.subject||''),{subfolder:'Emails'});docIds.push(d.id);}}}
+  if(withAtt)for(const a of atts.filter(a=>!a.isInline)){const full=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments/'+encodeURIComponent(a.id))).json();if(full.contentBytes){const d=await addMatterFile(mid,a.name,b64ToBlob(full.contentBytes,a.contentType),toSearches?'Hazletts search email: '+(e.subject||''):'Email attachment: '+(e.subject||''),toSearches?{subfolder:'Searches',noOverwrite:true,searchEmail:true}:{subfolder:'Emails'});docIds.push(d.id);}}}
  const bodyText=e.body&&e.body.contentType==='html'?htmlToText(e.body.content):(e.body&&e.body.content)||'';
  const rec={id:uid(),dir:(e.from&&e.from.emailAddress&&e.from.emailAddress.address||'').toLowerCase()===state.me.email?'out':'in',subject:e.subject||'',from:addrList([e.from]),to:addrList(e.toRecipients),cc:addrList(e.ccRecipients),date,preview:e.bodyPreview||'',bodyText:bodyText.slice(0,100000),attachments:attNames,docIds,path:up.path,webUrl:up.webUrl,internetMessageId:e.internetMessageId||null,graphId:msgId,savedBy:state.me.name,savedAt:Date.now()};
  try{await STORE.putFile(base+'.json',new Blob([JSON.stringify({id:rec.id,dir:rec.dir,subject:rec.subject,from:rec.from,to:rec.to,cc:rec.cc,date:rec.date,preview:rec.preview,attachments:attNames,internetMessageId:rec.internetMessageId,graphId:msgId,savedBy:rec.savedBy,savedAt:rec.savedAt,eml:up.path},null,2)],{type:'application/json'}));}catch(err){console.warn('email json',err);}
- const saved=await mutateRec('matters',mid,x=>{x.correspondence=x.correspondence||[];if(!x.correspondence.some(c=>c.internetMessageId&&c.internetMessageId===rec.internetMessageId))x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Email saved to matter: "'+rec.subject+'" from '+rec.from+'.'});});
+ const saved=await mutateRec('matters',mid,x=>{x.correspondence=x.correspondence||[];if(!x.correspondence.some(c=>c.internetMessageId&&c.internetMessageId===rec.internetMessageId))x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Email saved to matter: "'+rec.subject+'" from '+rec.from+'.'+(toSearches&&docIds.length?' '+docIds.length+' attachment(s) filed in the Searches folder.':'')});});
  if(draft&&draft.id===mid){draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);draft.documents=clone(saved.documents);}
 }
 /* ---- Compose a draft (never auto-send) ---- */

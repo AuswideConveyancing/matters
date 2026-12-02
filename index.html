@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.6.0-addins">
+<meta name="awmm-version" content="2.7.0-searches">
 <title>Matter Manager</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314284b'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3EAW%3C/text%3E%3C/svg%3E">
 <style>
@@ -2211,7 +2211,7 @@ function viewMatter(id,q){
 }
 function renderMatterPage(){
  const isNew=!draft.id;
- const tabs=[['details','Parties, property & contract'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Emails'],['integr','Searches & e-sign'],['adjust','Adjustments & settlement']];
+ const tabs=[['details','Parties, property & contract'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Emails'],['searches','Searches'],['integr','InfoTrack & e-sign'],['adjust','Adjustments & settlement']];
  app().innerHTML=`
  <div class="row"><div><a href="#/matters" class="hint">&larr; All matters</a>
  <h1 id="matterHeading">${isNew?'New matter':matterTitle(draft)}</h1>
@@ -2231,7 +2231,7 @@ function renderMatterPage(){
 }
 function renderTab(){
  const b=$('#tabBody');if(!b)return;
- ({details:tabDetails,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,integr:tabIntegr}[activeTab]||tabDetails)(b);
+ ({details:tabDetails,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,searches:tabSearches,integr:tabIntegr}[activeTab]||tabDetails)(b);
 }
 function contactField(field,label,cat){
  const id=draft[field]||'';
@@ -2672,6 +2672,7 @@ function viewSettings(){
   </div>
   <div class="row" style="margin-top:10px"><button class="btn sec" data-act="saveInteg" id="btnSaveInteg">Save integration settings</button><button class="btn danger sm" data-act="clearKeys">Remove keys from this browser</button></div>
  </div>
+ ${hazlettsSettingsCard()}
  ${xeroSettingsCard()}
  ${contactsImportCard()}
  <div class="card"><h2>Backup</h2>
@@ -4089,21 +4090,27 @@ async function mailSave(){
  catch(e){alert('Filed '+n+' email(s), then an error: '+e.message);}
  closeModal();toast('Filed '+n+' email(s) to the matter');renderTab();
 }
-async function saveEmailToMatter(mid,msgId,withAtt){
+/* Hazlett Information Services (hazlett.com.au; hazletts.com.au also accepted) result emails: attachments go to the matter's Searches/ folder */
+const HZ_EMAIL_DOMAINS=['hazlett.com.au','hazletts.com.au'];
+function isHazlettsAddress(addr){const a=String(addr||'').toLowerCase().trim();const at=a.lastIndexOf('@');if(at<0)return false;const d=a.slice(at+1);return HZ_EMAIL_DOMAINS.some(z=>d===z||d.endsWith('.'+z));}
+function searchesFolder(m){return matterFolder(m)+'/Searches';}
+async function saveEmailToMatter(mid,msgId,withAtt,opts){
  const m=getMatter(mid);const e=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'?$select='+MAIL_SELECT+',body')).json();
  if((m.correspondence||[]).some(c=>c.internetMessageId&&c.internetMessageId===e.internetMessageId))return;
  const mime=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/$value')).blob();
  const date=e.receivedDateTime||e.sentDateTime||new Date().toISOString();
  const base=emailsFolder(m)+'/'+safeName(date.slice(0,10)+' '+(e.subject||'email')).slice(0,100)+' '+uid().slice(-4);
  const up=await STORE.putFile(base+'.eml',new Blob([mime],{type:'message/rfc822'}));
+ const fromAddr=e.from&&e.from.emailAddress&&e.from.emailAddress.address||'';const hz=isHazlettsAddress(fromAddr);
+ const attFolder=(opts&&opts.attFolder)||(hz?'Searches':'Emails');const toSearches=attFolder==='Searches';
  let attNames=[];const docIds=[];
  if(e.hasAttachments){const atts=(await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments?$select=id,name,size,contentType,isInline')).json()).value||[];
   attNames=atts.filter(a=>!a.isInline).map(a=>a.name);
-  if(withAtt)for(const a of atts.filter(a=>!a.isInline)){const full=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments/'+encodeURIComponent(a.id))).json();if(full.contentBytes){const d=await addMatterFile(mid,a.name,b64ToBlob(full.contentBytes,a.contentType),'Email attachment: '+(e.subject||''),{subfolder:'Emails'});docIds.push(d.id);}}}
+  if(withAtt)for(const a of atts.filter(a=>!a.isInline)){const full=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments/'+encodeURIComponent(a.id))).json();if(full.contentBytes){const d=await addMatterFile(mid,a.name,b64ToBlob(full.contentBytes,a.contentType),toSearches?'Hazletts search email: '+(e.subject||''):'Email attachment: '+(e.subject||''),toSearches?{subfolder:'Searches',noOverwrite:true,searchEmail:true}:{subfolder:'Emails'});docIds.push(d.id);}}}
  const bodyText=e.body&&e.body.contentType==='html'?htmlToText(e.body.content):(e.body&&e.body.content)||'';
  const rec={id:uid(),dir:(e.from&&e.from.emailAddress&&e.from.emailAddress.address||'').toLowerCase()===state.me.email?'out':'in',subject:e.subject||'',from:addrList([e.from]),to:addrList(e.toRecipients),cc:addrList(e.ccRecipients),date,preview:e.bodyPreview||'',bodyText:bodyText.slice(0,100000),attachments:attNames,docIds,path:up.path,webUrl:up.webUrl,internetMessageId:e.internetMessageId||null,graphId:msgId,savedBy:state.me.name,savedAt:Date.now()};
  try{await STORE.putFile(base+'.json',new Blob([JSON.stringify({id:rec.id,dir:rec.dir,subject:rec.subject,from:rec.from,to:rec.to,cc:rec.cc,date:rec.date,preview:rec.preview,attachments:attNames,internetMessageId:rec.internetMessageId,graphId:msgId,savedBy:rec.savedBy,savedAt:rec.savedAt,eml:up.path},null,2)],{type:'application/json'}));}catch(err){console.warn('email json',err);}
- const saved=await mutateRec('matters',mid,x=>{x.correspondence=x.correspondence||[];if(!x.correspondence.some(c=>c.internetMessageId&&c.internetMessageId===rec.internetMessageId))x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Email saved to matter: "'+rec.subject+'" from '+rec.from+'.'});});
+ const saved=await mutateRec('matters',mid,x=>{x.correspondence=x.correspondence||[];if(!x.correspondence.some(c=>c.internetMessageId&&c.internetMessageId===rec.internetMessageId))x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Email saved to matter: "'+rec.subject+'" from '+rec.from+'.'+(toSearches&&docIds.length?' '+docIds.length+' attachment(s) filed in the Searches folder.':'')});});
  if(draft&&draft.id===mid){draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);draft.documents=clone(saved.documents);}
 }
 /* ---- Compose a draft (never auto-send) ---- */
@@ -4310,6 +4317,182 @@ async function itRefresh(){
   await mutateRec('matters',m.id,x=>{const t=x.orders.find(y=>y.id===o.id);t.status=r.status||t.status;if(r.totalFee!=null)t.fee=r.totalFee;if(docId)t.docId=docId;});n++;
  }
  const fresh=getMatter(m.id);draft.orders=clone(fresh.orders);draft.documents=clone(fresh.documents);draft.fileNotes=clone(fresh.fileNotes);toast(n?'Updated '+n+' order(s)':'No open orders');renderTab();
+}
+/* ================= Hazletts searches (Searches tab) =================
+   Hazlett Information Services (hazlett.com.au) – NSW LRS information broker, Sydney Water broker, Revenue NSW client service provider.
+   Public research (Dec 2026): ordering is through their web portal, behind an account login (company code / account / password).
+   The portal cannot be pre-filled from another site, and there is no public API (direct API / reseller access is by enquiry only).
+   So this add-in: (1) opens the right Hazletts page for the chosen search and copies the matter details to the clipboard,
+   (2) tracks what was ordered / received with dates and cost, (3) files the returned PDF in the matter's SharePoint Searches/ folder.
+   No credentials, passwords or API keys are stored or sent anywhere. */
+const HZ_ORIGIN='https://secure.hazlett.com.au';
+const HZ_DEFAULT_PORTAL=HZ_ORIGIN+'/Hazletts/searches/index.asp';
+const HZ_RATES=HZ_ORIGIN+'/hazletts/RateEnquiries/haz_RateEnquiries.asp';
+/* key, label, hint, url (null = not ordered through Hazletts), where */
+const HZ_SEARCHES=[
+ {key:'title',label:'Title search (current folio)',url:HZ_ORIGIN+'/Hazletts/login.asp?searchpage=11',where:'NSW LRS – Title Search'},
+ {key:'plan',label:'Deposited / strata plan',url:HZ_ORIGIN+'/Hazletts/login.asp?searchpage=13',where:'NSW LRS – Image Request (DP/SP dealings)'},
+ {key:'dealings',label:'Registered dealings (easements, covenants, leases)',url:HZ_ORIGIN+'/Hazletts/login.asp?searchpage=13',where:'NSW LRS – Image Request (DP/SP dealings)'},
+ {key:'s107',label:'Planning certificate (s10.7 EP&A Act)',url:HZ_RATES,where:'Property Inquiries (council certificates)'},
+ {key:'s603',label:'Council rates certificate (s603 Local Government Act)',url:HZ_RATES,where:'Property Inquiries (council certificates)'},
+ {key:'sydwater',label:'Sydney Water section 66 certificate',url:'https://clients.hazlett.com.au/',where:'Sydney Water (separate Hazletts login)'},
+ {key:'sewer',label:'Sewer service diagram (Sydney Water)',url:'https://clients.hazlett.com.au/',where:'Sydney Water (separate Hazletts login)'},
+ {key:'drainage',label:'Drainage diagram',url:HZ_RATES,where:'Property Inquiries – council, or Sydney Water if in its area'},
+ {key:'building',label:'Building / BCA information (council: DA, CC, building certificates)',url:HZ_RATES,where:'Property Inquiries (council certificates)'},
+ {key:'landtax',label:'Land tax clearance certificate (Revenue NSW)',url:'https://osr.hazlett.com.au/',where:'Revenue NSW (Hazletts client service provider)'},
+ {key:'valuation',label:'Land valuation search',url:HZ_ORIGIN+'/Hazletts/login.asp?searchpage=15',where:'NSW LRS – Land Valuation Search'},
+ {key:'strata',label:'Strata certificate (s184 Strata Schemes Management Act)',url:null,where:'Request from the strata managing agent / owners corporation'},
+ {key:'hunter',label:'Hunter Water conveyancing certificate / sewer location plan',url:HZ_ORIGIN+'/Hazletts/searches/hz_HunterWater.asp',where:'Hunter Water order form'}
+];
+function hzCfg(){const o=((state.settings&&state.settings.hazlett)||{})[state.company]||{};return {portal:o.portal||HZ_DEFAULT_PORTAL,account:o.account||'',companyCode:o.companyCode||''};}
+function hzValidPortal(u){try{const x=new URL(u);return x.protocol==='https:';}catch(e){return false;}}
+function hzSearchUrl(item){const cfg=hzCfg();let usingDefault=false;try{usingDefault=new URL(cfg.portal).origin===HZ_ORIGIN;}catch(e){}
+ if(!item)return cfg.portal;if(item.url===null)return null;return usingDefault&&item.url?item.url:cfg.portal;}
+function hzRecord(m,key){return (m.searches||[]).find(s=>s.key===key)||null;}
+function hzRows(m){
+ const rows=HZ_SEARCHES.map(d=>Object.assign({},d,{rec:hzRecord(m,d.key)}));
+ (m.searches||[]).filter(s=>s.custom).forEach(s=>rows.push({key:s.key,label:s.label,url:undefined,where:'Other search',custom:true,rec:s}));
+ return rows;
+}
+function hzLabel(m,key){const r=hzRows(m).find(x=>x.key===key);return r?r.label:key;}
+function hzOrderText(m,item){
+ const cfg=hzCfg();const L=['Hazletts order – '+(item?item.label:'search'),'Client reference: '+(m.number||''),'Property: '+(m.address||''),'Lot / DP: '+(m.lotDp||''),'Title reference: '+(m.titleRef||''),'Council: '+(m.councilName||'')];
+ if(cfg.account)L.push('Hazletts account: '+cfg.account);
+ return L.join('\n');
+}
+function hzTotalCost(m){return (m.searches||[]).reduce((t,s)=>t+(+s.cost||0),0);}
+function hzIsHazlettsEmail(addr){return typeof isHazlettsAddress==='function'&&isHazlettsAddress(addr);}
+function hzStatus(r){return !r?'none':r.receivedAt||r.received?'received':r.orderedAt||r.ordered?'ordered':'none';}
+/* Apply a change to one checklist record and mirror it into the open draft. */
+async function hzUpdate(mid,key,patch,note,extraFn){
+ const saved=await mutateRec('matters',mid,x=>{x.searches=x.searches||[];let s=x.searches.find(k=>k.key===key);
+  if(!s){s={id:uid(),key,label:(HZ_SEARCHES.find(d=>d.key===key)||{}).label||(patch&&patch.label)||key,ordered:false,orderedAt:'',received:false,receivedAt:'',cost:null,ref:'',docIds:[]};x.searches.push(s);}
+  Object.assign(s,patch);if(extraFn)extraFn(s,x);
+  if(note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note});}});
+ if(draft&&draft.id===mid){['searches','fileNotes'].forEach(k=>{draft[k]=clone(saved[k]||[]);if(draftBase)draftBase[k]=clone(saved[k]||[]);});}
+ return saved;
+}
+function tabSearches(b){
+ const m=draft;const cfg=hzCfg();const rows=hzRows(m);const cloud=state.mode==='cloud';
+ const sp=cloud?esc(GraphStore.root+'/'+matterFolder(m)+'/Searches'):'';
+ const dt=(id,v)=>`<input type="date" data-hz="${id}" value="${esc(v||'')}">`;
+ const orphan=(m.documents||[]).filter(d=>d.searchEmail&&!d.searchKey);
+ b.innerHTML=`<div class="card" id="hzPanel"><div class="row"><h2 style="margin:0">Hazletts searches</h2><span class="spacer"></span>
+  <button class="btn" data-act="hzOrder" data-key="" id="btnHzOrder">Order on Hazletts</button><button class="btn sec" data-act="hzCopy" id="btnHzCopy">Copy matter details</button><button class="btn sec" data-act="hzAddResult" id="btnHzAdd">Add search result…</button></div>
+  <p class="hint" style="margin:8px 0">Hazletts has no pre-filled order links: its order forms are behind your account login. <b>Order on Hazletts</b> opens the portal in a new tab and copies the details below to your clipboard – sign in, then paste them (matter number as the client reference). Each row below opens the right Hazletts page for that search. Nothing is ordered or paid from this screen.</p>
+  <pre class="mailbody" id="hzDetails">${esc(hzOrderText(m,null))}</pre>
+  <p class="hint" id="hzAcct">${cfg.account?'Your Hazletts account: <b>'+esc(cfg.account)+'</b>'+(cfg.companyCode?' · company code <b>'+esc(cfg.companyCode)+'</b>':''):'No Hazletts account number saved yet – add it in Settings › Integrations › Hazletts.'}${cfg.portal!==HZ_DEFAULT_PORTAL?' · portal: '+esc(cfg.portal):''}</p>
+  ${m.address&&m.lotDp?'':'<div class="infobox">Enter the property address and Lot/DP on the Parties, property &amp; contract tab so they are copied with the order.</div>'}
+ </div>
+ <div class="card"><div class="row"><h2 style="margin:0">Searches checklist</h2><span class="spacer"></span><span class="hint">Cost recorded so far: <b id="hzTotal">${money(hzTotalCost(m))||'A$0.00'}</b> (as entered)</span></div>
+  <div style="overflow-x:auto"><table id="hzTable" style="margin-top:8px"><thead><tr><th>Search</th><th>Ordered</th><th>Ordered on</th><th>Received</th><th>Received on</th><th class="num">Cost A$</th><th>Reference</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>{const s=r.rec||{};const st=hzStatus(s);const docs=(m.documents||[]).filter(d=>d.searchKey===r.key);
+   return `<tr data-key="${esc(r.key)}" class="hzrow ${st}"><td><b>${esc(r.label)}</b><div class="hint">${esc(r.where||'')}</div>${docs.map(d=>d.webUrl?`<div><a href="${esc(d.webUrl)}" target="_blank" rel="noopener" class="hzdoc">${esc(d.name)}</a></div>`:`<div class="hint hzdoc">${esc(d.name)}</div>`).join('')}</td>
+   <td><input type="checkbox" data-hz="ordered" ${s.ordered?'checked':''} aria-label="Ordered"></td><td>${dt('orderedAt',s.orderedAt)}</td>
+   <td><input type="checkbox" data-hz="received" ${s.received?'checked':''} aria-label="Received"></td><td>${dt('receivedAt',s.receivedAt)}</td>
+   <td class="num"><input type="number" step="0.01" min="0" data-hz="cost" value="${s.cost==null?'':esc(s.cost)}" style="width:92px"></td>
+   <td><input type="text" data-hz="ref" value="${esc(s.ref||'')}" placeholder="order no." style="width:110px"></td>
+   <td class="num" style="white-space:nowrap">${r.url===null?'<span class="hint">not via Hazletts</span>':r.custom?'':`<button class="btn sec sm" data-act="hzOrder" data-key="${esc(r.key)}">Order</button>`} <button class="btn sec sm" data-act="hzAddResult" data-key="${esc(r.key)}">Add result</button>${r.custom?` <button class="btn sec sm" data-act="hzRemoveCustom" data-key="${esc(r.key)}" title="Remove this row">&times;</button>`:''}</td></tr>`;}).join('')}
+  </tbody></table></div>
+  <div class="row" style="margin-top:10px"><input type="text" id="hzCustomName" placeholder="Add another search (e.g. Roads / Transport for NSW, bushfire, pool)…" style="flex:1"><button class="btn sec" data-act="hzAddCustom">Add row</button></div>
+  <p class="hint">Ticks, dates, costs and references save immediately and each tick is logged as a file note. Which searches a matter needs depends on the property and contract – this is a prompt list, not advice.</p>
+ </div>
+ ${orphan.length?`<div class="card" id="hzOrphans"><h2>Filed from email – not matched to a search</h2><p class="hint">These came in from a Hazletts email. Match each to a search to tick it as received.</p>${orphan.map(d=>`<div class="row" style="margin:6px 0"><span>${d.webUrl?`<a href="${esc(d.webUrl)}" target="_blank" rel="noopener">${esc(d.name)}</a>`:esc(d.name)}</span><span class="spacer"></span><select data-hzlink="${esc(d.id)}"><option value="">Match to…</option>${rows.map(r=>`<option value="${esc(r.key)}">${esc(r.label)}</option>`).join('')}</select></div>`).join('')}</div>`:''}
+ <div class="card"><h3 style="margin-top:0">Where results go</h3><p class="hint">${cloud?`Result PDFs are saved in SharePoint under <span class="mono">${sp}/</span> and logged on this matter (document list + file note). Emails from Hazletts (hazlett.com.au) filed with the Outlook add-in's <b>File to matter</b> button put their attachments in the same Searches folder.`:'Result PDFs are stored in this browser (local mode) and logged on the matter. In shared mode they are saved to the matter\'s SharePoint Searches folder.'}</p></div>`;
+ const tb=$('#hzTable');
+ tb.addEventListener('change',e=>{const el=e.target;const f=el.dataset&&el.dataset.hz;if(!f)return;hzRowChange(el,f).catch(err=>{console.error(err);alert('Could not save: '+(err&&err.message||err));});});
+ b.querySelectorAll('[data-hzlink]').forEach(sel=>sel.addEventListener('change',()=>{if(sel.value)hzLinkDoc(sel.dataset.hzlink,sel.value).catch(err=>alert('Could not save: '+err.message));}));
+}
+async function hzRowChange(el,f){
+ const tr=el.closest('tr');const key=tr.dataset.key;const m=getMatter(draft.id)||draft;const cur=hzRecord(m,key)||{};const label=hzLabel(m,key);const today=todayISO();
+ let patch={},note='';
+ if(f==='ordered'){patch.ordered=el.checked;patch.orderedAt=el.checked?(parseDMY((tr.querySelector('.dtext[data-hz=orderedAt]')||{}).value)||today):'';note=el.checked?'Search ordered: '+label+' (Hazletts), '+fmtDate(patch.orderedAt)+'.':'Search order tick removed: '+label+'.';}
+ else if(f==='received'){patch.received=el.checked;patch.receivedAt=el.checked?(parseDMY((tr.querySelector('.dtext[data-hz=receivedAt]')||{}).value)||today):'';if(el.checked&&!cur.ordered){patch.ordered=true;patch.orderedAt=cur.orderedAt||today;}note=el.checked?'Search received: '+label+', '+fmtDate(patch.receivedAt)+'.':'Search received tick removed: '+label+'.';}
+ else if(f==='orderedAt'||f==='receivedAt'){const iso=parseDMY(el.value);if(iso===null)return;patch[f]=iso||'';if(iso&&f==='orderedAt')patch.ordered=true;if(iso&&f==='receivedAt'){patch.received=true;if(!cur.ordered){patch.ordered=true;patch.orderedAt=cur.orderedAt||iso;}}}
+ else if(f==='cost'){const v=el.value.trim();patch.cost=v===''?null:Math.round((+v)*100)/100;if(patch.cost!=null&&isNaN(patch.cost)){toast('Enter the cost as a number');return;}if(patch.cost!==(cur.cost==null?null:cur.cost))note='Search cost recorded: '+label+' '+(patch.cost==null?'cleared':money(patch.cost)+' (as entered)')+'.';}
+ else if(f==='ref'){patch.ref=el.value.trim();}
+ await hzUpdate(draft.id,key,patch,note);
+ if(f==='cost'||f==='ref'){const t=$('#hzTotal');if(t)t.textContent=money(hzTotalCost(draft))||'A$0.00';return;}
+ renderTab();
+}
+async function hzOrder(key){
+ const m=getMatter(draft.id)||draft;const item=key?hzRows(m).find(r=>r.key===key):null;
+ const url=hzSearchUrl(item);if(!url){toast('This search is not ordered through Hazletts');return;}
+ const text=hzOrderText(m,item);
+ window.open(url,'_blank','noopener');
+ await copyText(text);
+ const cfg=hzCfg();
+ const box=$('#hzNotice');if(box)box.remove();
+ const p=$('#hzPanel');if(p)p.insertAdjacentHTML('beforeend',`<div class="okbox" id="hzNotice" style="margin-top:10px">Hazletts should have opened in a new tab (if not, allow pop-ups for this site and click again). The order details are on your clipboard. Sign in${cfg.account?' (account <b>'+esc(cfg.account)+'</b>)':''}, choose the search, and paste <b>${esc(m.number||'')}</b> as the client reference and the property details where asked. Then tick <b>Ordered</b> here.</div>`);
+}
+async function hzCopy(){await copyText(hzOrderText(getMatter(draft.id)||draft,null));}
+function hzAddResult(key){
+ const m=getMatter(draft.id)||draft;const rows=hzRows(m);
+ $('#modal').innerHTML=`<h2>Add search result</h2>
+  <div class="fgrid"><div class="span2"><label class="f">Search</label><select id="hzrSearch">${rows.map(r=>`<option value="${esc(r.key)}"${r.key===key?' selected':''}>${esc(r.label)}</option>`).join('')}</select></div>
+  <div><label class="f">Received on</label><input type="date" id="hzrDate" value="${todayISO()}"></div>
+  <div class="span2"><label class="f">Result file(s) – PDF</label><input type="file" id="hzrFile" accept=".pdf,application/pdf,.tif,.tiff,.png,.jpg,.jpeg" multiple></div>
+  <div><label class="f">Cost incl. GST (A$) – optional</label><input type="number" step="0.01" min="0" id="hzrCost"></div>
+  <div class="span3"><label class="f">Hazletts reference / order no. – optional</label><input type="text" id="hzrRef"></div></div>
+  <p class="hint" style="margin-top:8px">The file is saved in this matter's <b>Searches</b> folder${state.mode==='cloud'?' in SharePoint':''}, listed on the matter, and a file note is added. The search is ticked as received.</p>
+  <div id="hzrErr"></div><div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="hzSaveResult" id="btnHzSaveResult">Save result</button></div>`;
+ $('#modalWrap').hidden=false;
+}
+async function hzSaveResult(){
+ const mid=draft.id;const key=$('#hzrSearch').value;const files=[...$('#hzrFile').files];const iso=parseDMY($('#hzrDate').value);
+ const err=t=>{$('#hzrErr').innerHTML='<div class="errbox">'+esc(t)+'</div>';};
+ if(!files.length){err('Choose the result file to upload.');return;}
+ if(iso===null||!iso){err('Enter the received date as DD/MM/YYYY.');return;}
+ const costTxt=$('#hzrCost').value.trim();const cost=costTxt===''?null:Math.round(+costTxt*100)/100;if(cost!=null&&isNaN(cost)){err('Enter the cost as a number.');return;}
+ const ref=$('#hzrRef').value.trim();const m=getMatter(mid)||draft;const label=hzLabel(m,key);
+ const btn=$('#btnHzSaveResult');btn.disabled=true;btn.textContent='Saving…';
+ try{
+  const ids=[];
+  for(let i=0;i<files.length;i++){const f=files[i];const dot=f.name.lastIndexOf('.');const ext=dot>0?f.name.slice(dot).toLowerCase():'';
+   const nm=safeName(iso+' '+label.replace(/\s*\(.*$/,'')+(ref?' '+ref:'')+(files.length>1?' ('+(i+1)+')':''))+ext;
+   const d=await addMatterFile(mid,nm,f,'Hazletts search',{subfolder:'Searches',noOverwrite:true,searchKey:key,searchLabel:label,note:'Search result added: '+label+' – '+f.name+' (Hazletts, received '+fmtDate(iso)+(cost!=null?', '+money(cost)+' incl GST':'')+(ref?', ref '+ref:'')+'). Saved in Searches folder.'});ids.push(d.id);}
+  await hzUpdate(mid,key,Object.assign({received:true,receivedAt:iso},cost!=null?{cost}:{},ref?{ref}:{}),null,(s,x)=>{if(!s.ordered){s.ordered=true;s.orderedAt=s.orderedAt||iso;}s.docIds=(s.docIds||[]).concat(ids);});
+  closeModal();toast('Search result saved to Searches/');renderTab();
+ }catch(e){console.error(e);btn.disabled=false;btn.textContent='Save result';err('Not saved: '+(e.message||e));}
+}
+async function hzLinkDoc(docId,key){
+ const mid=draft.id;const m=getMatter(mid);const d=(m.documents||[]).find(x=>x.id===docId);if(!d)return;const label=hzLabel(m,key);
+ const today=todayISO();
+ await mutateRec('matters',mid,x=>{const dd=(x.documents||[]).find(z=>z.id===docId);if(dd){dd.searchKey=key;dd.searchLabel=label;}});
+ await hzUpdate(mid,key,{received:true,receivedAt:today},'Search result matched: '+label+' – '+d.name+' (from Hazletts email).',(s)=>{if(!s.ordered){s.ordered=true;s.orderedAt=s.orderedAt||today;}s.docIds=(s.docIds||[]).concat([docId]);});
+ const fresh=getMatter(mid);draft.documents=clone(fresh.documents||[]);if(draftBase)draftBase.documents=clone(fresh.documents||[]);renderTab();
+}
+async function hzAddCustom(){
+ const v=$('#hzCustomName').value.trim();if(!v)return;const key='x-'+uid().slice(-6);
+ await hzUpdate(draft.id,key,{custom:true,label:v},'Search added to checklist: '+v+'.');renderTab();
+}
+async function hzRemoveCustom(key){
+ if(!confirm('Remove this row from the checklist? (Any file already saved stays in the Searches folder.)'))return;
+ const saved=await mutateRec('matters',draft.id,x=>{x.searches=(x.searches||[]).filter(s=>s.key!==key);});draft.searches=clone(saved.searches);if(draftBase)draftBase.searches=clone(saved.searches);renderTab();
+}
+/* ---- Settings card ---- */
+function hazlettsSettingsCard(){
+ const c=hzCfg();
+ return `<div class="card" id="hzSettings"><h2>Integrations – Hazletts <span class="hint">(${esc(companyLabel(activeCompany()))})</span></h2>
+  <p>Used by the <b>Searches</b> tab in each matter. These are not secret – <b>never enter your Hazletts password here</b>; sign in on the Hazletts site as usual.</p>
+  <div class="fgrid">
+   <div class="span2"><label class="f">Hazletts portal URL</label><input type="text" id="hzPortal" value="${esc(c.portal)}" placeholder="${esc(HZ_DEFAULT_PORTAL)}"></div>
+   <div></div>
+   <div><label class="f">Hazletts account number</label><input type="text" id="hzAccount" value="${esc(c.account)}" autocomplete="off"></div>
+   <div><label class="f">Company code (if your login has one)</label><input type="text" id="hzCode" value="${esc(c.companyCode)}" autocomplete="off"></div>
+   <div></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn sec" data-act="saveHazletts" id="btnSaveHazletts">Save Hazletts settings</button><button class="btn sec sm" data-act="resetHazlettsPortal">Use standard portal address</button><span class="hint">Shared with everyone using this company. Open an account or ask about an integration with Hazletts: enquiries@hazlett.com.au · 02 9261 5211.</span></div>
+ </div>`;
+}
+async function saveHazlett(){
+ const portal=$('#hzPortal').value.trim()||HZ_DEFAULT_PORTAL;
+ if(!hzValidPortal(portal)){alert('The portal address must start with https://');return;}
+ const account=$('#hzAccount').value.trim(),companyCode=$('#hzCode').value.trim();
+ if(/\s/.test(account)&&account.length>40){alert('That does not look like an account number.');return;}
+ await saveSettingsMut(s=>{s.hazlett=s.hazlett||{};s.hazlett[state.company]={portal,account,companyCode};});
+ let host='';try{host=new URL(portal).hostname;}catch(e){}
+ toast(/(^|\.)hazletts?\.com\.au$/i.test(host)?'Hazletts settings saved':'Saved – note this is not a hazlett.com.au address');
 }
 /* ================= Time helpers (Sydney) ================= */
 function sydParts(ms){const p=new Intl.DateTimeFormat('en-CA',{timeZone:SYD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));const g=t=>(p.find(x=>x.type===t)||{}).value;return {date:g('year')+'-'+g('month')+'-'+g('day'),time:g('hour')+':'+g('minute')};}
@@ -4540,7 +4723,7 @@ async function saveDraft(){
  if(!saved)return;
  draft=clone(saved);draftBase=clone(saved);setDirty(false);toast('Matter '+d.number+' saved');renderMatterPage();
 }
-async function updateStored(fn){const m=await mutateRec('matters',draft.id,fn);['checklist','fileNotes','adjustments','documents','correspondence','orders','signing','invoices'].forEach(k=>{draft[k]=clone(m[k]||[]);if(draftBase)draftBase[k]=clone(m[k]||[]);});return m;}
+async function updateStored(fn){const m=await mutateRec('matters',draft.id,fn);['checklist','fileNotes','adjustments','documents','correspondence','orders','signing','invoices','searches'].forEach(k=>{draft[k]=clone(m[k]||[]);if(draftBase)draftBase[k]=clone(m[k]||[]);});return m;}
 const actions={
  open:el=>go('#/matter/'+el.dataset.id),
  newMatter:()=>go('#/matter/new'),
@@ -4598,6 +4781,8 @@ const actions={
  rmStaff:async el=>{await saveSettingsMut(s=>{s.staff=(s.staff||[]).filter(x=>x.email!==el.dataset.email);});viewSettings();},
  saveFirm:async()=>{await saveSettingsMut(s=>{s.conveyancerName=$('#setConv').value.trim();s.firmEmail=$('#setFirmEmail').value.trim();});toast('Saved');},
  saveInteg:()=>{const ig=integ();Object.assign(ig,{psEnabled:$('#psEnabled').checked,psKey:$('#psKey').value.trim(),psSecret:$('#psSecret').value.trim(),psAnchor:$('#psAnchor').value.trim()||'Signature',itEnabled:$('#itEnabled').checked,itKey:$('#itKey').value.trim(),itBase:$('#itBase').value,itIntake:$('#itIntake').value.trim()});saveIntegLS(ig);toast('Integration settings saved in this browser');},
+ hzOrder:el=>hzOrder(el.dataset.key),hzCopy:()=>hzCopy(),hzAddResult:el=>hzAddResult(el.dataset.key),hzSaveResult:()=>hzSaveResult(),hzAddCustom:()=>hzAddCustom(),hzRemoveCustom:el=>hzRemoveCustom(el.dataset.key),
+ saveHazletts:()=>saveHazlett(),resetHazlettsPortal:()=>{$('#hzPortal').value=HZ_DEFAULT_PORTAL;},
  clearKeys:()=>{const ig=integ();ig.psKey='';ig.psSecret='';ig.itKey='';ig.psEnabled=false;ig.itEnabled=false;saveIntegLS(ig);if(state.company==='c1')LS.del('integ');viewSettings();toast('Keys removed from this browser');},
  /* precedents */
  fieldList:()=>printFieldList(),
@@ -4760,7 +4945,7 @@ async function init(){
 actions.signIn=()=>AUTH.login();
 actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 /* Test hooks (used by automated tests only) */
-window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.6',manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
+window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.7',hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
 init();
 })();
 
