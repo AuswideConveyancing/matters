@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.8.0-pwa">
+<meta name="awmm-version" content="2.9.0-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,55 +16,59 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <title>Matter Manager</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314284b'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3EAW%3C/text%3E%3C/svg%3E">
 <style>
-:root{--navy:#14284b;--navy2:#1f3a68;--ink:#1c2533;--muted:#5d6b80;--line:#dde3ec;--bg:#f4f6fa;--white:#fff;--red:#b42318;--redbg:#fdecea;--amber:#8a5a00;--amberbg:#fff4d6;--green:#1e7b4a;--greenbg:#e6f4ec;--blue:#2457a6}
+:root{--rail:#e8ebf0;--accent:#f0a832;--navy:#14284b;--navy2:#1f3a68;--ink:#1c2533;--muted:#5d6b80;--line:#dde3ec;--bg:#eceff3;--white:#fff;--red:#b42318;--redbg:#fdecea;--amber:#8a5a00;--amberbg:#fff4d6;--green:#1e7b4a;--greenbg:#e6f4ec;--blue:#2457a6}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14.5px;line-height:1.45}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.4}
 a{color:var(--blue)}
-.topbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:10px 20px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.brand{display:flex;align-items:center;gap:10px;min-width:230px}
-.logo{width:38px;height:38px;border-radius:8px;background:#fff;color:var(--navy);font-weight:800;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
-.bname{font-weight:700;font-size:16px}
-.bsub{font-size:12px;opacity:.8;letter-spacing:.3px}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav a{color:#dfe7f5;text-decoration:none;padding:7px 12px;border-radius:6px;font-weight:500}
-nav a:hover{background:rgba(255,255,255,.1)}
-nav a.active{background:#fff;color:var(--navy)}
-.hbtns{display:flex;gap:8px}
-.banner{padding:8px 20px;font-size:13.5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#eef2f8;color:var(--navy)}
+.topbar{background:#fff;color:var(--ink);display:flex;align-items:center;gap:14px;padding:6px 14px;flex-wrap:wrap;position:sticky;top:0;z-index:20;border-bottom:1px solid #d3d9e2}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:32px;height:32px;border-radius:6px;background:#fff;border:2px solid var(--accent);color:var(--navy);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;letter-spacing:.3px}
+.bname{font-weight:700;font-size:15px;color:var(--navy)}
+.bsub{font-size:11.5px;color:var(--muted);letter-spacing:.2px}
+.quick{flex:1 1 200px;max-width:440px;min-width:120px;display:flex;gap:6px;margin:0}
+.quick input{border-radius:16px;padding:5px 12px;background:#f4f6f9}
+.quick .qgo{display:none}
+nav{display:flex;gap:2px;flex-wrap:wrap;flex:1}
+nav a{color:#3d4a5e;text-decoration:none;padding:7px 12px;border-radius:4px;font-weight:500}
+nav a:hover{background:#dde3ea}
+nav a.active{background:#fff;color:var(--blue)}
+.nl{display:block}
+.navsub{font-size:11px!important;font-weight:400!important}
+.hbtns{display:flex;gap:6px;align-items:center;margin-left:auto}
+.banner{padding:6px 14px;font-size:13.5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#eef2f8;color:var(--navy)}
 .banner.warn{background:var(--amberbg);color:var(--amber);border-color:#f1d9a0}
 .banner b{font-weight:600}
-main{max-width:1240px;margin:0 auto;padding:22px 20px 60px}
-h1{font-size:22px;margin:0 0 4px;color:var(--navy)}
+main{max-width:none;margin:10px 12px 20px;background:#fff;border:1px solid #d3d9e2;padding:16px 18px 60px;min-height:70vh}
+h1{font-size:20px;margin:0 0 4px;color:var(--navy)}
 h2{font-size:17px;margin:0 0 10px;color:var(--navy)}
 h3{font-size:15px;margin:14px 0 8px;color:var(--navy)}
 .sub{color:var(--muted);margin:0 0 16px}
-.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:6px;padding:7px 13px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;padding:7px 13px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--navy2)}
 .btn.sec{background:#fff;color:var(--navy)}
 .btn.sec:hover{background:#eef2f8}
-.btn.light{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
-.btn.light:hover{background:rgba(255,255,255,.12)}
+.btn.light{background:#fff;border-color:#c7d0dd;color:var(--navy)}
+.btn.light:hover{background:#eef2f8}
 .btn.danger{background:#fff;color:var(--red);border-color:var(--red)}
 .btn.danger:hover{background:var(--redbg)}
 .btn.sm{padding:3px 9px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .spacer{flex:1}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px}
 .grid{display:grid;gap:16px}
 .g4{grid-template-columns:repeat(4,1fr)}
 .g2{grid-template-columns:1fr 1fr}
 @media (max-width:900px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
-.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.stat .n{font-size:28px;font-weight:700;color:var(--navy)}
+.stat{background:#f7f9fb;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px;padding:10px 14px}
+.stat .n{font-size:26px;font-weight:700;color:var(--navy)}
 .stat .l{color:var(--muted);font-size:13px}
 .stat.red .n{color:var(--red)}
 table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;background:#f8fafc}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:#4b5565;font-weight:600;background:#f4f6f9;border-bottom:1px solid #c9d1dc;border-right:1px solid #e3e8ef}
 tr.click{cursor:pointer}
 tr.click:hover td{background:#f3f6fb}
 tr.overdue td{background:var(--redbg);color:var(--red)}
@@ -149,7 +153,7 @@ textarea{min-height:80px;resize:vertical}
 input.invalid{border-color:var(--red);background:var(--redbg)}
 /* ---- v2 additions ---- */
 nav a .count,#panelBtn .count,#phoneBadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#d92d20;color:#fff;font-size:11.5px;font-weight:700;text-align:center;margin-left:4px;line-height:18px}
-.syncbadge{font-size:12px;padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.14);color:#e8eef8;cursor:pointer;white-space:nowrap}
+.syncbadge{font-size:12px;padding:3px 9px;border-radius:12px;background:#eef1f5;color:#3d4a5e;cursor:pointer;white-space:nowrap}
 .syncbadge.amber{background:#f5c04a;color:#3b2a00}.syncbadge.red{background:#d92d20;color:#fff}
 .modal.wide{max-width:980px}
 .mailbody{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:13.5px;max-height:45vh;overflow:auto;margin:10px 0}
@@ -169,18 +173,25 @@ body.panel-open main,body.panel-open .banner,body.panel-open .topbar{margin-righ
 .pform input,.pform select,.pform textarea{padding:6px 8px;font-size:13.5px}
 .pfilter{font-size:13px;margin:6px 0;gap:10px}
 .ptask{display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--line)}
-.ptask .pt{flex:1}.ptask .tt{font-weight:500}
+.ptask .pt{flex:1;cursor:pointer;border-radius:4px;padding:1px 2px}.ptask .tt{font-weight:500}
+.ptask .pt:hover{background:#f3f6fb}
 .ptask.overdue{background:var(--redbg)}.ptask.overdue .tt,.ptask.overdue .hint{color:var(--red)}
+.ptask.overdue .pt:hover{background:#f8d7d3}
 .ptask.done .tt{text-decoration:line-through;color:var(--muted)}
+#dashTasks h3{font-size:14px;margin:14px 0 6px;color:var(--navy)}
+#dashTasks h3:first-child{margin-top:4px}
+#dashTasks h3.overdue{color:var(--red)}
+#dashTasks td.task-tick{width:28px;vertical-align:middle}
+#dashTasksCard .pfilter{margin:0}
 .pnote{border-bottom:1px solid var(--line);padding:6px 2px}.pnote .body{white-space:pre-wrap;font-size:13.5px}
-#panelBtn{background:#fff;color:var(--navy);border-color:#fff}
+#panelBtn{background:#fff;color:var(--navy);border-color:#c7d0dd}
 @media print{#sidePanel{display:none!important}body.panel-open main{margin-right:0}}
 .pa.memo table.kv td{font-size:12.5pt}
 nav a{white-space:nowrap}
 body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 #btnImport{display:none}
-.brand .blogo{height:38px;max-width:120px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 4px}
-.companysel{display:block;margin-top:1px;padding:3px 6px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;max-width:230px}
+.brand .blogo{height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:4px;padding:2px 4px}
+.companysel{display:block;margin-top:1px;padding:3px 6px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border-radius:4px;border:1px solid #c7d0dd;background:#fff;color:var(--navy);max-width:230px}
 .companysel option{color:#000;font-weight:400}
 .brand label.bsub{display:block;cursor:pointer}
 .searchbox{position:relative;display:flex;align-items:center}
@@ -227,15 +238,23 @@ html.standalone body{overscroll-behavior-y:none}
  .brand .blogo{height:34px;max-width:96px}
  .brand .bname{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
  .companysel{max-width:100%;min-height:44px;font-size:16px}
- .menubtn{display:inline-flex;align-items:center;gap:6px;order:2;min-height:44px;min-width:44px;padding:0 14px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
- body.nav-open .menubtn{background:#fff;color:var(--navy)}
- nav{display:none;order:3;flex:0 0 100%;flex-direction:column;gap:2px;margin-top:4px}
+ .menubtn{display:inline-flex;align-items:center;gap:6px;order:2;min-height:44px;min-width:44px;padding:0 14px;border:1px solid #c7d0dd;background:#fff;color:var(--navy);border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+ body.nav-open .menubtn{background:var(--navy);color:#fff}
+ nav{display:none;order:4;flex:0 0 100%;flex-direction:column;gap:2px;margin-top:4px}
  body.nav-open nav{display:flex}
- nav a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:8px 12px;font-size:16px}
+ nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px;font-size:16px}
+ nav a .ni{flex:0 0 auto;width:22px;height:22px}
+ nav a .nl{flex:1}
+ nav a.active{background:#e8f0fc;color:var(--blue)}
+ nav a.navsub{min-height:32px;padding:4px 12px 4px 46px;font-size:13.5px!important}
+ .quick{display:none;order:3;flex:0 0 100%;max-width:none}
+ body.nav-open .quick{display:flex}
+ .quick .qgo{display:inline-block;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;padding:0 14px;font:inherit;cursor:pointer;min-height:40px}
+ .quick input{font-size:16px;min-height:40px}
  .hbtns{display:contents}
  #panelBtn,#btnExport,.syncbadge{display:none}
- body.nav-open #panelBtn,body.nav-open #btnExport{display:inline-flex;order:4;flex:1 1 45%;justify-content:center;align-items:center}
- body.nav-open .syncbadge{display:inline-flex;order:5;flex:1 1 100%;min-height:44px;align-items:center;justify-content:center;white-space:normal;text-align:center}
+ body.nav-open #panelBtn,body.nav-open #btnExport{display:inline-flex;order:5;flex:1 1 45%;justify-content:center;align-items:center}
+ body.nav-open .syncbadge{display:inline-flex;order:6;flex:1 1 100%;min-height:44px;align-items:center;justify-content:center;white-space:normal;text-align:center}
  body.panel-open #btnExport{display:none}
  /* ---- page ---- */
  main{padding:14px calc(12px + env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
@@ -313,24 +332,164 @@ html.standalone body{overscroll-behavior-y:none}
 @media (max-width:380px){
  .brand .bsub{display:none}
 }
+/* Precedent folders (triConvey-style tree) */
+.ptree details.pfolder{border-left:2px solid #d6deeb;margin:4px 0 4px 0;padding-left:8px}
+.ptree details.pfolder>summary{margin:2px 0;font-weight:500;min-height:30px}
+.ptree details.pfolder>summary b{font-weight:700}
+.ptree .pfico{margin-right:4px}
+.ptree .pfbody{padding:2px 0 4px 6px}
+.ptree .pftools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
+.ptree table.ptab{width:100%;margin:2px 0 6px}
+.ptree details.pf-unfiled{border-left-color:#d89a00}
+
+/* ---- Left navigation rail (desktop) and triConvey-style work area ---- */
+nav a .ni{display:block}
+nav a{position:relative}
+@media (min-width:761px){
+ body{padding-left:88px}
+ .topbar{flex-wrap:nowrap;margin-left:-88px;padding-left:102px;height:50px}
+ .brand{flex:0 1 auto;overflow:hidden}
+ .brand .bname,.brand .bsub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .hbtns{flex:0 0 auto}
+ nav{position:fixed;left:0;top:50px;bottom:0;width:88px;flex:none;flex-direction:column;flex-wrap:nowrap;gap:1px;background:var(--rail);border-right:1px solid #cfd6df;padding:6px 0;overflow-y:auto;z-index:15}
+ nav a{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:9px 4px 7px;border-radius:0;border-left:4px solid transparent;font-size:11.5px;line-height:1.15;color:#4b5565;white-space:normal}
+ nav a:hover{background:#dbe0e7}
+ nav a.active{background:#fff;color:var(--blue);border-left-color:var(--accent)}
+ nav a.navsub{padding:0 4px 8px;margin-top:-6px;font-size:10.5px!important;color:var(--blue);text-decoration:underline}
+ nav a.navsub:hover{background:transparent}
+ #phoneBadge{position:absolute;top:4px;right:10px;margin:0}
+ body.panel-open .topbar{margin-right:340px}
+}
+@media (min-width:761px) and (max-width:1000px){.brand .blogo,.brand .logo,.bsub{display:none}}
+.tlink{color:var(--blue);font-size:13px;text-transform:uppercase;letter-spacing:.3px;background:none;border:0;padding:0;font-family:inherit;cursor:pointer;text-decoration:none}
+.tlink:hover{text-decoration:underline}
+.mfind{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+.mfind .searchbox{flex:1 1 300px;max-width:560px}
+.rtabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #c9d1dc;margin:6px 0 0}
+.rtabs button{display:inline-flex;gap:8px;align-items:center;border:1px solid #d3d9e2;border-bottom:0;background:#f4f6f9;font:inherit;padding:6px 14px;cursor:pointer;color:#3d4a5e;border-radius:4px 4px 0 0}
+.rtabs button.active{background:#fff;font-weight:600;position:relative;top:1px;border-color:#c9d1dc}
+.rtabs .cnt{background:#8892a2;color:#fff;border-radius:11px;min-width:24px;padding:0 7px;text-align:center;font-size:12px;line-height:20px;font-weight:600}
+.rtabs button.active .cnt{background:#4b5565}
+.mhead{display:flex;align-items:center;gap:10px;margin:12px 0 8px;flex-wrap:wrap}
+.mhead .mh{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#3d4a5e}
+.mhead label{font-size:12.5px;color:var(--muted)}
+.mhead select{width:auto;padding:3px 6px}
+.mwrap{display:flex;gap:10px;align-items:flex-start}
+.mtree{flex:0 0 190px;border:1px solid var(--line);padding:6px 4px;background:#fff;min-height:120px}
+.mtree button{white-space:nowrap;display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;background:none;font:inherit;padding:3px 6px;cursor:pointer;color:var(--ink)}
+.mtree button.sub{padding-left:22px}
+.mtree button:hover{background:#eef2f8}
+.mtree button.active{background:#dbe7f8;font-weight:600}
+.mtree .fico{display:inline-block;width:14px;height:10px;background:#f0c35c;border:1px solid #d7a73a;border-radius:2px;flex:0 0 auto}
+.mtree .tcount{margin-left:auto;color:var(--muted);font-size:12px}
+.mwrap #mlist{flex:1;min-width:0;overflow-x:auto}
+table.mt td.tagc{padding:0;width:6px;border-right:0}
+table.mt td.tagc span{display:block;width:5px;height:100%;min-height:26px}
+table.mt th.tagc{width:6px;padding:0;border-right:0}
+.tag-open{background:#2f6fd0}.tag-amber{background:#e0a21a}.tag-green{background:#2e9d62}.tag-grey{background:#9aa3b2}
+@media (max-width:760px){
+ .mwrap{flex-direction:column}
+ .mtree{flex:none;width:100%;display:flex;flex-wrap:wrap;gap:4px}
+ .mtree button,.mtree button.sub{width:auto;padding:6px 10px;border:1px solid var(--line)}
+ .rtabs button{padding:8px 10px}
+ main{margin:0;border-left:0;border-right:0}
+ table.stack td.tagc{display:none}
+ .tlink{min-height:44px;padding:0 6px}
+ .rtabs button{min-height:44px}
+ .mtree button,.mtree button.sub{min-height:44px}
+ nav a.navsub{min-height:44px}
+}
+#matterTable td:nth-child(2){white-space:nowrap}
+
+/* ---- Same set-up on every page: panels with a heading band, thin tables, left lists ---- */
+.tag-red{background:#d92d20}.tag-purple{background:#7a52b3}
+.mbody{flex:1;min-width:0}
+.mwrap .mbody{overflow-x:auto}
+main .card{border-radius:0;border-color:#d3d9e2;padding:12px 14px;margin-bottom:12px}
+main .card>h2:first-child{margin:-12px -14px 10px;padding:6px 14px;background:#f4f6f9;border-bottom:1px solid #d3d9e2}
+main h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#3d4a5e;font-weight:600}
+main .card.signin h2{font-size:20px;text-transform:none;letter-spacing:0;color:var(--navy);background:none;border:0;margin:0 0 8px;padding:0}
+main .card.signin{padding:24px}
+.stat,.widget,.stage{border-radius:0}
+.widget{background:#f7f9fb;border-left:4px solid var(--accent)}
+.stage{background:#f7f9fb}
+.stage:hover{border-color:var(--accent)}
+.dk td:first-child{border-left:4px solid #2f6fd0}
+.dk tr.overdue td:first-child{border-left-color:var(--red)}
+.disclaimer,.infobox,.errbox,.okbox{border-radius:0}
+.modal{border-radius:4px}
+tr.click:hover td{background:#eef4fc}
+#secTree{position:sticky;top:60px;align-self:flex-start}
+/* matter centre: section list on the left, section on the right */
+.mhdr{background:#f4f6f9;border:1px solid #d3d9e2;padding:8px 12px;margin-bottom:10px}
+.mhdr h1{font-size:18px}
+.mcentre{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+.tabs.mtabs{flex:0 0 190px;flex-direction:column;flex-wrap:nowrap;gap:0;border:1px solid var(--line);background:#fff;margin:0;padding:4px 0}
+.tabs.mtabs button{text-align:left;border:0;border-left:4px solid transparent;margin:0;padding:7px 10px;font-weight:500;color:#3d4a5e;background:none}
+.tabs.mtabs button:hover{background:#eef2f8}
+.tabs.mtabs button.active{background:#dbe7f8;border-left-color:var(--accent);color:var(--ink);font-weight:600}
+.tabs.mtabs button:disabled{opacity:.4}
+.mcentre #tabBody{flex:1;min-width:0}
+@media (max-width:1000px){.tabs.mtabs{flex-basis:160px}}
+@media (max-width:760px){
+ .mcentre{flex-direction:column;gap:8px}
+ .tabs.mtabs{flex:none;width:100%;flex-direction:row;flex-wrap:wrap;padding:2px}
+ .tabs.mtabs button{border-left:0;border-bottom:3px solid transparent;min-height:44px;padding:6px 10px}
+ .tabs.mtabs button.active{border-bottom-color:var(--accent)}
+ #secTree{position:static}
+ .mhdr{padding:8px}
+}
+#secTree,#cTree,#pTree,#phTree{flex:0 0 190px;width:190px;max-width:190px}
+#secTree button,#cTree button,#pTree button,#phTree button{white-space:normal}
+@media (max-width:760px){#secTree,#cTree,#pTree,#phTree{flex:none;width:100%;max-width:none}}
+.mmain{flex:1;min-width:0}
+.mmain .widgets{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 10px}
+.mcentre{margin-top:0}
+@media (max-width:760px){.mmain .widgets{grid-template-columns:minmax(0,1fr)}}
+
+/* Dashboard: same list-and-folder set-up as Matters (do not change .mt or other pages) */
+.dashstats{gap:8px}
+.dashstats .stat{padding:8px 12px}
+.dashstats .stat .n{font-size:22px}
+.dashstats .stat .l{font-size:12.5px;font-weight:600;color:#3d4a5e}
+#dashStages{flex:0 0 190px;width:190px;max-width:190px;align-self:stretch}
+#dashStages .mh{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#3d4a5e}
+#dashStages a{display:flex;gap:6px;align-items:center;width:100%;text-align:left;text-decoration:none;border:0;background:none;font:inherit;padding:3px 6px;cursor:pointer;color:var(--ink);white-space:nowrap}
+#dashStages a.sub{padding-left:22px}
+#dashStages a:hover{background:#eef2f8}
+#dashStages .tcount{margin-left:auto;color:var(--muted);font-size:12px}
+#dashTasks tr.overdue td:first-child,#dashTasks tr.due-today td:first-child{border-left:0;box-shadow:inset 5px 0 0 #d92d20}
+#dashTasks tr.due-today td:first-child{box-shadow:inset 5px 0 0 #e0a21a}
+#dashTasks tr:not(.overdue):not(.due-today) td:first-child{box-shadow:inset 5px 0 0 #2f6fd0}
+#dashMain>.mbody>.mhead{margin-top:0}
+@media (max-width:760px){
+ #dashStages{flex:none;width:100%;max-width:none;display:flex;flex-wrap:wrap;gap:4px}
+ #dashStages .mh{flex:0 0 100%}
+ #dashStages a,#dashStages a.sub{width:auto;padding:6px 10px;border:1px solid var(--line);min-height:44px;white-space:normal}
+}
+#dashOpenMatters{overflow-x:auto}
+#dashOpenMatters td:nth-child(2),#dashOpenMatters th:nth-child(2){white-space:nowrap}
 
 </style>
 </head>
 <body>
 <header class="topbar no-print">
  <div class="brand" id="brandBox"><div class="logo">AW</div><div><div class="bname">Matter Manager</div></div></div>
- <nav id="nav">
-  <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
-  <a href="#/matters" data-nav="matters">Matters</a>
-  <a href="#/phone" data-nav="phone" id="navPhone">Phone messages<span id="phoneBadge" style="display:none">0</span></a>
-  <a href="#/contacts" data-nav="contacts">Contacts</a>
-  <a href="#/precedents" data-nav="precedents">Precedents</a>
-  <a href="#/accounting" data-nav="accounting">Accounting</a>
-  <a href="#/calculator" data-nav="calculator">Adjustments</a>
-  <a href="#/settings" data-nav="settings">Settings</a>
+ <form class="quick" id="quickForm" role="search" onsubmit="return false"><input type="search" id="quickQ" placeholder="Quick search – matters" aria-label="Quick search matters" autocomplete="off"><button type="button" class="qgo" id="quickGo" data-act="quickSearch" aria-label="Search" title="Search matters">Search</button></form>
+ <nav id="nav" aria-label="Main menu">
+  <a href="#/dashboard" data-nav="dashboard"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg><span class="nl">Dashboard</span></a>
+  <a href="#/matters" data-nav="matters"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h6l2 2h8v10H4z"/></svg><span class="nl">Matters</span></a>
+  <a href="#/contacts" data-nav="contacts"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg><span class="nl">Contacts</span></a>
+  <a href="#/phone" data-nav="phone" id="navPhone"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z"/></svg><span class="nl">Phone messages</span><span id="phoneBadge" style="display:none">0</span></a>
+  <a href="#/precedents" data-nav="precedents"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h6M9.5 15.5h6"/></svg><span class="nl">Precedents</span></a>
+  <a href="#/accounting" data-nav="accounting"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.7-1.5-1.5 0-2.5.8-2.5 2 0 3 5.4 1.3 5.4 4.2 0 1.2-1.1 2-2.7 2-1.3 0-2.4-.6-2.9-1.7M12 6.5V8M12 16v1.5"/></svg><span class="nl">Accounting</span></a>
+  <a href="#/calculator" data-nav="calculator"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8" y="6" width="8" height="3.5"/><path d="M8.5 13h1M12 13h1M15.5 13h.5M8.5 16.5h1M12 16.5h1M15.5 16.5h.5"/></svg><span class="nl">Adjustments</span></a>
+  <a href="https://secure.hazlett.com.au/Hazletts/searches/index.asp" target="_blank" rel="noopener" data-nav="hazletts" id="navHazletts" title="Open Hazletts (the link is set in Settings)"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span class="nl">Hazletts</span></a>
+  <a href="#/settings?focus=hazletts" data-nav="hazletts-link" id="navHazlettsLink" class="navsub">Hazletts link</a>
+  <a href="#/settings" data-nav="settings"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span class="nl">Settings</span></a>
  </nav>
  <button class="menubtn" id="menuBtn" data-act="toggleMenu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span aria-hidden="true">☰</span> Menu</button>
- <div class="hbtns"><span class="syncbadge" id="syncBadge" data-act="syncNow"></span><button class="btn sm" id="panelBtn" data-act="togglePanel">Notes &amp; tasks</button><button class="btn light sm" data-act="export" id="btnExport">Export backup</button><button class="btn light sm" data-act="import" id="btnImport">Import backup</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+ <div class="hbtns"><span class="syncbadge" id="syncBadge" data-act="syncNow"></span><button class="btn sm sec" id="panelBtn" data-act="togglePanel">Notes &amp; tasks</button><button class="btn sec sm" data-act="export" id="btnExport">Export backup</button><button class="btn sec sm" data-act="import" id="btnImport">Import backup</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
 </header>
 <div id="backupBanner" class="banner no-print"></div>
 <div id="installBanner" class="banner no-print" hidden></div>
@@ -2241,6 +2400,21 @@ function updateBanner(){
  b.innerHTML='<span>&#128190; <b>Back up regularly.</b> Your matters are stored only in this browser on this computer, not in the cloud. '+(lb?'Last backup: <b>'+fmtStamp(lb)+'</b>'+(age>7?' ('+age+' days ago)':''):'<b>No backup has been made yet.</b>')+'</span><span class="spacer"></span><button class="btn sm '+(stale?'':'sec')+'" data-act="export">Export backup now</button>';
 }
 
+/* shared list helpers (same look as the Matters page): tabs with counts, folder tree, search row */
+function tabBtns(list,active,act,attr){return list.map(([v,l,n])=>`<button type="button" role="tab" data-act="${act}" data-${attr}="${esc(v)}" class="${active===v?'active':''}" aria-selected="${active===v?'true':'false'}">${esc(l)} <span class="cnt">${n}</span></button>`).join('');}
+function treeBtns(list,active,act,attr){return list.map(([v,l,n,sub])=>`<button type="button" data-act="${act}" data-${attr}="${esc(v)}" class="${sub?'sub ':''}${active===v?'active':''}"><span class="fico"></span>${esc(l)}<span class="tcount">${n}</span></button>`).join('');}
+function findRow(inputHtml,searchAct,clearAct,clearId){return `<div class="mfind">${inputHtml}<button type="button" class="btn" data-act="${searchAct}">Search</button><button type="button" class="tlink" data-act="${clearAct}" id="${clearId}">Clear filters</button></div>`;}
+/* jump list for pages made of several panels (Settings): one entry per panel heading */
+function sectionTree(){
+ const body=$('#app');if(!body||$('#secTree'))return;
+ const kids=[...body.children];const cards=kids.filter(k=>k.classList.contains('card')&&k.querySelector('h2'));if(cards.length<2)return;
+ const i0=kids.indexOf(cards[0]);const rest=kids.slice(i0);
+ const wrap=document.createElement('div');wrap.className='mwrap';
+ const tree=document.createElement('div');tree.className='mtree';tree.id='secTree';tree.setAttribute('aria-label','Sections');
+ const holder=document.createElement('div');holder.className='mbody';
+ body.insertBefore(wrap,kids[i0]);wrap.appendChild(tree);wrap.appendChild(holder);rest.forEach(el=>holder.appendChild(el));
+ cards.forEach((c,i)=>{const h=c.querySelector('h2');if(!c.id)c.id='sec'+i;const t=((h.firstChild&&h.firstChild.textContent)||h.textContent).replace(/\s+/g,' ').trim();const b=document.createElement('button');b.type='button';b.dataset.act='jumpTo';b.dataset.target=c.id;b.innerHTML='<span class="fico"></span>'+esc(t);tree.appendChild(b);});
+}
 /* ================= Router ================= */
 let current={view:'',id:null};
 let draft=null, draftBase=null, draftDirty=false, activeTab='details', lastHash=location.hash;
@@ -2257,13 +2431,13 @@ function route(keepScroll){
  $$('nav a').forEach(a=>a.classList.toggle('active',a.dataset.nav===(parts[0]==='matter'?'matters':parts[0]||'dashboard')));
  updateBanner();
  if(!keepScroll)window.scrollTo(0,0);
- updateBadges();renderPanel();
+ updateBadges();renderPanel();if(typeof updateHazlettsNav==='function')updateHazlettsNav();
  switch(parts[0]){
   case 'matters':return viewMatters();
   case 'matter':return viewMatter(parts[1],q);
   case 'contacts':return viewContacts();
   case 'calculator':return viewCalculator(q.get('matter'));
-  case 'settings':return viewSettings();
+  case 'settings':viewSettings();if(q.get('focus')==='hazletts')focusHazletts();return;
   case 'precedents':return viewPrecedents();
   case 'accounting':return viewAccounting();
   case 'phone':return viewPhone(q);
@@ -2281,59 +2455,83 @@ function viewDashboard(){
  const overdue=items.filter(i=>!i.info&&!i.done&&i.date<t).sort((a,b)=>a.date.localeCompare(b.date));
  const upcoming=items.filter(i=>!i.done&&i.date>=t&&i.date<=t14).sort((a,b)=>a.date.localeCompare(b.date));
  const sett=state.matters.filter(m=>isISO(m.dates&&m.dates.settlement)&&m.dates.settlement.slice(0,7)===month).sort((a,b)=>a.dates.settlement.localeCompare(b.dates.settlement));
- const row=(i,cls)=>'<tr class="click '+(cls||'')+'" data-act="open" data-id="'+i.m.id+'"><td class="kd-date">'+fmtDateLong(i.date)+'</td><td>'+esc(i.label)+'</td><td>'+(i.m.demo?'<span class="badge demo">DEMO</span> ':'')+esc(i.m.number)+'</td><td>'+esc(clientNames(i.m))+'</td><td>'+esc(i.m.address)+'</td><td>'+(cls==='overdue'?diffDays(i.date,t)+' day(s) overdue':(i.date===t?'Today':'In '+diffDays(t,i.date)+' day(s)'))+'</td></tr>';
- const head='<thead><tr><th>Date</th><th>Item</th><th>Matter</th><th>Client(s)</th><th>Property</th><th>When</th></tr></thead>';
+ const dateRow=(i,cls)=>{
+  const when=cls==='overdue'?diffDays(i.date,t)+' day(s) overdue':(i.date===t?'Today':'In '+diffDays(t,i.date)+' day(s)');
+  const tag=cls==='overdue'?'tag-red':(i.date===t?'tag-amber':'tag-open');
+  return '<tr class="click '+(cls||'')+'" data-act="open" data-id="'+i.m.id+'"><td class="tagc"><span class="'+tag+'" title="'+esc(when)+'"></span></td><td class="kd-date">'+fmtDateLong(i.date)+'</td><td>'+esc(i.label)+'</td><td>'+(i.m.demo?'<span class="badge demo">DEMO</span> ':'')+'<b>'+esc(i.m.number)+'</b></td><td>'+esc(clientNames(i.m))+'</td><td>'+esc(i.m.type)+'</td><td>'+when+'</td></tr>';
+ };
+ const dateHead='<thead><tr><th class="tagc"></th><th>Date</th><th>Item</th><th>Matter number</th><th>Client</th><th>Type</th><th>When</th></tr></thead>';
+ const dateTable=(list,cls)=>list.length?`<table class="mt">${dateHead}<tbody>${list.map(i=>dateRow(i,cls)).join('')}</tbody></table>`:'';
  app().innerHTML=`
  <div class="row"><div><h1>Dashboard</h1><p class="sub">Today is ${fmtDateLong(t)} (Sydney time)</p></div><span class="spacer"></span><button class="btn" data-act="newMatter">+ New matter</button></div>
- <div class="grid g4" style="margin-bottom:16px">
+ <div class="grid g4 dashstats" style="margin-bottom:12px">
   <div class="stat"><div class="n" id="statOpen">${open.length}</div><div class="l">Open matters</div></div>
   <div class="stat"><div class="n" id="statUpcoming">${upcoming.length}</div><div class="l">Key dates in the next 14 days</div></div>
   <div class="stat ${overdue.length?'red':''}"><div class="n" id="statOverdue">${overdue.length}</div><div class="l">Overdue items</div></div>
   <div class="stat"><div class="n" id="statSett">${sett.length}</div><div class="l">Settlements this month</div></div>
  </div>
- ${stagesCard()}
- ${myTasksCard()}
- ${overdue.length?`<div class="card"><h2 style="color:var(--red)">Overdue</h2><table>${head}<tbody>${overdue.map(i=>row(i,'overdue')).join('')}</tbody></table><p class="hint">Mark an item done in the matter's Key dates tab (or tick the matching checklist step) to clear it.</p></div>`:''}
- <div class="card"><h2>Coming up in the next 14 days</h2>${upcoming.length?`<table>${head}<tbody>${upcoming.map(i=>row(i)).join('')}</tbody></table>`:'<div class="empty">Nothing due in the next 14 days.</div>'}</div>
- <div class="grid g2">
-  <div class="card"><h2>Settlements this month</h2>${sett.length?`<table><thead><tr><th>Date</th><th>Matter</th><th>Property</th><th>Status</th></tr></thead><tbody>${sett.map(m=>`<tr class="click" data-act="open" data-id="${m.id}"><td class="kd-date">${fmtDateLong(m.dates.settlement)}</td><td>${(m.demo?'<span class="badge demo">DEMO</span> ':'')+esc(m.number)}</td><td>${esc(m.address)}</td><td>${statusBadge(m.status)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No settlements this month.</div>'}</div>
-  <div class="card"><h2>Open matters</h2>${open.length?`<table><thead><tr><th>Matter</th><th>Type</th><th>Client(s)</th><th>Status</th></tr></thead><tbody>${open.sort((a,b)=>(b.number||'').localeCompare(a.number||'')).map(m=>`<tr class="click" data-act="open" data-id="${m.id}"><td>${(m.demo?'<span class="badge demo">DEMO</span> ':'')+esc(m.number)}</td><td>${esc(m.type)}</td><td>${esc(clientNames(m))}</td><td>${statusBadge(m.status)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No open matters yet. Click “+ New matter” to start, or load the demo matter from the Matters page.</div>'}</div>
+ <div class="mwrap" id="dashMain">
+  ${stagesCard()}
+  <div class="mbody">
+   ${overdue.length?`<div class="mhead"><span class="mh" style="color:var(--red)">Overdue (${overdue.length})</span></div>${dateTable(overdue,'overdue')}<p class="hint">Mark an item done in the matter's Key dates tab (or tick the matching checklist step) to clear it.</p>`:''}
+   <div class="mhead"><span class="mh">Coming up in the next 14 days (${upcoming.length})</span></div>
+   ${upcoming.length?dateTable(upcoming):'<div class="empty">Nothing due in the next 14 days.</div>'}
+   <div class="grid g2" id="dashLower">
+    ${myTasksCard()}
+    <div class="card" id="dashOpenMatters"><h2>Open matters</h2>${open.length?`<table class="mt"><thead><tr><th class="tagc"></th><th>Matter number</th><th>Client</th><th>Type</th><th>Status</th></tr></thead><tbody>${open.sort((a,b)=>(b.number||'').localeCompare(a.number||'')).map(m=>`<tr class="click" data-act="open" data-id="${m.id}"><td class="tagc"><span class="${matterTagClass(m.status)}" title="${esc(m.status)}"></span></td><td>${(m.demo?'<span class="badge demo">DEMO</span> ':'')}<b>${esc(m.number)}</b></td><td>${esc(clientNames(m))}</td><td>${esc(m.type)}</td><td>${statusBadge(m.status)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No open matters yet. Click “+ New matter” to start, or load the demo matter from the Matters page.</div>'}</div>
+   </div>
+  </div>
  </div>`;
 }
 
-/* matters by stage (status), like a pipeline board - click a stage to list those matters */
-function stagesCard(){const counts=STATUSES.map(st=>[st,state.matters.filter(m=>m.status===st).length]);
- return `<div class="card"><h2>Matters by stage</h2><div class="stages" id="dashStages">${counts.map(([st,n])=>`<a class="stage${n?'':' zero'}" href="#/matters" data-act="stage" data-stage="${esc(st)}"><div class="n">${n}</div><div class="l">${esc(st)}</div></a>`).join('')}</div></div>`;}
+/* status list (same statuses as Matters) – click a stage to open that list on the Matters page */
+function stagesCard(){
+ const all=state.matters.length,open=state.matters.filter(m=>!CLOSED.includes(m.status)).length;
+ const items=[['','All matters',all],['open','Open matters',open,1]].concat(STATUSES.map(st=>[st,st,state.matters.filter(m=>m.status===st).length,1]));
+ return `<div class="mtree" id="dashStages" aria-label="Matters by stage"><div class="mh" style="padding:4px 6px 8px">Matters by stage</div>${items.map(([v,l,n,sub])=>`<a href="#/matters" data-act="stage" data-stage="${esc(v)}" class="${sub?'sub':''}"><span class="fico"></span>${esc(l)}<span class="tcount">${n}</span></a>`).join('')}</div>`;
+}
 /* ================= Matters list ================= */
 const listFilter={q:'',type:'',status:'open'};
+function matterOtherParty(m){const c=m.otherSide?getContact(m.otherSide):null;return m.otherParty||(c?c.name:'');}
+function matterTagClass(st){return st==='Settled'?'tag-green':st==='Closed'?'tag-grey':(st==='Settlement booked'||st==='Unconditional')?'tag-amber':'tag-open';}
 function viewMatters(){
  current={view:'matters'};
  app().innerHTML=`
  <div class="row"><div><h1>Matters</h1><p class="sub">Search by matter number, client, property address, lot/plan, other side, status or type.</p></div><span class="spacer"></span>
  <button class="btn sec" data-act="demo">Load demo matter</button><button class="btn" data-act="newMatter">+ New matter</button></div>
- <div class="card"><div class="row">
-  <div class="searchbox" style="flex:2;min-width:260px"><input type="search" id="mq" placeholder="Search matters – number, client, address, lot/plan, other side…" value="${esc(listFilter.q)}" aria-label="Search matters" autocomplete="off" autofocus><button class="clearx" data-act="clearMq" id="mqClear" title="Clear search" aria-label="Clear search" ${listFilter.q?'':'hidden'}>&times;</button></div>
-  <div style="flex:1;min-width:160px"><select id="mtype">${opts(TYPES,listFilter.type,'All types')}</select></div>
-  <div style="flex:1;min-width:160px"><select id="mstatus"><option value="open"${listFilter.status==='open'?' selected':''}>Open matters</option><option value=""${listFilter.status===''?' selected':''}>All statuses</option>${STATUSES.map(s=>`<option${listFilter.status===s?' selected':''}>${esc(s)}</option>`).join('')}</select></div>
- </div><div id="mlist" style="margin-top:12px"></div></div>`;
- const upd=()=>{listFilter.q=$('#mq').value;listFilter.type=$('#mtype').value;listFilter.status=$('#mstatus').value;renderMatterList();};
- $('#mq').addEventListener('input',upd);$('#mtype').addEventListener('change',upd);$('#mstatus').addEventListener('change',upd);
+ <div class="mfind">
+  <div class="searchbox"><input type="search" id="mq" placeholder="Search matters – number, client, address, lot/plan, other side…" value="${esc(listFilter.q)}" aria-label="Search matters" autocomplete="off" autofocus><button class="clearx" data-act="clearMq" id="mqClear" title="Clear search" aria-label="Clear search" ${listFilter.q?'':'hidden'}>&times;</button></div>
+  <button class="btn" data-act="mSearch" id="mSearchBtn">Search</button>
+  <button class="tlink" data-act="clearFilters" id="mClearFilters">Clear filters</button>
+ </div>
+ <div class="rtabs" id="mTabs" role="tablist" aria-label="Matter type"></div>
+ <div class="mhead"><span class="mh" id="mHead"></span><span class="spacer"></span><label>Show <select id="mstatus"><option value="open"${listFilter.status==='open'?' selected':''}>Open matters</option><option value="closed"${listFilter.status==='closed'?' selected':''}>Settled &amp; closed</option><option value=""${listFilter.status===''?' selected':''}>All statuses</option>${STATUSES.map(s=>`<option${listFilter.status===s?' selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
+ <div class="mwrap"><div class="mtree" id="mTree" aria-label="Matter folders"></div><div id="mlist"></div></div>`;
+ const upd=()=>{listFilter.q=$('#mq').value;listFilter.status=$('#mstatus').value;renderMatterList();};
+ $('#mq').addEventListener('input',upd);$('#mstatus').addEventListener('change',upd);
  renderMatterList();
 }
+function statusOk(m,st){if(!st)return true;if(st==='open')return !CLOSED.includes(m.status);if(st==='closed')return CLOSED.includes(m.status);return m.status===st;}
 function matterHay(m){const cs=id=>{const c=getContact(id);return c?[c.name,c.company].join(' '):'';};return [m.number,(m.numberHistory||[]).map(h=>h.from).join(' '),m.address,m.lotDp,m.titleRef,m.notes,clientNames(m),m.otherParty,cs(m.otherSide),cs(m.agent),cs(m.lender),m.type,m.status].join(' ').toLowerCase();}
 function matterMatches(m,q){q=String(q||'').trim().toLowerCase();if(!q)return true;const hay=matterHay(m);const flat=hay.replace(/[\s\-\/]/g,'');return q.split(/\s+/).every(w=>hay.includes(w)||flat.includes(w.replace(/[\-\/]/g,'')));}
 function renderMatterList(){
  const q=listFilter.q.trim().toLowerCase();
- let list=state.matters.filter(m=>{
-  if(listFilter.type&&m.type!==listFilter.type)return false;
-  if(listFilter.status==='open'&&CLOSED.includes(m.status))return false;
-  if(listFilter.status&&listFilter.status!=='open'&&m.status!==listFilter.status)return false;
-  if(!q)return true;
-  return matterMatches(m,q);
- }).sort((a,b)=>(b.number||'').localeCompare(a.number||''));
+ const byQ=state.matters.filter(m=>!q||matterMatches(m,q));
+ let list=byQ.filter(m=>(!listFilter.type||m.type===listFilter.type)&&statusOk(m,listFilter.status)).sort((a,b)=>(b.number||'').localeCompare(a.number||''));
  if($('#mqClear'))$('#mqClear').hidden=!q;
- const hidden=q&&listFilter.status?state.matters.filter(m=>!list.includes(m)&&(!listFilter.type||m.type===listFilter.type)&&matterMatches(m,q)).length:0;
- $('#mlist').innerHTML=list.length?`<table id="matterTable"><thead><tr><th>Matter</th><th>Type</th><th>Client(s)</th><th>Property</th><th>Status</th><th>Exchange</th><th>Settlement</th></tr></thead><tbody>${list.map(m=>`<tr class="click" data-act="open" data-id="${m.id}"><td>${(m.demo?'<span class="badge demo">DEMO</span> ':'')}<b>${esc(m.number)}</b></td><td>${esc(m.type)}</td><td>${esc(clientNames(m))}</td><td>${esc(m.address)}</td><td>${statusBadge(m.status)}</td><td>${fmtDate(m.dates&&m.dates.exchange)}</td><td>${fmtDate(m.dates&&m.dates.settlement)}</td></tr>`).join('')}</tbody></table><p class="hint">${list.length} matter(s) shown.</p>`:'<div class="empty">No matters match.</div>';
+ const hidden=q&&listFilter.status?byQ.filter(m=>!list.includes(m)&&(!listFilter.type||m.type===listFilter.type)).length:0;
+ /* result-type tabs (matter type) with counts for the current search and status */
+ const forStatus=byQ.filter(m=>statusOk(m,listFilter.status));
+ const tabs=[['','All']].concat(TYPES.map(t=>[t,t]));
+ if($('#mTabs'))$('#mTabs').innerHTML=tabs.map(([v,l])=>`<button type="button" role="tab" data-act="mType" data-type="${esc(v)}" class="${listFilter.type===v?'active':''}" aria-selected="${listFilter.type===v?'true':'false'}">${esc(l)} <span class="cnt">${v?forStatus.filter(m=>m.type===v).length:forStatus.length}</span></button>`).join('');
+ /* folder tree (status groups) with counts for the current search and type */
+ const byT=byQ.filter(m=>!listFilter.type||m.type===listFilter.type);
+ const fold=(v,l,sub)=>`<button type="button" data-act="mFolder" data-status="${esc(v)}" class="${sub?'sub ':''}${listFilter.status===v?'active':''}"><span class="fico"></span>${esc(l)}<span class="tcount">${byT.filter(m=>statusOk(m,v)).length}</span></button>`;
+ if($('#mTree'))$('#mTree').innerHTML=fold('','All matters')+fold('open','Open matters',1)+fold('closed','Settled & closed',1);
+ const sel=$('#mstatus');if(sel&&sel.value!==listFilter.status)sel.value=listFilter.status;
+ const lab=listFilter.status==='open'?'Open matters':listFilter.status==='closed'?'Settled & closed':listFilter.status?listFilter.status:'All matters';
+ if($('#mHead'))$('#mHead').textContent=lab+(listFilter.type?' – '+listFilter.type:'')+' ('+list.length+')';
+ $('#mlist').innerHTML=list.length?`<table class="mt" id="matterTable"><thead><tr><th class="tagc"></th><th>Matter number</th><th>Client</th><th>Type</th><th>Other party</th><th>Description</th><th>Status</th><th>Exchange</th><th>Settlement</th></tr></thead><tbody>${list.map(m=>`<tr class="click" data-act="open" data-id="${m.id}"><td class="tagc"><span class="${matterTagClass(m.status)}" title="${esc(m.status)}"></span></td><td>${(m.demo?'<span class="badge demo">DEMO</span> ':'')}<b>${esc(m.number)}</b></td><td>${esc(clientNames(m))}</td><td>${esc(m.type)}</td><td>${esc(matterOtherParty(m))}</td><td>${esc(m.address)}</td><td>${statusBadge(m.status)}</td><td>${fmtDate(m.dates&&m.dates.exchange)}</td><td>${fmtDate(m.dates&&m.dates.settlement)}</td></tr>`).join('')}</tbody></table><p class="hint">${list.length} matter(s) shown.</p>`:'<div class="empty">No matters match.</div>';
  if(hidden)$('#mlist').insertAdjacentHTML('beforeend',`<p class="hint" id="mqHidden">${hidden} more matter(s) match but are hidden by the status filter. <a href="#" data-act="showAllStatuses">Show all statuses</a></p>`);
 }
 /* ================= Matter detail ================= */
@@ -2350,7 +2548,7 @@ function renderMatterPage(){
  const isNew=!draft.id;
  const tabs=[['details','Parties, property & contract'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Emails'],['searches','Searches'],['integr','InfoTrack & e-sign'],['adjust','Adjustments & settlement']];
  app().innerHTML=`
- <div class="row"><div><a href="#/matters" class="hint">&larr; All matters</a>
+ <div class="row mhdr"><div><a href="#/matters" class="hint">&larr; All matters</a>
  <h1 id="matterHeading">${isNew?'New matter':matterTitle(draft)}</h1>
  <p class="sub">${isNew?'The matter number ('+esc(nextMatterNumberInfo().number)+' next) is allocated automatically when you first save. You can change it afterwards.':esc(draft.type)+' · '+statusBadge(draft.status)+(clientNames(draft)?' · '+esc(clientNames(draft)):'')}</p>${isNew?'':`<p class="hint" id="editedBy">${editedLine(getMatter(draft.id)||draft)}</p>`}</div>
  <span class="spacer"></span>
@@ -2360,9 +2558,8 @@ function renderMatterPage(){
  </div>
  <div id="remoteNotice"></div>
  ${draft.demo?'<div class="infobox"><b>DEMO MATTER</b> – sample data for practice only. It is not a real client file. Delete it when you have finished trying things out.</div>':''}
- ${isNew?'':matterWidgets(getMatter(draft.id)||draft)}
- <div class="tabs">${tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${activeTab===k?'active':''}" ${isNew&&k!=='details'?'disabled title="Create the matter first"':''}>${l}</button>`).join('')}</div>
- <div id="tabBody"></div>`;
+ <div class="mcentre"><div class="tabs mtabs" role="tablist" aria-label="Matter sections">${tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${activeTab===k?'active':''}" ${isNew&&k!=='details'?'disabled title="Create the matter first"':''}>${l}</button>`).join('')}</div>
+ <div class="mmain">${isNew?'':matterWidgets(getMatter(draft.id)||draft)}<div id="tabBody"></div></div></div>`;
  renderTab();
  setDirty(draftDirty);
 }
@@ -2497,25 +2694,30 @@ function nextStep(m){const i=(m.checklist||[]).find(x=>!x.done);return i?i.text:
 function matterWidgets(m){
  const t=todayISO();const kd=keyDates(m).filter(k=>!k.done);
  const crit=kd.map(k=>{const late=k.date<t&&!k.info;const n=diffDays(t,k.date);return `<li class="${late?'late':''}"><b>${esc(fmtDateLong(k.date))}</b> ${esc(k.label)} <span class="hint">${k.date===t?'today':n>0?'in '+n+' day(s)':(late?Math.abs(n)+' day(s) overdue':'')}</span></li>`;}).join('');
- const tasks=(state.tasks||[]).filter(x=>x.matterId===m.id&&!x.done).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'))).slice(0,3);
+ const tasks=(state.tasks||[]).filter(x=>x.matterId===m.id&&!x.done).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
  const cl=(m.checklist||[]);const done=cl.filter(x=>x.done).length;
  const vo=(m.clients||[]).map(getContact).filter(Boolean).filter(c=>voiState(c)!=='ok');
  return `<div class="widgets" id="matterWidgets">
   <div class="widget"><div class="wt">Next step</div><div id="wNext">${esc(nextStep(m)||'All checklist steps done')}</div><div class="hint">${done} of ${cl.length} workflow steps done</div><div class="bar"><span style="width:${cl.length?Math.round(done*100/cl.length):0}%"></span></div></div>
   <div class="widget"><div class="wt">Critical dates</div>${crit?`<ul class="wlist" id="wCrit">${crit}</ul>`:'<div class="hint">No upcoming critical dates. Enter the exchange date to calculate them.</div>'}</div>
-  <div class="widget"><div class="wt">Open tasks</div>${tasks.length?`<ul class="wlist">${tasks.map(x=>`<li>${esc(x.title)}${x.due?' <span class="hint">due '+esc(fmtDate(x.due))+'</span>':''}</li>`).join('')}</ul>`:'<div class="hint">No open tasks for this matter.</div>'}</div>
+  <div class="widget"><div class="wt">Open tasks</div>${tasks.length?`<ul class="wlist">${tasks.map(x=>`<li class="${taskOverdue(x)?'late':''}"><button type="button" class="w-open" data-act="openTask" data-id="${x.id}">${esc(x.title)}</button>${x.due?' <span class="hint">'+(taskOverdue(x)?'overdue ':'due ')+esc(fmtDate(x.due))+'</span>':''}</li>`).join('')}</ul>`:'<div class="hint">No open tasks for this matter.</div>'}</div>
   <div class="widget"><div class="wt">Clients &amp; VOI</div>${(m.clients||[]).map(getContact).filter(Boolean).map(c=>`<div><button type="button" class="w-open" data-act="editContact" data-id="${c.id}" title="Open contact card">${esc(c.name)}</button> ${voiBadge(c)}${c.email?` <button type="button" class="btn sec sm" data-act="emailContact" data-id="${c.id}">Email</button>`:''}${c.mobile||c.phone?' <span class="hint">'+phoneLinks(c)+'</span>':''}</div>`).join('')||'<div class="hint">No client linked.</div>'}${vo.length?'<div class="hint" style="color:var(--red)">Verify identity before acting.</div>':''}</div>
  </div>`;
 }
 /* ================= Contacts ================= */
-const cFilter={q:'',cat:''};
+const cFilter={q:'',cat:'',grp:''};
 function viewContacts(){
  current={view:'contacts'};
  app().innerHTML=`<div class="row"><div><h1>Contacts</h1><p class="sub">Shared address book of clients, agents, conveyancers and solicitors, and lenders. Link them to matters from a matter's Details tab.</p></div><span class="spacer"></span><button class="btn" data-act="newContact">+ New contact</button></div>
- <div class="card"><div class="row"><div style="flex:2;min-width:220px"><input type="search" id="cq" placeholder="Search contacts…" value="${esc(cFilter.q)}"></div><div style="flex:1;min-width:160px"><select id="ccat">${opts(CONTACT_CATS,cFilter.cat,'All categories')}</select></div></div><div id="clist" style="margin-top:12px"></div></div>`;
+ ${findRow(`<div class="searchbox"><input type="search" id="cq" placeholder="Search contacts…" value="${esc(cFilter.q)}" aria-label="Search contacts" autocomplete="off"><button class="clearx" data-act="clearCq" id="cqClear" title="Clear search" aria-label="Clear search" ${cFilter.q?'':'hidden'}>&times;</button></div>`,'cSearch','cClear','cClearFilters')}
+ <div class="rtabs" id="cTabs" role="tablist" aria-label="Contact category"></div>
+ <div class="mhead"><span class="mh" id="cHead"></span><span class="spacer"></span><label hidden>Category <select id="ccat">${opts(CONTACT_CATS,cFilter.cat,'All categories')}</select></label></div>
+ <div class="mwrap"><div class="mtree" id="cTree" aria-label="Contact groups"></div><div id="clist" class="mbody"></div></div>`;
  const upd=()=>{cFilter.q=$('#cq').value;cFilter.cat=$('#ccat').value;renderContactList();};
  $('#cq').addEventListener('input',upd);$('#ccat').addEventListener('change',upd);renderContactList();
 }
+function contactGroupOk(c,g){if(!g)return true;if(g==='voi')return voiState(c)==='missing'||voiState(c)==='expired';const n=linkedMatters(c.id).length;return g==='linked'?n>0:n===0;}
+function contactCatClass(cat){return cat==='Client'?'tag-open':cat==='Agent'?'tag-amber':cat==='Lender'?'tag-green':cat==='Conveyancer / Solicitor'?'tag-purple':'tag-grey';}
 /* ---- client card: contact details, DOB and AML/CTF identity verification (VOI) ----
    Stored as optional fields on the contact (dob, mobile, aml{...}); older contacts without them load unchanged. */
 const VOI_METHODS=['Face-to-face','InfoTrack digital VOI','Other'];
@@ -2533,8 +2735,17 @@ function contactHay(c){const a=amlOf(c);return [c.name,c.company,c.phone,c.mobil
 function linkedMatters(cid){return state.matters.filter(m=>(m.clients||[]).includes(cid)||m.otherSide===cid||m.agent===cid||m.lender===cid);}
 function renderContactList(){
  const q=cFilter.q.trim().toLowerCase();
- const list=state.contacts.filter(c=>(!cFilter.cat||c.category===cFilter.cat)&&(!q||contactHay(c).includes(q)||contactHay(c).replace(/\s/g,'').includes(q.replace(/\s/g,'')))).sort((a,b)=>a.name.localeCompare(b.name));
- $('#clist').innerHTML=list.length?`<table><thead><tr><th>Name</th><th>Category</th><th>Company / firm</th><th>Phone</th><th>Email</th><th>ID / VOI</th><th>Matters</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(c=>{const lm=linkedMatters(c.id);return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.category)}</td><td>${esc(c.company)}</td><td>${phoneLinks(c)}</td><td>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</td><td>${voiBadge(c)}${c.category==='Client'&&idSummary(c)?'<div class="hint">'+esc(idSummary(c))+'</div>':''}</td><td>${lm.map(m=>`<a href="#/matter/${m.id}">${esc(m.number)}</a>`).join(', ')}</td><td class="hint">${c._meta?esc(c._meta.by)+'<br>'+esc(fmtStamp(c._meta.at)):''}</td><td class="num"><button class="btn sec sm" data-act="editContact" data-id="${c.id}">Edit</button> <button class="btn danger sm" data-act="deleteContact" data-id="${c.id}">Delete</button></td></tr>`;}).join('')}</tbody></table>`:'<div class="empty">No contacts yet.</div>';
+ const byQ=state.contacts.filter(c=>!q||contactHay(c).includes(q)||contactHay(c).replace(/\s/g,'').includes(q.replace(/\s/g,'')));
+ const list=byQ.filter(c=>(!cFilter.cat||c.category===cFilter.cat)&&contactGroupOk(c,cFilter.grp)).sort((a,b)=>a.name.localeCompare(b.name));
+ if($('#cqClear'))$('#cqClear').hidden=!q;
+ const forGrp=byQ.filter(c=>contactGroupOk(c,cFilter.grp));
+ if($('#cTabs'))$('#cTabs').innerHTML=tabBtns([['','All',forGrp.length]].concat(CONTACT_CATS.map(k=>[k,k,forGrp.filter(c=>c.category===k).length])),cFilter.cat,'cTab','cat');
+ const byCat=byQ.filter(c=>!cFilter.cat||c.category===cFilter.cat);
+ if($('#cTree'))$('#cTree').innerHTML=treeBtns([['','All contacts',byCat.length],['voi','ID / VOI to do',byCat.filter(c=>contactGroupOk(c,'voi')).length,1],['linked','On a matter',byCat.filter(c=>contactGroupOk(c,'linked')).length,1],['unlinked','Not on a matter',byCat.filter(c=>contactGroupOk(c,'unlinked')).length,1]],cFilter.grp,'cGroup','grp');
+ const sel=$('#ccat');if(sel&&sel.value!==cFilter.cat)sel.value=cFilter.cat;
+ const gl=cFilter.grp==='voi'?'ID / VOI to do':cFilter.grp==='linked'?'On a matter':cFilter.grp==='unlinked'?'Not on a matter':'All contacts';
+ if($('#cHead'))$('#cHead').textContent=gl+(cFilter.cat?' – '+cFilter.cat:'')+' ('+list.length+')';
+ $('#clist').innerHTML=list.length?`<table class="mt" id="contactTable"><thead><tr><th class="tagc"></th><th>Name</th><th>Category</th><th>Company / firm</th><th>Phone</th><th>Email</th><th>ID / VOI</th><th>Matters</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(c=>{const lm=linkedMatters(c.id);return `<tr><td class="tagc"><span class="${contactCatClass(c.category)}" title="${esc(c.category)}"></span></td><td><b>${esc(c.name)}</b></td><td>${esc(c.category)}</td><td>${esc(c.company)}</td><td>${phoneLinks(c)}</td><td>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</td><td>${voiBadge(c)}${c.category==='Client'&&idSummary(c)?'<div class="hint">'+esc(idSummary(c))+'</div>':''}</td><td>${lm.map(m=>`<a href="#/matter/${m.id}">${esc(m.number)}</a>`).join(', ')}</td><td class="hint">${c._meta?esc(c._meta.by)+'<br>'+esc(fmtStamp(c._meta.at)):''}</td><td class="num"><button class="btn sec sm" data-act="editContact" data-id="${c.id}">Edit</button> <button class="btn danger sm" data-act="deleteContact" data-id="${c.id}">Delete</button></td></tr>`;}).join('')}</tbody></table><p class="hint">${list.length} contact(s) shown.</p>`:'<div class="empty">'+(state.contacts.length?'No contacts match.':'No contacts yet.')+'</div>';
 }
 let contactCtx=null,contactBase=null;
 function openContactModal(c,ctx){
@@ -2734,7 +2945,8 @@ async function saveAdj(){
 function integ(){return Object.assign({psEnabled:false,psKey:'',psSecret:'',psBase:'https://public.pleasesign.com.au',psAnchor:'Signature',psApp:'https://secure.pleasesign.com.au/login',itEnabled:false,itKey:'',itBase:'https://stagesearch.infotrack.com.au',itApp:'https://search.infotrack.com.au/',itIntake:'https://search.infotrack.com.au/app/portal/intake/auswide-conveyancing-pty-ltd'},LS.get('integ.'+state.company,state.company==='c1'?LS.get('integ',{}):{}));}
 function saveIntegLS(ig){LS.set('integ.'+state.company,ig);}
 function setupLink(){const c=cloudConfig();const b=btoa(unescape(encodeURIComponent(JSON.stringify({clientId:c.clientId,tenantId:c.tenantId,siteUrl:c.siteUrl,library:c.library,rootFolder:c.rootFolder,company:state.company}))));return location.href.split('#')[0]+'#setup='+b;}
-function viewSettings(){
+function viewSettings(){viewSettingsBody();sectionTree();}
+function viewSettingsBody(){
  current={view:'settings'};const s=state.settings;const c=cloudConfig();const ig=integ();
  const hol=Object.keys(HOLIDAYS).sort();const staff=staffList(true);const comps=companies();
  app().innerHTML=`<h1>Settings</h1><p class="sub">Storage, staff, integrations, holidays and backups.</p>
@@ -3501,6 +3713,7 @@ function viewAccounting(){
   const hay=[inv.number,inv.clientName,inv.matterNumber,inv.matterAddress,invStatusLabel(inv),inv.xeroId&&'xero'].join(' ').toLowerCase();
   return q.split(/\s+/).every(w=>hay.includes(w));
  });
+ const hayOf=i=>[i.number,i.clientName,i.matterNumber,i.matterAddress,invStatusLabel(i),i.xeroId&&'xero'].join(' ').toLowerCase();const qOk=i=>!q||q.split(/\s+/).every(w=>hayOf(i).includes(w));
  const open=list.filter(i=>i.status==='outstanding');
  const paidM=list.filter(i=>i.status==='paid'&&(i.paidDate||i.date||'').slice(0,7)===todayISO().slice(0,7));
  const drafts=list.filter(i=>i.status==='draft');
@@ -3513,11 +3726,10 @@ function viewAccounting(){
   <div class="stat"><div class="n" id="accDraft">${drafts.length}</div><div class="l">Drafts</div></div>
   <div class="stat"><div class="n" id="accXero">${sent.length}</div><div class="l">Sent to Xero</div></div>
  </div>
- <div class="card"><div class="row">
-  <div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="invQ" placeholder="Search invoices \u2013 number, client, matter\u2026" value="${esc(invFilter.q)}" aria-label="Search invoices"><button class="clearx" data-act="clearInvQ" ${invFilter.q?'':'hidden'}>&times;</button></div>
-  <div style="flex:1;min-width:160px"><select id="invSt"><option value="">All invoices</option><option value="draft"${st==='draft'?' selected':''}>Draft</option><option value="sent"${st==='sent'?' selected':''}>Sent to Xero</option><option value="outstanding"${st==='outstanding'?' selected':''}>Outstanding</option><option value="paid"${st==='paid'?' selected':''}>Paid</option></select></div>
- </div>
- <div id="invList" style="margin-top:12px">${invTable(shown,true)}</div></div>
+${findRow(`<div class="searchbox"><input type="search" id="invQ" placeholder="Search invoices \u2013 number, client, matter\u2026" value="${esc(invFilter.q)}" aria-label="Search invoices" autocomplete="off"><button class="clearx" data-act="clearInvQ" ${invFilter.q?'':'hidden'}>&times;</button></div>`,'aSearch','aClear','aClearFilters')}
+ <div class="rtabs" id="aTabs" role="tablist" aria-label="Invoice status">${tabBtns([['','All'],['draft','Draft'],['sent','Sent to Xero'],['outstanding','Outstanding'],['paid','Paid']].map(([v,l])=>[v,l,list.filter(i=>qOk(i)&&(v==='sent'?!!i.xeroId:!v||i.status===v)).length]),st,'aTab','st')}</div>
+ <div class="mhead"><span class="mh" id="aHead">${({'':'All invoices',draft:'Draft',sent:'Sent to Xero',outstanding:'Outstanding',paid:'Paid'})[st]||'Invoices'} (${shown.length})</span><span class="spacer"></span><label hidden>Show <select id="invSt"><option value="">All invoices</option><option value="draft"${st==='draft'?' selected':''}>Draft</option><option value="sent"${st==='sent'?' selected':''}>Sent to Xero</option><option value="outstanding"${st==='outstanding'?' selected':''}>Outstanding</option><option value="paid"${st==='paid'?' selected':''}>Paid</option></select></label></div>
+ <div id="invList">${invTable(shown,true)}</div>
  <p class="hint">${xeroConnected()?'Connected to Xero organisation: '+esc(xeroCfg().tenantName||'yes')+'.':'Xero is not connected yet. You can still raise tax invoices here. To send them to Xero, open Settings \u203a Xero (the API itself is free on the single-organisation plan; a free Cloudflare Worker is needed as a proxy).'}</p>`;
  const upd=()=>{invFilter.q=$('#invQ').value;invFilter.status=$('#invSt').value;viewAccounting();};
  if($('#invQ'))$('#invQ').addEventListener('input',()=>{invFilter.q=$('#invQ').value;if($('#invQ').parentElement.querySelector('.clearx'))$('#invQ').parentElement.querySelector('.clearx').hidden=!$('#invQ').value;});
@@ -3526,8 +3738,8 @@ function viewAccounting(){
 }
 function invTable(list,withMatter){
  if(!list.length)return '<div class="empty">No invoices match.</div>';
- return `<table id="invTable"><thead><tr>${withMatter?'<th>Matter</th>':''}<th>Invoice</th><th>Date</th><th>Client</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>${list.map(inv=>{const t=computeInvoice(inv).total;
-  return `<tr class="click" data-act="openInvoice" data-mid="${esc(inv.matterId)}" data-id="${esc(inv.id)}">${withMatter?`<td>${esc(inv.matterNumber||'')}</td>`:''}<td><b>${esc(inv.number||'(draft)')}</b></td><td>${fmtDate(inv.date)}</td><td>${esc(inv.clientName||'')}</td><td class="num">${invMoney(t)}</td><td>${invStatusBadge(inv)}</td></tr>`;}).join('')}</tbody></table>`;
+ return `<table class="mt" id="invTable"><thead><tr><th class="tagc"></th>${withMatter?'<th>Matter</th>':''}<th>Invoice</th><th>Date</th><th>Client</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>${list.map(inv=>{const t=computeInvoice(inv).total;
+  return `<tr class="click" data-act="openInvoice" data-mid="${esc(inv.matterId)}" data-id="${esc(inv.id)}"><td class="tagc"><span class="${inv.status==='paid'?'tag-green':inv.status==='outstanding'?'tag-amber':inv.xeroId?'tag-open':'tag-grey'}"></span></td>${withMatter?`<td>${esc(inv.matterNumber||'')}</td>`:''}<td><b>${esc(inv.number||'(draft)')}</b></td><td>${fmtDate(inv.date)}</td><td>${esc(inv.clientName||'')}</td><td class="num">${invMoney(t)}</td><td>${invStatusBadge(inv)}</td></tr>`;}).join('')}</tbody></table>`;
 }
 
 function tabInvoices(b){
@@ -3919,25 +4131,140 @@ function seedB64(id){const s=(window.STARTER_PRECEDENTS||[]).find(x=>x.id===id);
 
 /* ================= Precedents view ================= */
 const pFilter={type:'',q:''};
-function filterPrecRows(){const q=(pFilter.q||'').trim();let n=0;const rows=$$('#precTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});
- if($('#pqClear'))$('#pqClear').hidden=!q;if($('#pqNone'))$('#pqNone').hidden=!(rows.length&&!n);if($('#pqCount'))$('#pqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';}
+function filterPrecRows(){precFilterTree('#precTable',pFilter.q,{count:'pqCount',none:'pqNone',clear:'pqClear'});}
 function precKind(p){return p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email template';}
-function precMatches(p,q){if(!q)return true;const hay=[p.name,p.description,precKind(p),p.kind,(p.matterTypes||[]).join(' ')||'all matter types',(p.fields||[]).join(' '),(p.fields||[]).map(f=>'{{'+f+'}}').join(' '),p.subject].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
+function precMatches(p,q){if(!q)return true;const hay=[p.name,p.description,precKind(p),p.kind,(p.matterTypes||[]).join(' ')||'all matter types',(p.fields||[]).join(' '),(p.fields||[]).map(f=>'{{'+f+'}}').join(' '),p.subject,precFolderOf(p)||'unfiled'].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
 function seedOutdated(){const seeds=window.STARTER_PRECEDENTS||[];return state.precedents.some(p=>{if(!p.seed)return false;const s=seeds.find(x=>x.id===p.seed);return s&&(p.seedVersion||1)<(s.version||1);})||seeds.some(s=>state.precedents.some(p=>p.seed)&&!state.precedents.some(p=>p.seed===s.id));}
+/* ================= Precedent folders (like triConvey) =================
+   A precedent may have a "folder" (a path such as "Sale/Contract/Agent Correspondence"). Records with no folder show under "Unfiled",
+   so older precedents keep working. The list of folders (including empty ones) is kept in the shared settings as precFolders, so it works
+   the same in local mode and in shared (SharePoint) storage. triConvey partial-copy info, if loaded, is kept in settings.triconvey. */
+let pOpen=null;let precSearching=false;let pAddFolder='';
+function cleanFolderPath(s){return String(s==null?'':s).split('/').map(x=>x.replace(/[\u0000-\u001f\\]/g,'').trim()).filter(Boolean).join('/');}
+function precFolderOf(p){return cleanFolderPath(p&&p.folder);}
+function folderPaths(){const set=new Set();const add=f=>{f=cleanFolderPath(f);if(!f)return;const parts=f.split('/');for(let i=1;i<=parts.length;i++)set.add(parts.slice(0,i).join('/'));};
+ ((state.settings&&state.settings.precFolders)||[]).forEach(add);(state.precedents||[]).forEach(p=>add(p.folder));
+ return [...set].sort((a,b)=>a.localeCompare(b,'en-AU',{numeric:true,sensitivity:'base'}));}
+function folderSort(a,b){return a.name.localeCompare(b.name,'en-AU',{numeric:true,sensitivity:'base'});}
+function buildPrecTree(list){const root={name:'',path:'',kids:new Map(),items:[]};
+ const node=path=>{let n=root;if(!path)return n;let acc='';for(const part of path.split('/')){acc=acc?acc+'/'+part:part;if(!n.kids.has(part))n.kids.set(part,{name:part,path:acc,kids:new Map(),items:[]});n=n.kids.get(part);}return n;};
+ folderPaths().forEach(f=>node(f));(list||[]).forEach(p=>node(precFolderOf(p)).items.push(p));return root;}
+function treeCount(n){return n.items.length+[...n.kids.values()].reduce((a,k)=>a+treeCount(k),0);}
+function precFolderSelect(id,selected){const sel=cleanFolderPath(selected);return `<select id="${id}"><option value="">Unfiled (no folder)</option>${folderPaths().map(f=>{const parts=f.split('/');return `<option value="${esc(f)}" ${f===sel?'selected':''}>${'\u00a0\u00a0\u00a0'.repeat(parts.length-1)}${esc(parts[parts.length-1])}</option>`;}).join('')}</select>`;}
+async function addPrecFolderPaths(paths){paths=(paths||[]).map(cleanFolderPath).filter(Boolean);if(!paths.length)return;
+ const have=new Set(((state.settings&&state.settings.precFolders)||[]).map(cleanFolderPath));if(paths.every(f=>have.has(f)))return;
+ await saveSettingsMut(s=>{const set=new Set((s.precFolders||[]).map(cleanFolderPath));paths.forEach(f=>set.add(f));s.precFolders=[...set];});}
+function precRowHtml(p,mode,m,q){
+ const kind=p.kind==='docx'?'Word':p.kind==='email'?'Email':'Text / email';const types=(p.matterTypes||[]).map(esc).join(', ')||'All';const hid=precMatches(p,q||'')?'':'hidden';
+ if(mode==='gen'){const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);const email=isEmailPrec(p);
+  return `<tr class="precrow click" ${hid} data-act="genMatterPrec" data-id="${p.id}" title="${email?'Create an Outlook draft from this email template':'Create letter from this precedent'}"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email'}</td><td>${types}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">${email?'Create email':'Create letter'}</button></td></tr>`;}
+ return `<tr class="precrow" data-id="${p.id}" ${hid}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}<div class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}${p._meta?' &middot; '+esc(p._meta.by)+' '+esc(fmtStamp(p._meta.at)):''}</div></td><td>${kind}</td><td>${types}</td>
+ <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn sec sm" data-act="movePrec" data-id="${p.id}">Move to folder</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`;
+}
+function precFolderToolbar(path){const a=`data-path="${esc(path)}"`;return `<div class="pftools"><span class="hint">Add to this folder:</span> <button class="btn sm" data-act="precAddHere" data-kind="docx" ${a}>+ Word template</button> <button class="btn sec sm" data-act="precAddHere" data-kind="email" ${a}>+ Email template</button> <button class="btn sec sm" data-act="precAddHere" data-kind="text" ${a}>+ Text template</button> <button class="btn sec sm" data-act="newFolder" ${a}>+ Subfolder</button> <button class="btn sec sm" data-act="renameFolder" ${a}>Rename folder</button> <button class="btn sec sm" data-act="delFolder" ${a}>Delete folder</button></div>`;}
+/* mode 'manage' = Precedents page; 'gen' = the matter's Precedents tab (click to create a letter). */
+function precTreeHtml(list,mode,o){o=o||{};const root=buildPrecTree(list);const pend=((state.settings&&state.settings.triconvey)||{}).pending||{};
+ if(pOpen==null)pOpen=new Set(['',...root.kids.keys()]);
+ const sortItems=a=>a.slice().sort((x,y)=>{if(mode==='gen'&&o.m){const xm=!(x.matterTypes||[]).length||(x.matterTypes||[]).includes(o.m.type);const ym=!(y.matterTypes||[]).length||(y.matterTypes||[]).includes(o.m.type);if(xm!==ym)return ym-xm;}return x.name.localeCompare(y.name);});
+ const rows=items=>items.length?`<table class="ptab"><tbody>${sortItems(items).map(p=>precRowHtml(p,mode,o.m,o.q)).join('')}</tbody></table>`:'';
+ const folder=n=>{const cnt=treeCount(n);if(o.hideEmpty&&!cnt)return '';const pd=pend[n.path];
+  return `<details class="pfolder" data-path="${esc(n.path)}" ${pOpen.has(n.path)?'open':''}><summary><span class="pfico" aria-hidden="true">&#128193;</span> <b>${esc(n.name)}</b> <span class="hint">${cnt} precedent${cnt===1?'':'s'}${pd?' &middot; '+pd+' more in triConvey, not copied yet':''}</span></summary><div class="pfbody">${mode==='manage'?precFolderToolbar(n.path):''}${rows(n.items)}${[...n.kids.values()].sort(folderSort).map(folder).join('')}</div></details>`;};
+ let html=[...root.kids.values()].sort(folderSort).map(folder).join('');
+ if(root.items.length)html+=`<details class="pfolder pf-unfiled" data-path="" ${pOpen.has('')?'open':''}><summary><span class="pfico" aria-hidden="true">&#128194;</span> <b>Unfiled</b> <span class="hint">${root.items.length} precedent${root.items.length===1?'':'s'} not in a folder yet${mode==='manage'?' \u2013 use Move to folder':''}</span></summary><div class="pfbody">${rows(root.items)}</div></details>`;
+ return html;}
+function precFilterTree(rootSel,q,ids){
+ const root=$(rootSel);if(!root)return;q=(q||'').trim();ids=ids||{};precSearching=!!q;
+ const words=q.toLowerCase().split(/\s+/).filter(Boolean);let n=0;const rows=[...root.querySelectorAll('tr.precrow')];
+ rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=!!p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});
+ const dets=[...root.querySelectorAll('details.pfolder')].reverse();let folderHits=0;
+ dets.forEach(d=>{const path=d.dataset.path||'';const own=!!q&&!!path&&words.every(w=>path.toLowerCase().includes(w));
+  const any=!!d.querySelector('tr.precrow:not([hidden])')||[...d.querySelectorAll('details.pfolder')].some(x=>!x.hidden);
+  if(!q){d.hidden=false;d.open=pOpen?pOpen.has(path):true;}else{d.hidden=!(any||own);if(!d.hidden){d.open=true;if(own&&!any)folderHits++;}}});
+ const shown=!q||n>0||folderHits>0;
+ if($('#'+ids.clear))$('#'+ids.clear).hidden=!q;if($('#'+ids.none))$('#'+ids.none).hidden=shown||!rows.length;
+ if($('#'+ids.count))$('#'+ids.count).textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match'+(folderHits?' (and '+folderHits+' matching empty folder'+(folderHits===1?'':'s')+')':'')+'.':'';}
+function precTreeWire(rootSel){const root=$(rootSel);if(!root)return;root.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.classList||!d.classList.contains('pfolder')||precSearching)return;if(!pOpen)pOpen=new Set();const path=d.dataset.path||'';if(d.open)pOpen.add(path);else pOpen.delete(path);},true);}
+function precExpandAll(rootSel,open){const root=$(rootSel);if(!root)return;if(!pOpen)pOpen=new Set();root.querySelectorAll('details.pfolder').forEach(d=>{const path=d.dataset.path||'';d.open=open;if(open)pOpen.add(path);else pOpen.delete(path);});}
+/* ---- folder actions ---- */
+function newFolderModal(parent){
+ $('#modal').innerHTML=`<h2>New folder</h2><div class="fgrid" style="grid-template-columns:1fr"><div><label class="f">Folder name *</label><input type="text" id="nfName" autocomplete="off"></div><div><label class="f">Put it inside</label>${precFolderSelect('nfParent',parent).replace('Unfiled (no folder)','(top level)')}</div></div><div id="nfErr"></div>
+ <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="saveFolder" id="btnSaveFolder">Create folder</button></div>`;
+ $('#modalWrap').hidden=false;setTimeout(()=>{const i=$('#nfName');if(i)i.focus();},30);}
+async function saveNewFolder(){const name=cleanFolderPath($('#nfName').value).replace(/\//g,'-');if(!name){$('#nfErr').innerHTML='<div class="errbox">Enter a folder name.</div>';return;}
+ const path=cleanFolderPath(($('#nfParent').value||'')+'/'+name);if(folderPaths().includes(path)){$('#nfErr').innerHTML='<div class="errbox">That folder already exists.</div>';return;}
+ await addPrecFolderPaths([path]);if(!pOpen)pOpen=new Set();pOpen.add(path);let a=path.split('/');for(let i=1;i<a.length;i++)pOpen.add(a.slice(0,i).join('/'));
+ closeModal();toast('Folder created');if(current.view==='precedents')viewPrecedents();}
+function movePrecModal(id){const p=getRec('precedents',id);if(!p)return;
+ $('#modal').innerHTML=`<h2>Move to folder</h2><p><b>${esc(p.name)}</b></p><div class="fgrid" style="grid-template-columns:1fr"><div><label class="f">Folder</label>${precFolderSelect('mvFolder',precFolderOf(p))}</div><div><label class="f">Or create a new subfolder in that folder</label><input type="text" id="mvNew" placeholder="New folder name (optional)" autocomplete="off"></div></div><div id="mvErr"></div>
+ <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="saveMove" data-id="${esc(id)}">Move</button></div>`;
+ $('#modalWrap').hidden=false;}
+async function saveMovePrec(id){let f=$('#mvFolder').value;const nf=cleanFolderPath($('#mvNew').value).replace(/\//g,'-');if(nf)f=cleanFolderPath(f+'/'+nf);
+ if(f)await addPrecFolderPaths([f]);await mutateRec('precedents',id,x=>{if(f)x.folder=f;else delete x.folder;});
+ if(f){if(!pOpen)pOpen=new Set();const a=f.split('/');for(let i=1;i<=a.length;i++)pOpen.add(a.slice(0,i).join('/'));}
+ closeModal();toast('Moved to '+(f||'Unfiled'));if(current.view==='precedents')viewPrecedents();else if(current.view==='matter'&&typeof renderTab==='function')renderTab();}
+async function renameFolder(path){const parts=path.split('/');const old=parts[parts.length-1];const nn=prompt('New name for this folder:',old);if(nn==null)return;const name=cleanFolderPath(nn).replace(/\//g,'-');if(!name||name===old)return;
+ const np=cleanFolderPath(parts.slice(0,-1).concat(name).join('/'));if(folderPaths().includes(np)){alert('A folder with that name already exists there.');return;}
+ const re=f=>f===path?np:(f.startsWith(path+'/')?np+f.slice(path.length):f);
+ await saveSettingsMut(s=>{s.precFolders=[...new Set((s.precFolders||[]).map(cleanFolderPath).map(re))];if(s.triconvey&&s.triconvey.pending){const o={};Object.keys(s.triconvey.pending).forEach(k=>{o[re(k)]=s.triconvey.pending[k];});s.triconvey.pending=o;}});
+ for(const p of state.precedents.filter(x=>{const f=precFolderOf(x);return f===path||f.startsWith(path+'/');}))await mutateRec('precedents',p.id,x=>{x.folder=re(precFolderOf(x));});
+ if(pOpen){const o=new Set();pOpen.forEach(k=>o.add(re(k)));pOpen=o;}
+ toast('Folder renamed');viewPrecedents();}
+async function deleteFolder(path){const inside=state.precedents.filter(x=>{const f=precFolderOf(x);return f===path||f.startsWith(path+'/');});
+ if(inside.length){alert('This folder still has '+inside.length+' precedent(s) in it or in its subfolders. Move them to another folder first (use Move to folder). Precedents are never deleted by deleting a folder.');return;}
+ if(!confirm('Delete the empty folder "'+path+'" (and any empty subfolders)?'))return;
+ await saveSettingsMut(s=>{s.precFolders=(s.precFolders||[]).map(cleanFolderPath).filter(f=>f!==path&&!f.startsWith(path+'/'));});toast('Folder deleted');viewPrecedents();}
+/* ---- local, unpublished partial copy of the triConvey Auswide Precedents folders ---- */
+async function importTcPartial(file){
+ let pack;try{pack=JSON.parse(await file.text());}catch(e){alert('That file is not a triConvey partial-copy file.');return;}
+ if(!pack||pack.kind!=='awmm-triconvey-partial-copy'||!Array.isArray(pack.folders)){alert('That file is not a triConvey partial-copy file.');return;}
+ const items=(pack.items||[]).filter(i=>i&&i.b64&&i.name);
+ if(!confirm('This is a PARTIAL copy of the triConvey Auswide Precedents.\n\nIt adds '+pack.folders.length+' folders and '+items.length+' Word precedents (triConvey has about '+(pack.total||'737')+' items). Anything already added from it is skipped, and nothing else is changed.\n\nContinue?'))return;
+ await saveSettingsMut(s=>{const set=new Set((s.precFolders||[]).map(cleanFolderPath));pack.folders.forEach(f=>{f=cleanFolderPath(f);if(f)set.add(f);});s.precFolders=[...set];s.triconvey={partial:true,total:pack.total||0,copied:items.length,pending:pack.pendingByFolder||{},loadedAt:Date.now(),note:pack.note||''};});
+ let added=0,skipped=0,failed=0;
+ for(const it of items){try{
+  if(it.id&&state.precedents.some(x=>x.tcId===it.id)){skipped++;continue;}
+  let buf=Uint8Array.from(atob(it.b64),c=>c.charCodeAt(0)).buffer;let info=docxFields(buf);
+  if(info.smokeball.length){try{buf=convertSmokeball(buf).buf;info=docxFields(buf);}catch(e){}}
+  const rec={id:uid(),tcId:it.id||'',name:String(it.name).trim(),kind:'docx',matterTypes:it.matterTypes||[],description:'Partial copy from triConvey: '+(it.folder||''),folder:cleanFolderPath(it.folder),created:Date.now(),fields:info.fields};
+  rec.filePath='precedent-files/'+rec.id+'.docx';rec.fileName=safeName(rec.name)+'.docx';
+  await STORE.putFile(rec.filePath,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+  await saveRec('precedents',rec,{isNew:true});added++;
+ }catch(e){console.warn('tc partial',it&&it.name,e);failed++;}}
+ const msg='triConvey partial copy: '+pack.folders.length+' folders ready, '+added+' precedent(s) added'+(skipped?', '+skipped+' already there':'')+(failed?', '+failed+' failed':'')+'. This is NOT the full library.';
+ toast(msg);if(failed)alert(msg);if(current.view==='precedents')viewPrecedents();}
 function viewPrecedents(){
  current={view:'precedents'};
- const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type)).sort((a,b)=>a.name.localeCompare(b.name));
- const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();
- app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div><span class="spacer"></span>
- <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn sec" data-act="importFirmPrec" id="btnImportFirmPrec">Import firm precedents</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
- <div class="card"><div class="row"><div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="pq" placeholder="Search precedents – name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
- ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':p.kind==='email'?'Email':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
- <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table><div class="empty" id="pqNone" hidden>No precedents match your search.</div><p class="hint" id="pqCount"></p>`:'<div class="empty">No precedents yet. Add the starter precedents or upload your own Word templates.</div>'}</div>
+ const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type));
+ const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();const tc=(state.settings&&state.settings.triconvey)||null;
+ app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}, kept in folders like triConvey. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div></div>
+ <div class="card"><h2 style="margin-top:0">Add precedents</h2><div class="row"><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button><button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn sec" data-act="newFolder" data-path="" id="btnNewFolder">+ New folder</button></div>
+ <p class="hint" style="margin-top:6px">Or open a folder below and use <b>Add to this folder</b>. Put an existing precedent into a folder with its <b>Move to folder</b> button. Older precedents with no folder are under <b>Unfiled</b>.</p>
+ <div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="precExpand">Expand all folders</button><button class="btn sec sm" data-act="precCollapse">Collapse all</button><span class="spacer"></span>
+ <button class="btn sec sm" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn sm ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec sm" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec sm" data-act="importFirmPrec" id="btnImportFirmPrec">Import firm precedents</button><label class="btn sec sm" style="cursor:pointer" title="Local file only: adds triConvey's Auswide folder layout and the Word files copied so far. Not the full library.">triConvey folders (partial copy)\u2026<input type="file" id="tcPartialFile" accept=".json,application/json" hidden></label></div></div>
+ ${tc&&tc.partial?`<div class="card" style="border-left:4px solid var(--amber,#d89a00)"><b>triConvey copy is partial.</b> The folder layout is loaded, but only ${tc.copied||0} of ${tc.total||'about 737'} triConvey items have been copied into the Matter Manager so far. The rest are still in triConvey and show as "not copied yet" on their folders.</div>`:''}
+ ${findRow(`<div class="searchbox"><input type="search" id="pq" placeholder="Search folders and precedents – folder, name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents and folders" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div>`,'pSearch','pClear','pClearFilters')}
+ <div class="rtabs" id="pTabs" role="tablist" aria-label="Matter type">${tabBtns([['','All',state.precedents.length]].concat(TYPES.map(t=>[t,t,state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(t)).length])),pFilter.type||'','pTab','type')}</div>
+ <div class="mhead"><span class="mh" id="pHead">${pFilter.type?esc(pFilter.type)+' precedents':'All precedents'} (${list.length})</span><span class="spacer"></span><label hidden>Matter type <select id="pType">${opts(TYPES,pFilter.type,'All matter types')}</select></label></div>
+ ${state.precedents.length||folderPaths().length?`<div class="mwrap"><div class="mtree" id="pTree" aria-label="Precedent folders"></div><div class="mbody"><div id="precTable" class="ptree">${precTreeHtml(list,'manage',{q:pFilter.q||'',hideEmpty:!!pFilter.type})}</div><div class="empty" id="pqNone" hidden>No folders or precedents match your search.</div><p class="hint" id="pqCount"></p></div></div>`:'<div class="empty">No precedents yet. Add the starter precedents, upload your own Word templates, or create a folder.</div>'}
  <div class="card"><h2>How merge fields work</h2><p>Type a field in your Word document exactly as <b>{{client_names}}</b>. Word sometimes splits text into pieces behind the scenes; that is handled automatically. Fields with no value in the matter are inserted as <mark class="miss">«MISSING: field_name»</mark> with yellow highlighting so they cannot be missed.</p>
  <p>Smokeball codes such as <b>[[Client/Full Name(s) (All Parties)]]</b> can be converted automatically when you upload. ${smokeballTable()}</p>
  ${fieldPicker(false)}</div>`;
  $('#pType').addEventListener('change',e=>{pFilter.type=e.target.value;viewPrecedents();});
- const pq=$('#pq');pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});filterPrecRows();
+ const pq=$('#pq');pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});precTreeWire('#precTable');filterPrecRows();precJumpTree();
+ const tf=$('#tcPartialFile');if(tf)tf.addEventListener('change',async()=>{const f=tf.files[0];tf.value='';if(f)await importTcPartial(f);});
+}
+/* left folder list: one entry per top-level folder (and Unfiled); choosing one opens it and scrolls to it */
+function precJumpTree(){
+ const t=$('#pTree'),root=$('#precTable');if(!t||!root)return;
+ const tops=[...root.querySelectorAll(':scope > details.pfolder')];
+ t.innerHTML='<button type="button" data-act="precJump" data-path="*" class="active"><span class="fico"></span>All folders<span class="tcount">'+root.querySelectorAll('tr.precrow').length+'</span></button>'+tops.map(d=>{const nm=(d.querySelector('summary b')||{}).textContent||'';return '<button type="button" class="sub" data-act="precJump" data-path="'+esc(d.dataset.path||'')+'"><span class="fico"></span>'+esc(nm)+'<span class="tcount">'+d.querySelectorAll('tr.precrow').length+'</span></button>';}).join('');
+}
+function precJump(el){
+ const root=$('#precTable');if(!root)return;const p=el.dataset.path;
+ $$('#pTree button').forEach(b=>b.classList.toggle('active',b===el));
+ if(p==='*'){root.scrollIntoView();return;}
+ const d=[...root.querySelectorAll(':scope > details.pfolder')].find(x=>(x.dataset.path||'')===p);if(!d)return;
+ d.open=true;if(typeof pOpen!=='undefined'&&pOpen){pOpen.add(p);}d.scrollIntoView();
 }
 function smokeballTable(){return `<details><summary>Smokeball code mapping (${Object.keys(SMOKEBALL_MAP).length} codes)</summary><table id="sbMap"><thead><tr><th>Smokeball code</th><th>Matter Manager field</th></tr></thead><tbody>${Object.entries(SMOKEBALL_MAP).map(([k,v])=>`<tr><td class="mono">[[${esc(k)}]]</td><td class="mono">{{${v}}}</td></tr>`).join('')}</tbody></table><p class="hint">Codes not in this list are left unchanged and reported, so you can replace them by hand.</p></details>`;}
 function fieldPicker(insert){return `<h3>Fields</h3><div class="fieldpick">${FIELD_GROUPS.map(([g,list])=>`<div><div class="hint"><b>${esc(g)}</b></div>${list.map(([k,l])=>`<div class="fp"><span class="mono">{{${k}}}</span> <span class="hint">${esc(l)}</span> ${insert?`<button class="btn sec sm" data-act="insField" data-k="${k}">Insert</button>`:''}<button class="btn sec sm" data-act="copyField" data-k="${k}">Copy</button></div>`).join('')}</div>`).join('')}</div>`;}
@@ -3955,13 +4282,14 @@ function precModal(p,kind){
  <div class="span2"><label class="f">Name *</label><input type="text" id="pName" value="${esc(x.name)}"></div>
  <div class="span2"><label class="f">Matter types (none ticked = all)</label><div class="row">${TYPES.map(t=>`<label><input type="checkbox" class="pTypeCb" value="${esc(t)}" ${(x.matterTypes||[]).includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}</div></div>
  <div class="span2"><label class="f">Description</label><input type="text" id="pDesc" value="${esc(x.description||'')}"></div>
+ <div class="span2"><label class="f">Folder</label><div class="row">${precFolderSelect('pFolder',p?precFolderOf(p):pAddFolder)}<input type="text" id="pNewFolder" placeholder="or type a new subfolder name (optional)" style="max-width:300px" autocomplete="off"></div></div>
  ${x.kind==='docx'?`<div class="span2"><label class="f">${p?'Replace Word file (optional)':'Word file (.docx) *'}</label><input type="file" id="pFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><div id="pFileInfo" class="hint"></div></div>`:
  `<div class="span2"><label class="f">Email subject (optional)</label><input type="text" id="pSubject" class="fieldtarget" value="${esc(x.subject||'')}"></div>
  <div class="span2"><label class="f">Body</label><textarea id="pBody" class="fieldtarget" style="min-height:220px">${esc(x.body||'')}</textarea></div>`}
  </div>${x.kind!=='docx'?`<details open><summary>Insert a field</summary>${fieldPicker(true)}</details>`:''}
  ${p&&p._meta?`<p class="hint">${editedLine(p)}</p>`:''}<div id="pErr"></div>
  <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="savePrec" id="btnSavePrec" data-id="${x.id||''}" data-kind="${x.kind}">Save precedent</button></div>`;
- $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
+ $('#modalWrap').hidden=false;$('.modal').classList.add('wide');pAddFolder='';
  const f=$('#pFile');if(f)f.addEventListener('change',async()=>{const file=f.files[0];if(!file)return;try{const info=docxFields(await file.arrayBuffer());$('#pFileInfo').innerHTML=`Fields found: ${info.fields.map(k=>`<span class="${FIELD_KEYS.has(k)?'':'badge red'}">{{${esc(k)}}}</span>`).join(' ')||'none'}${info.smokeball.length?`<br><b>${info.smokeball.length} Smokeball code(s) found</b> – they will be converted when you save (${info.smokeball.filter(c=>sbLookup(c)).length} recognised).`:''}`;}catch(e){$('#pFileInfo').innerHTML='<span class="badge red">Could not read this file as a Word document.</span>';}});
  let lastTarget=null;$$('.fieldtarget').forEach(t=>t.addEventListener('focus',()=>{lastTarget=t;}));precModal.target=()=>lastTarget||$('#pBody');
 }
@@ -3970,6 +4298,8 @@ async function savePrecFromModal(el){
  const name=$('#pName').value.trim();if(!name){$('#pErr').innerHTML='<div class="errbox">Enter a name.</div>';return;}
  const id=el.dataset.id;const kind=el.dataset.kind;const base=id?clone(getRec('precedents',id)):{id:uid(),kind,created:Date.now()};
  const mine=Object.assign(clone(base),{name,matterTypes:$$('.pTypeCb').filter(c=>c.checked).map(c=>c.value),description:$('#pDesc').value.trim()});
+ let folder=cleanFolderPath($('#pFolder')?$('#pFolder').value:'');const newSub=cleanFolderPath($('#pNewFolder')?$('#pNewFolder').value:'').replace(/\//g,'-');if(newSub)folder=cleanFolderPath(folder+'/'+newSub);
+ if(folder)mine.folder=folder;else delete mine.folder;
  let note='';
  if(kind==='docx'){
   const file=$('#pFile').files[0];
@@ -3980,6 +4310,7 @@ async function savePrecFromModal(el){
    mine.filePath=path;mine.fileName=file.name;mine.fields=info.fields;delete mine.seed;}
  }else{mine.subject=$('#pSubject').value;mine.body=$('#pBody').value;const f=new Set();((mine.subject+' '+mine.body).match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));mine.fields=[...f];}
  const saved=id?await saveWithMerge('precedents',base,mine):await saveRec('precedents',mine,{isNew:true});if(!saved)return;
+ if(folder){await addPrecFolderPaths([folder]);if(!pOpen)pOpen=new Set();const fa=folder.split('/');for(let i=1;i<=fa.length;i++)pOpen.add(fa.slice(0,i).join('/'));}
  closeModal();toast('Precedent saved');if(note)alert(note);if(current.view==='precedents')viewPrecedents();
 }
 async function loadSeeds(){
@@ -4029,7 +4360,8 @@ function wordLinks(item){
  const word=WORD_EXT.test(item.name||'');
  return {word,desktop:word&&direct?'ms-word:ofe|u|'+direct:'',web:w?w+(w.indexOf('?')>=0?'&':'?')+'web=1':''};
 }
-function openButtons(item,idp){const l=wordLinks(item);return (l.desktop?`<a class="btn sm" href="${esc(l.desktop)}" ${idp?'id="'+idp+'Word"':''} data-word="1" title="Opens in Word on this computer. Edits save straight back to SharePoint.">Open in Word</a> `:'')+(l.web?`<a class="btn sec sm" href="${esc(l.web)}" target="_blank" rel="noopener" ${idp?'id="'+idp+'Web"':''} title="Opens in Word for the web (or the SharePoint viewer)">${l.word?'Open in browser':'Open'}</a>`:'');}
+function openButtons(item,idp){const l=wordLinks(item);const full=item._path||'';
+ return (full?`<button class="btn sm" data-act="spPreview" data-path="${esc(full)}" data-name="${esc(item.name||'')}" data-url="${esc(item.webUrl||'')}" ${idp?'id="'+idp+'Preview"':''} title="Shows the file here. Nothing is downloaded.">Preview</button> `:'')+(l.web?`<a class="btn sec sm" href="${esc(l.web)}" target="_blank" rel="noopener" ${idp?'id="'+idp+'Web"':''} title="Opens in Word for the web (or the SharePoint viewer). Changes save straight into the matter's SharePoint folder.">${l.word?'Edit in browser':'Open'}</a> `:'')+(l.desktop?`<a class="btn sec sm" href="${esc(l.desktop)}" ${idp?'id="'+idp+'Word"':''} data-word="1" title="Opens in Word on this computer. Edits save straight back to SharePoint.">Open in Word app</a>`:'');}
 function tabDocs(b){
  const m=draft;const cloud=state.mode==='cloud';const precs=state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const docs=(m.documents||[]).slice().sort((a,b)=>b.at-a.at);
@@ -4039,7 +4371,7 @@ function tabDocs(b){
  <div id="genInfo"></div>`:'<div class="empty">No precedents for this matter type yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>
  ${cloud?`<div class="card"><div class="row"><h2 style="margin:0">Letters and documents</h2><span class="spacer"></span><button class="btn sec sm" data-act="spRefresh" id="btnSpRefresh">Refresh</button><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
  <div id="spDocs" style="margin-top:10px"><div class="hint">Loading from SharePoint…</div></div>
- <p class="hint">Stored in SharePoint under ${esc(GraphStore.root+'/'+matterFolder(m))}. "Open in Word" opens the file on this computer in Word, signed in with your Microsoft 365 work account; every save goes straight back to SharePoint.</p></div>`
+ <p class="hint">Stored in SharePoint under ${esc(GraphStore.root+'/'+matterFolder(m))}. <b>Preview</b> shows it here. <b>Edit in browser</b> opens Word for the web; <b>Open in Word app</b> opens desktop Word. Every save goes straight back into this SharePoint folder, never onto this computer.</p></div>`
  :`<div class="card"><div class="row"><h2 style="margin:0">Matter documents</h2><span class="spacer"></span><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
  ${docs.length?`<table id="docTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${esc(d.name)}${d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td>${esc(d.source||'')}</td><td class="hint">${esc(fmtStamp(d.at))}${d.by?' · '+esc(d.by):''}</td><td class="num"><button class="btn sec sm" data-act="dlDoc" data-id="${d.id}">Download</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No documents yet.</div>'}
  <p class="hint">Files are stored in this browser (local mode). In shared mode letters are saved to SharePoint and opened in Word instead of being downloaded.</p></div>`}`;
@@ -4149,17 +4481,80 @@ async function importFirmPrecedents(){
 function tabMatterPrec(b){
  const m=draft;const cloud=state.mode==='cloud';
  if(!m||!m.id){b.innerHTML='<div class="card"><p class="hint">Create the matter first, then you can generate letters from precedents.</p></div>';return;}
- const list=state.precedents.slice().sort((a,b)=>{const am=!(a.matterTypes||[]).length||(a.matterTypes||[]).includes(m.type);const bm=!(b.matterTypes||[]).length||(b.matterTypes||[]).includes(m.type);return (bm-am)||a.name.localeCompare(b.name);});
+ const list=state.precedents.slice();
  b.innerHTML=`<div class="card"><h2>Precedents</h2>
- <p class="sub">${cloud?'Click a precedent to create a letter for this matter. The letter is saved in this matter\'s SharePoint Letters folder and opens in Word. Edits save straight back to SharePoint \u2013 nothing is downloaded to this computer.':'Click a precedent to generate a letter. In local mode the file is downloaded; use shared mode to save it to SharePoint and open it in Word.'}</p>
- <div class="searchbox" style="max-width:420px"><input type="search" id="mpq" placeholder="Search precedents\u2026" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearMpq" id="mpqClear" hidden>&times;</button></div>
+ <p class="sub">${cloud?'Open a folder and click a precedent to create a letter for this matter. The letter is saved in this matter\'s SharePoint Letters folder and opens in Word. Edits save straight back to SharePoint \u2013 nothing is downloaded to this computer.':'Open a folder and click a precedent to generate a letter. In local mode the file is downloaded; use shared mode to save it to SharePoint and open it in Word.'}</p>
+ <div class="row"><div class="searchbox" style="max-width:420px;flex:1"><input type="search" id="mpq" placeholder="Search folders and precedents\u2026" aria-label="Search folders and precedents" autocomplete="off"><button class="clearx" data-act="clearMpq" id="mpqClear" hidden>&times;</button></div><button class="btn sec sm" data-act="mPrecExpand">Expand all</button><button class="btn sec sm" data-act="mPrecCollapse">Collapse all</button><span class="spacer"></span><a class="btn sec sm" href="#/precedents">Add precedents / folders</a></div>
  <div id="mPrecInfo" style="margin-top:10px"></div>
- ${list.length?`<table id="mPrecTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th></th></tr></thead><tbody>
- ${list.map(p=>{const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);
-  const email=isEmailPrec(p);return `<tr class="precrow click" data-act="genMatterPrec" data-id="${p.id}" title="${email?'Create an Outlook draft from this email template':'Create letter from this precedent'}"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">${email?'Create email':'Create letter'}</button></td></tr>`;}).join('')}
- </tbody></table><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
- const inp=$('#mpq');if(inp){const filter=()=>{const q=inp.value.trim();let n=0,rows=$$('#mPrecTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});if($('#mpqClear'))$('#mpqClear').hidden=!q;if($('#mpqNone'))$('#mpqNone').hidden=!(rows.length&&!n);if($('#mpqCount'))$('#mpqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';};inp.addEventListener('input',filter);}
+ ${list.length||folderPaths().length?`<div id="mPrecTable" class="ptree" style="margin-top:10px">${precTreeHtml(list,'gen',{m})}</div><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No folders or precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
+ const inp=$('#mpq');if(inp){precTreeWire('#mPrecTable');inp.addEventListener('input',()=>precFilterTree('#mPrecTable',inp.value,{count:'mpqCount',none:'mpqNone',clear:'mpqClear'}));}
 }
+/* ================= Open / preview in place (shared mode) =================
+   Files stay in the matter's SharePoint folder. Preview reads them into memory (nothing is saved to this computer).
+   Word files: "Edit in browser" = Word for the web on the SharePoint item (autosaves in place), "Open in Word app" = desktop Word on the same item.
+   Emails: the stored .eml / .html copy in the matter's Emails folder is shown here. No download unless asked for. */
+function spFullPath(it){return it&&(it._path||it.fullPath)||'';}
+function modalPreviewShell(title,body,extra){
+ $('#modal').innerHTML=`<h2>${esc(title)}</h2><div id="pvBody" style="min-height:120px">${body}</div><div class="row" style="margin-top:10px">${extra||''}<span class="spacer"></span><button class="btn" data-act="closeModal">Close</button></div>`;
+ $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
+}
+const PV_TYPES={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',txt:'text/plain',csv:'text/plain'};
+let pvUrl=null;
+function pvRevoke(){if(pvUrl){URL.revokeObjectURL(pvUrl);pvUrl=null;}}
+async function previewFile(name,full,webUrl){
+ const ext=(String(name).split('.').pop()||'').toLowerCase();
+ const links=wordLinks({name,webUrl:webUrl||'',_path:full});
+ const btns=(links.web?`<a class="btn sec" href="${esc(links.web)}" target="_blank" rel="noopener" id="pvWeb">${links.word?'Edit in browser':'Open in SharePoint'}</a>`:'')+(links.desktop?` <a class="btn sec" href="${esc(links.desktop)}" id="pvWord" data-word="1">Open in Word app</a>`:'');
+ modalPreviewShell(name,'<div class="hint">Loading preview…</div>',btns);
+ pvRevoke();
+ try{
+  if(PV_TYPES[ext]){
+   const r=await graph('GET',GraphStore.pathUrl(full)+':/content');const raw=await r.blob();const b=new Blob([raw],{type:PV_TYPES[ext]});pvUrl=URL.createObjectURL(b);
+   $('#pvBody').innerHTML=/^image/.test(b.type)?`<img id="pvImg" src="${pvUrl}" style="max-width:100%">`:`<iframe id="pvFrame" src="${pvUrl}" title="${esc(name)}" style="width:100%;height:68vh;border:1px solid #ccd"></iframe>`;
+  }else{
+   const r=await graph('POST',GraphStore.pathUrl(full)+':/preview',{body:{}});const j=await r.json();
+   if(!j.getUrl)throw new Error('No preview available');
+   $('#pvBody').innerHTML=`<iframe id="pvFrame" src="${esc(j.getUrl)}" title="${esc(name)}" style="width:100%;height:68vh;border:1px solid #ccd"></iframe><p class="hint">Preview only. To change it, press <b>Edit in browser</b>. Changes save straight into the matter's SharePoint folder.</p>`;
+  }
+ }catch(e){$('#pvBody').innerHTML=`<div class="infobox">Could not show a preview here (${esc(e.message)}). Use <b>Edit in browser</b> or <b>Open in SharePoint</b> instead.</div>`;}
+}
+/* ---- emails: parse the stored .eml and show it in the matter ---- */
+function mimeDecodeBody(part){
+ const enc=(part.headers['content-transfer-encoding']||'').toLowerCase().trim();let bytes;
+ if(enc==='base64'){const s=atob(part.body.replace(/[^A-Za-z0-9+/=]/g,''));bytes=Uint8Array.from(s,c=>c.charCodeAt(0));}
+ else if(enc==='quoted-printable'){const s=part.body.replace(/=\r?\n/g,'');const out=[];for(let i=0;i<s.length;i++){if(s[i]==='='&&/^[0-9A-Fa-f]{2}$/.test(s.substr(i+1,2))){out.push(parseInt(s.substr(i+1,2),16));i+=2;}else out.push(s.charCodeAt(i)&255);}bytes=Uint8Array.from(out);}
+ else bytes=Uint8Array.from(part.body,c=>c.charCodeAt(0)&255);
+ const cs=((part.headers['content-type']||'').match(/charset="?([^";\s]+)/i)||[])[1]||'utf-8';
+ try{return new TextDecoder(cs).decode(bytes);}catch(e){return new TextDecoder('utf-8').decode(bytes);}
+}
+function mimeParse(raw){
+ const i=raw.search(/\r?\n\r?\n/);const head=i<0?raw:raw.slice(0,i),body=i<0?'':raw.slice(i).replace(/^\r?\n\r?\n/,'');
+ const headers={};head.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/).forEach(l=>{const k=l.indexOf(':');if(k>0)headers[l.slice(0,k).toLowerCase()]=l.slice(k+1).trim();});
+ return {headers,body};
+}
+function mimeFind(part,want,out){
+ const ct=part.headers['content-type']||'text/plain';const b=(ct.match(/boundary="?([^";]+)"?/i)||[])[1];
+ if(/^multipart\//i.test(ct)&&b){const segs=part.body.split('--'+b);segs.slice(1).forEach(s=>{if(/^--/.test(s))return;mimeFind(mimeParse(s.replace(/^\r?\n/,'')),want,out);});return out;}
+ if(/attachment/i.test(part.headers['content-disposition']||''))return out;
+ const t=ct.split(';')[0].trim().toLowerCase();if(t===want&&!out.length)out.push(mimeDecodeBody(part));return out;
+}
+function decodeMimeWords(s){return String(s||'').replace(/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g,(m,cs,e,t)=>{try{const by=e.toLowerCase()==='b'?Uint8Array.from(atob(t),c=>c.charCodeAt(0)):Uint8Array.from(t.replace(/_/g,' ').replace(/=([0-9A-F]{2})/gi,(x,h)=>String.fromCharCode(parseInt(h,16))),c=>c.charCodeAt(0));return new TextDecoder(cs).decode(by);}catch(e){return t;}});}
+function emailPreviewHtml(raw,path){
+ if(/\.html?$/i.test(path))return raw;
+ const root=mimeParse(raw);const html=mimeFind(root,'text/html',[])[0];if(html)return html;
+ const txt=mimeFind(root,'text/plain',[])[0];return '<pre style="font-family:Segoe UI,Arial,sans-serif;white-space:pre-wrap">'+esc(txt||'')+'</pre>';
+}
+async function viewStoredEmail(c){
+ const full=GraphStore.root+'/'+c.path;
+ const frame=document.getElementById('mailFrame');if(!frame)return;
+ try{
+  const r=await graph('GET',GraphStore.pathUrl(full)+':/content');const raw=await r.text();
+  const html=emailPreviewHtml(raw,c.path);
+  /* sandboxed: no scripts, no remote images or links loading */
+  frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><base target="_blank">'+html;
+ }catch(e){frame.srcdoc='<p style="font-family:sans-serif">Could not read the stored copy: '+esc(e.message)+'</p>';}
+}
+function emailItemWebUrl(c){return GraphStore.webUrl&&c.path?GraphStore.webUrl.replace(/\/$/,'')+'/'+encPath(GraphStore.root+'/'+c.path):'';}
 /* ================= Outlook correspondence (Microsoft Graph, delegated) =================
    Emails are filed to SharePoint Matter Files/<matter>/Emails/ as .eml plus a JSON sidecar (and attachments).
    The Email action creates a Graph *draft* (POST /me/messages) and opens it in Outlook. It never auto-sends. */
@@ -4182,9 +4577,11 @@ function tabMail(b){
 function viewCorr(id){
  const c=(draft.correspondence||[]).find(x=>x.id===id);if(!c)return;
  $('#modal').innerHTML=`<h2>${esc(c.subject||'(no subject)')}</h2><table class="kv"><tbody><tr><td>${c.dir==='draft'?'Draft':c.dir==='out'?'Sent':'Received'}</td><td>${esc(fmtStamp(Date.parse(c.date)))}</td></tr><tr><td>From</td><td>${esc(c.from)}</td></tr><tr><td>To</td><td>${esc(c.to)}</td></tr>${c.cc?`<tr><td>Cc</td><td>${esc(c.cc)}</td></tr>`:''}<tr><td>Attachments</td><td>${(c.attachments||[]).map(esc).join(', ')||'none'}</td></tr><tr><td>Saved</td><td>${esc(c.savedBy||'')} · ${esc(fmtStamp(c.savedAt))}</td></tr></tbody></table>
- <pre class="mailbody">${esc(c.bodyText||'')}</pre>
- <div class="row"><span class="spacer"></span>${c.path?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':c.path.endsWith('.json')?'.json':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
+ ${state.mode==='cloud'&&c.path&&!/\.json$/i.test(c.path)?`<iframe id="mailFrame" sandbox="" title="Email" style="width:100%;height:46vh;border:1px solid #ccd;background:#fff" srcdoc="<p style='font-family:sans-serif'>Loading from SharePoint…</p>"></iframe>`:`<pre class="mailbody">${esc(c.bodyText||'')}</pre>`}
+ <div id="mailAtts" class="row" style="margin-top:6px">${state.mode==='cloud'?(c.attachments||[]).map(a=>`<button class="btn sec sm" data-act="spPreview" data-path="${esc(GraphStore.root+'/'+c.path.replace(/[^/]+$/,'')+a)}" data-name="${esc(a)}" data-url="">Preview ${esc(a)}</button>`).join(' '):''}</div>
+ <div class="row"><span class="spacer"></span>${state.mode==='cloud'&&emailItemWebUrl(c)?`<a class="btn sec" id="mailSp" target="_blank" rel="noopener" href="${esc(emailItemWebUrl(c))}">Open in SharePoint</a>`:''}${c.dir==='draft'&&c.webLink?`<a class="btn sec" id="mailDraft" target="_blank" rel="noopener" href="${esc(c.webLink)}">Open draft in Outlook</a>`:''}${c.path&&state.mode!=='cloud'?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':c.path.endsWith('.json')?'.json':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
+ if(state.mode==='cloud'&&c.path&&!/\.json$/i.test(c.path))viewStoredEmail(c);
 }
 /* ---- Browse / search / suggest ---- */
 let mailCtx=null;
@@ -4623,6 +5020,9 @@ function hazlettsSettingsCard(){
   <div class="row" style="margin-top:10px"><button class="btn sec" data-act="saveHazletts" id="btnSaveHazletts">Save Hazletts settings</button><button class="btn sec sm" data-act="resetHazlettsPortal">Use standard portal address</button><span class="hint">Shared with everyone using this company. Open an account or ask about an integration with Hazletts: enquiries@hazlett.com.au · 02 9261 5211.</span></div>
  </div>`;
 }
+/* ---- left navigation: Hazletts opens the portal link saved in Settings ---- */
+function updateHazlettsNav(){const a=document.getElementById('navHazletts');if(!a)return;try{const u=hzCfg().portal;if(hzValidPortal(u))a.href=u;}catch(e){}}
+function focusHazletts(){const c=document.getElementById('hzSettings');if(!c)return;try{c.scrollIntoView();}catch(e){}const i=document.getElementById('hzPortal');if(i)i.focus();}
 async function saveHazlett(){
  const portal=$('#hzPortal').value.trim()||HZ_DEFAULT_PORTAL;
  if(!hzValidPortal(portal)){alert('The portal address must start with https://');return;}
@@ -4630,7 +5030,7 @@ async function saveHazlett(){
  if(/\s/.test(account)&&account.length>40){alert('That does not look like an account number.');return;}
  await saveSettingsMut(s=>{s.hazlett=s.hazlett||{};s.hazlett[state.company]={portal,account,companyCode};});
  let host='';try{host=new URL(portal).hostname;}catch(e){}
- toast(/(^|\.)hazletts?\.com\.au$/i.test(host)?'Hazletts settings saved':'Saved – note this is not a hazlett.com.au address');
+ updateHazlettsNav();toast(/(^|\.)hazletts?\.com\.au$/i.test(host)?'Hazletts settings saved':'Saved – note this is not a hazlett.com.au address');
 }
 /* ================= Time helpers (Sydney) ================= */
 function sydParts(ms){const p=new Intl.DateTimeFormat('en-CA',{timeZone:SYD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));const g=t=>(p.find(x=>x.type===t)||{}).value;return {date:g('year')+'-'+g('month')+'-'+g('day'),time:g('hour')+':'+g('minute')};}
@@ -4642,20 +5042,53 @@ function staffOpts(sel){return staffList().map(s=>`<option value="${esc(s.email)
 /* ================= Side panel: tasks and quick notes ================= */
 const panel={open:LS.get('panelOpen',false),tab:'tasks',mine:true,showDone:false,notesScope:'all'};
 function currentMatterId(){return current.view==='matter'&&draft&&draft.id?draft.id:'';}
+function normEmail(s){return String(s||'').trim().toLowerCase();}
+function normName(s){return String(s||'').trim().toLowerCase();}
+function resolveLocalMe(){
+ const lm=LS.get('localMe',null);
+ if(lm&&lm.email)return {name:lm.name||'Me',email:lm.email};
+ const name=(state.settings&&state.settings.conveyancerName)||'Me';
+ const hit=(state.settings.staff||[]).find(s=>normName(s.name)===normName(name));
+ return hit?{name:hit.name,email:hit.email}:{name:name,email:'me@local'};
+}
+function isMeEmail(email){
+ email=normEmail(email);if(!email)return false;
+ const me=normEmail(state.me&&state.me.email);
+ if(email===me)return true;
+ if(state.mode!=='local')return false;
+ const myName=normName(state.me&&state.me.name);
+ const assName=normName(staffName(email));
+ if(myName&&assName&&myName===assName)return true;
+ const conv=normName(state.settings&&state.settings.conveyancerName);
+ const aliases=new Set();
+ if(me)aliases.add(me);
+ aliases.add('me@local');
+ (state.settings.staff||[]).forEach(s=>{
+  const n=normName(s.name);
+  if((myName&&n===myName)||(conv&&n===conv))aliases.add(normEmail(s.email));
+ });
+ return aliases.has(email);
+}
+function isMyTask(t){return !!(t&&isMeEmail(t.assignee));}
 function taskOverdue(t){return !t.done&&isISO(t.due)&&t.due<todayISO();}
+function taskDueToday(t){return !t.done&&isISO(t.due)&&t.due===todayISO();}
+function taskOutstandingLater(t){return !t.done&&!taskOverdue(t)&&!taskDueToday(t);}
+function sortTasks(a,b){return ((a.due||'9999').localeCompare(b.due||'9999'))||(({High:0,Normal:1,Low:2}[a.priority]||1)-({High:0,Normal:1,Low:2}[b.priority]||1))||String(a.title||'').localeCompare(String(b.title||''));}
+function taskClickIgnored(el,e){if(!e||!e.target)return false;if(e.target.closest('a[href],input,select,textarea'))return true;const b=e.target.closest('button');return !!(b&&b!==el);}
+
 function renderPanel(){
  const el=$('#sidePanel');if(!el)return;document.body.classList.toggle('panel-open',panel.open);
- const btn=$('#panelBtn');const myOpen=state.tasks.filter(t=>!t.done&&t.assignee===state.me.email).length;if(btn)btn.innerHTML='Notes &amp; tasks'+(myOpen?' <span class="count">'+myOpen+'</span>':'');
+ const btn=$('#panelBtn');const myOpen=state.tasks.filter(t=>!t.done&&isMyTask(t)).length;if(btn)btn.innerHTML='Notes &amp; tasks'+(myOpen?' <span class="count">'+myOpen+'</span>':'');
  if(!panel.open){el.innerHTML='';return;}
  const cm=currentMatterId();
  let body='';
  if(panel.tab==='tasks'){
-  const list=state.tasks.filter(t=>(!panel.mine||t.assignee===state.me.email)&&(panel.showDone||!t.done)).sort((a,b)=>(a.done-b.done)||((a.due||'9999').localeCompare(b.due||'9999'))||(({High:0,Normal:1,Low:2}[a.priority]||1)-({High:0,Normal:1,Low:2}[b.priority]||1)));
+  const list=state.tasks.filter(t=>(!panel.mine||isMyTask(t))&&(panel.showDone||!t.done)).sort((a,b)=>(a.done-b.done)||sortTasks(a,b));
   body=`<div class="pform"><input type="text" id="tTitle" placeholder="New task…"><select id="tMatter">${matterOpts(cm)}</select>
    <div class="row" style="flex-wrap:nowrap"><input type="date" id="tDue"><select id="tPri"><option>Normal</option><option>High</option><option>Low</option></select></div>
    <div class="row" style="flex-wrap:nowrap"><select id="tAssignee">${staffOpts(state.me.email)}</select><button class="btn sm" data-act="addTask" id="btnAddTask">Add</button></div></div>
    <div class="row pfilter"><label><input type="radio" name="tf" value="mine" ${panel.mine?'checked':''} data-act="taskFilter"> My tasks</label><label><input type="radio" name="tf" value="all" ${!panel.mine?'checked':''} data-act="taskFilter"> All tasks</label><label><input type="checkbox" id="tShowDone" ${panel.showDone?'checked':''} data-act="taskDoneToggle"> Done</label></div>
-   <div id="taskList">${list.map(t=>`<div class="ptask ${taskOverdue(t)?'overdue':''} ${t.done?'done':''}" data-id="${t.id}"><input type="checkbox" data-act="toggleTask" data-id="${t.id}" ${t.done?'checked':''}><div class="pt"><div class="tt">${esc(t.title)}</div><div class="hint">${t.due?(taskOverdue(t)?'<b>Overdue</b> ':'Due ')+fmtDate(t.due)+' · ':''}${esc(staffName(t.assignee))}${t.priority&&t.priority!=='Normal'?' · <span class="badge '+(t.priority==='High'?'red':'grey')+'">'+esc(t.priority)+'</span>':''}${t.matterId?' · <a href="#/matter/'+t.matterId+'">'+esc((getMatter(t.matterId)||{}).number||'')+'</a>':''}</div></div><button class="btn sec sm" data-act="delTask" data-id="${t.id}" title="Delete">&times;</button></div>`).join('')||'<div class="empty">No tasks.</div>'}</div>`;
+   <div id="taskList">${list.map(t=>`<div class="ptask ${taskOverdue(t)?'overdue':''} ${t.done?'done':''}" data-id="${t.id}"><input type="checkbox" data-act="toggleTask" data-id="${t.id}" ${t.done?'checked':''}><div class="pt" data-act="openTask" data-id="${t.id}" title="Open task"><div class="tt">${esc(t.title)}</div><div class="hint">${t.due?(taskOverdue(t)?'<b>Overdue</b> ':'Due ')+fmtDate(t.due)+' · ':''}${esc(staffName(t.assignee))}${t.priority&&t.priority!=='Normal'?' · <span class="badge '+(t.priority==='High'?'red':'grey')+'">'+esc(t.priority)+'</span>':''}${t.matterId?' · <a href="#/matter/'+t.matterId+'">'+esc((getMatter(t.matterId)||{}).number||'')+'</a>':''}</div></div><button class="btn sec sm" data-act="delTask" data-id="${t.id}" title="Delete">&times;</button></div>`).join('')||'<div class="empty">No tasks.</div>'}</div>`;
  }else{
   const list=state.qnotes.filter(n=>panel.notesScope==='all'||(panel.notesScope==='matter'&&n.matterId===cm)||(panel.notesScope==='general'&&!n.matterId)).sort((a,b)=>b.created-a.created);
   body=`<div class="pform"><textarea id="qText" placeholder="Quick note…" style="min-height:60px"></textarea><div class="row" style="flex-wrap:nowrap"><select id="qMatter">${matterOpts(cm,'General note')}</select><button class="btn sm" data-act="addQNote" id="btnAddQNote">Add</button></div></div>
@@ -4666,13 +5099,83 @@ function renderPanel(){
  const qs=$('#qScope');if(qs)qs.addEventListener('change',()=>{panel.notesScope=qs.value;renderPanel();});
 }
 async function addTask(o){
- const t=Object.assign({id:uid(),title:'',matterId:'',due:'',assignee:state.me.email,priority:'Normal',done:false,doneAt:null,created:Date.now(),createdBy:state.me.name},o);
+ const t=Object.assign({id:uid(),title:'',matterId:'',due:'',assignee:state.me.email,priority:'Normal',notes:'',done:false,doneAt:null,created:Date.now(),createdBy:state.me.name},o);
  await saveRec('tasks',t,{isNew:true});updateBadges();renderPanel();return t;
 }
-function myTasksCard(){
- const list=state.tasks.filter(t=>!t.done&&t.assignee===state.me.email).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,8);
+const dashTasks={mine:false};
+function dashTaskRow(t){
+ const matter=t.matterId?`<a href="#/matter/${t.matterId}">${esc((getMatter(t.matterId)||{}).number||'')}</a>`:'';
+ const due=t.due?(taskOverdue(t)?'<b>Overdue</b> '+fmtDateLong(t.due):taskDueToday(t)?'<b>Today</b>':fmtDateLong(t.due)):'';
+ return `<tr class="click ${taskOverdue(t)?'overdue':taskDueToday(t)?'due-today':''}${t.done?' done':''}" data-act="openTask" data-id="${t.id}"><td class="task-tick"><input type="checkbox" data-act="toggleTask" data-id="${t.id}" ${t.done?'checked':''} title="Mark done"></td><td class="kd-date">${due}</td><td>${esc(t.title)}</td><td>${matter}</td><td>${esc(staffName(t.assignee))}</td><td>${t.priority&&t.priority!=='Normal'?'<span class="badge '+(t.priority==='High'?'red':'grey')+'">'+esc(t.priority)+'</span>':esc(t.priority||'')}</td></tr>`;
+}
+function dashTaskTable(list){
  if(!list.length)return '';
- return `<div class="card"><h2>My tasks</h2><table id="dashTasks"><tbody>${list.map(t=>`<tr class="${taskOverdue(t)?'overdue':''}"><td class="kd-date">${t.due?fmtDateLong(t.due):''}</td><td>${esc(t.title)}</td><td>${t.matterId?`<a href="#/matter/${t.matterId}">${esc((getMatter(t.matterId)||{}).number||'')}</a>`:''}</td><td>${esc(t.priority||'')}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<table class="mt"><thead><tr><th></th><th>Date</th><th>Task</th><th>Matter</th><th>For</th><th>Priority</th></tr></thead><tbody>${list.map(dashTaskRow).join('')}</tbody></table>`;
+}
+function myTasksCard(){
+ const open=(state.tasks||[]).filter(t=>!t.done&&(!dashTasks.mine||isMyTask(t)));
+ const overdue=open.filter(taskOverdue).sort(sortTasks);
+ const today=open.filter(taskDueToday).sort(sortTasks);
+ const later=open.filter(taskOutstandingLater).sort(sortTasks);
+ const bits=[];
+ if(overdue.length)bits.push(`<h3 class="overdue">Overdue (${overdue.length})</h3>${dashTaskTable(overdue)}`);
+ if(today.length)bits.push(`<h3>Due today (${today.length})</h3>${dashTaskTable(today)}`);
+ if(later.length)bits.push(`<h3>Outstanding (${later.length})</h3>${dashTaskTable(later)}`);
+ const parts=[];
+ if(overdue.length)parts.push(overdue.length+' overdue');
+ if(today.length)parts.push(today.length+' due today');
+ if(later.length)parts.push(later.length+' outstanding');
+ return `<div class="card" id="dashTasksCard"><div class="row"><div><h2>Tasks</h2><p class="sub" id="dashTasksSummary">${parts.join(' · ')||'Today and outstanding tasks for the practice.'}</p></div><span class="spacer"></span>
+  <div class="row pfilter" id="dashTaskFilter"><label><input type="radio" name="dtf" value="all" ${!dashTasks.mine?'checked':''} data-act="dashTaskFilter"> All tasks</label><label><input type="radio" name="dtf" value="mine" ${dashTasks.mine?'checked':''} data-act="dashTaskFilter"> My tasks</label></div>
+  <button class="btn sm" data-act="openTask" id="btnDashAddTask">+ Add task</button></div>
+  <div id="dashTasks">${bits.join('')||'<div class="empty" id="dashTasksEmpty">No outstanding tasks.</div>'}</div></div>`;
+}
+function readDue(id){const el=$('#'+id);return parseDMY(el&&el.value)||'';}
+function openTask(el,e){
+ if(taskClickIgnored(el,e))return;
+ const id=el&&el.dataset?el.dataset.id||'':'';
+ const t=id?(state.tasks||[]).find(x=>x.id===id):null;
+ if(id&&!t){toast('That task could not be found.');return;}
+ const x=t?clone(t):{id:'',title:'',matterId:currentMatterId(),due:'',assignee:state.me.email,priority:'Normal',notes:'',done:false};
+ $('#modal').innerHTML=`<h2 id="taskModalTitle">${t?'Task':'New task'}</h2>
+ <div class="fgrid" style="grid-template-columns:1fr 1fr">
+  <div class="span2"><label class="f">Title *</label><input type="text" id="taskTitle" value="${esc(x.title)}"></div>
+  <div><label class="f">Due</label><input type="date" id="taskDue" value="${esc(x.due||'')}"></div>
+  <div><label class="f">Priority</label><select id="taskPri"><option${x.priority==='Normal'?' selected':''}>Normal</option><option${x.priority==='High'?' selected':''}>High</option><option${x.priority==='Low'?' selected':''}>Low</option></select></div>
+  <div><label class="f">Assigned to</label><select id="taskAssignee">${staffOpts(x.assignee||state.me.email)}</select></div>
+  <div class="span2"><label class="f">Matter</label><select id="taskMatter">${matterOpts(x.matterId)}</select></div>
+  <div class="span2"><label class="f">Notes</label><textarea id="taskNotes">${esc(x.notes||'')}</textarea></div>
+  <div><label class="f"><input type="checkbox" id="taskDone" ${x.done?'checked':''}> Done</label></div>
+ </div>
+ ${t?`<p class="hint" id="taskMeta">${x.createdBy?'Added by '+esc(x.createdBy):''}${x.created?' · '+esc(fmtStamp(x.created)):''}${x.doneAt?' · completed '+esc(fmtStamp(x.doneAt))+(x.doneBy?' by '+esc(x.doneBy):''):''}</p>`:''}
+ <div id="taskErr"></div>
+ <div class="row" style="margin-top:12px">${t?`<button class="btn danger sm" data-act="delTask" data-id="${esc(t.id)}" id="btnDelTask">Delete</button>`:''}<span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="saveTask" data-id="${t?esc(t.id):''}" id="btnSaveTask">Save</button></div>`;
+ $('#modalWrap').hidden=false;const md=$('.modal');if(md)md.classList.remove('wide');
+ setTimeout(()=>{const n=$('#taskTitle');if(n)n.focus();},30);
+}
+async function saveTask(el){
+ const id=el&&el.dataset?el.dataset.id||'':'';
+ const title=($('#taskTitle').value||'').trim();
+ if(!title){const err=$('#taskErr');if(err)err.innerHTML='<div class="errbox">Enter a title.</div>';$('#taskTitle').focus();return;}
+ const due=readDue('taskDue'),assignee=$('#taskAssignee').value,priority=$('#taskPri').value||'Normal',matterId=$('#taskMatter').value||'',notes=($('#taskNotes').value||'').trim(),done=!!$('#taskDone').checked;
+ if(id){
+  await mutateRec('tasks',id,t=>{
+   t.title=title;t.due=due;t.assignee=assignee;t.priority=priority;t.matterId=matterId;t.notes=notes;
+   t.done=done;if(done){t.doneAt=t.doneAt||Date.now();t.doneBy=t.doneBy||state.me.name;}else{t.doneAt=null;t.doneBy=null;}
+   t.updated=Date.now();t.updatedBy=state.me.name;
+  });
+  toast('Task saved');
+ }else{
+  await addTask({title,matterId,due,assignee,priority,notes,done,doneAt:done?Date.now():null,doneBy:done?state.me.name:null});
+  toast('Task added');
+ }
+ closeModal();
+ refreshTasksView();
+}
+function refreshTasksView(){
+ updateBadges();renderPanel();
+ if(current.view==='dashboard')viewDashboard();
+ else if(current.view==='matter'&&draft){const w=$('#matterWidgets');if(w)w.outerHTML=matterWidgets(getMatter(draft.id)||draft);}
 }
 
 /* ================= Phone messages ================= */
@@ -4683,12 +5186,18 @@ function viewPhone(q){
  current={view:'phone'};
  const list=state.memos.filter(x=>(phFilter.who==='all'||x.forEmail===state.me.email)&&(phFilter.status==='all'||(phFilter.status==='open'?x.status!=='Done':x.status===phFilter.status))).sort((a,b)=>b.at-a.at);
  app().innerHTML=`<div class="row"><div><h1>Phone messages</h1><p class="sub">Call memos for incoming and outgoing calls. ${unactionedForMe()} new message(s) for you.</p></div><span class="spacer"></span><button class="btn" data-act="newMemo" id="btnNewMemo">+ New phone message</button></div>
- <div class="card"><div class="row"><select id="phWho" style="max-width:200px"><option value="me"${phFilter.who==='me'?' selected':''}>For me</option><option value="all"${phFilter.who==='all'?' selected':''}>Everyone</option></select>
- <select id="phStatus" style="max-width:200px"><option value="open"${phFilter.status==='open'?' selected':''}>Not done</option><option value="New"${phFilter.status==='New'?' selected':''}>New</option><option value="Actioned"${phFilter.status==='Actioned'?' selected':''}>Actioned</option><option value="Done"${phFilter.status==='Done'?' selected':''}>Done</option><option value="all"${phFilter.status==='all'?' selected':''}>All</option></select></div>
- ${list.length?`<table id="memoTable" style="margin-top:10px"><thead><tr><th>When</th><th></th><th>Name / number</th><th>Matter</th><th>Message</th><th>For</th><th>Status</th></tr></thead><tbody>${list.map(x=>`<tr class="click ${x.urgency==='Urgent'&&x.status==='New'?'overdue':''}" data-act="openMemo" data-id="${x.id}"><td class="hint">${esc(fmtStamp(x.at))}</td><td><span class="badge ${x.dir==='out'?'green':''}">${x.dir==='out'?'Outgoing':'Incoming'}</span>${x.urgency==='Urgent'?' <span class="badge red">Urgent</span>':''}</td><td><b>${esc(x.name)}</b><div class="hint">${esc(x.number||'')}${x.company?' · '+esc(x.company):''}</div></td><td>${x.matterId?esc((getMatter(x.matterId)||{}).number||''):''}</td><td>${esc((x.message||'').slice(0,90))}<div class="hint">${esc(x.action||'')}</div></td><td>${esc(staffName(x.forEmail))}</td><td>${statusBadgeMemo(x.status)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No phone messages.</div>'}</div>`;
+ <div class="rtabs" id="phTabs" role="tablist" aria-label="Message status">${tabBtns(phStatusTabs(),phFilter.status,'phTab','st')}</div>
+ <div class="mhead"><span class="mh" id="phHead"></span><span class="spacer"></span><label hidden>Show <select id="phWho"><option value="me"${phFilter.who==='me'?' selected':''}>For me</option><option value="all"${phFilter.who==='all'?' selected':''}>Everyone</option></select> <select id="phStatus"><option value="open"${phFilter.status==='open'?' selected':''}>Not done</option><option value="New"${phFilter.status==='New'?' selected':''}>New</option><option value="Actioned"${phFilter.status==='Actioned'?' selected':''}>Actioned</option><option value="Done"${phFilter.status==='Done'?' selected':''}>Done</option><option value="all"${phFilter.status==='all'?' selected':''}>All</option></select></label></div>
+ <div class="mwrap"><div class="mtree" id="phTree" aria-label="Whose messages">${treeBtns(phWhoTree(),phFilter.who,'phWho','who')}</div><div class="mbody">
+ ${list.length?`<table class="mt" id="memoTable"><thead><tr><th class="tagc"></th><th>When</th><th></th><th>Name / number</th><th>Matter</th><th>Message</th><th>For</th><th>Status</th></tr></thead><tbody>${list.map(x=>`<tr class="click ${x.urgency==='Urgent'&&x.status==='New'?'overdue':''}" data-act="openMemo" data-id="${x.id}"><td class="tagc"><span class="${x.status==='New'?'tag-red':x.status==='Actioned'?'tag-amber':'tag-green'}" title="${esc(x.status)}"></span></td><td class="hint">${esc(fmtStamp(x.at))}</td><td><span class="badge ${x.dir==='out'?'green':''}">${x.dir==='out'?'Outgoing':'Incoming'}</span>${x.urgency==='Urgent'?' <span class="badge red">Urgent</span>':''}</td><td><b>${esc(x.name)}</b><div class="hint">${esc(x.number||'')}${x.company?' · '+esc(x.company):''}</div></td><td>${x.matterId?esc((getMatter(x.matterId)||{}).number||''):''}</td><td>${esc((x.message||'').slice(0,90))}<div class="hint">${esc(x.action||'')}</div></td><td>${esc(staffName(x.forEmail))}</td><td>${statusBadgeMemo(x.status)}</td></tr>`).join('')}</tbody></table><p class="hint">${list.length} message(s) shown.</p>`:'<div class="empty">No phone messages.</div>'}</div></div>`;
+ $('#phHead').textContent=(({open:'Not done',New:'New',Actioned:'Actioned',Done:'Done',all:'All messages'})[phFilter.status]||'Messages')+' ('+list.length+')'+(phFilter.who==='me'?' – for me':' – everyone');
  $('#phWho').addEventListener('change',e=>{phFilter.who=e.target.value;viewPhone();});$('#phStatus').addEventListener('change',e=>{phFilter.status=e.target.value;viewPhone();});
  if(q&&q.get&&q.get('new'))openMemo(null);
 }
+function phStatusOk(x,st){return st==='all'||(st==='open'?x.status!=='Done':x.status===st);}
+function phWhoOk(x,w){return w==='all'||x.forEmail===state.me.email;}
+function phStatusTabs(){const base=state.memos.filter(x=>phWhoOk(x,phFilter.who));return [['open','Not done'],['New','New'],['Actioned','Actioned'],['Done','Done'],['all','All']].map(([v,l])=>[v,l,base.filter(x=>phStatusOk(x,v)).length]);}
+function phWhoTree(){const base=state.memos.filter(x=>phStatusOk(x,phFilter.status));return [['me','For me'],['all','Everyone']].map(([v,l])=>[v,l,base.filter(x=>phWhoOk(x,v)).length]);}
 function statusBadgeMemo(s){return '<span class="badge '+(s==='New'?'red':s==='Actioned'?'amber':'green')+'">'+esc(s)+'</span>';}
 const ACTIONS=['Please call back','Will call again','Returned your call','For your information','Please email','Other'];
 let memoBase=null;
@@ -4749,7 +5258,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.8.0-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.9.0-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
@@ -5000,7 +5509,7 @@ const actions={
  openMatterContact:async el=>{const sel=el.closest('.row')&&el.closest('.row').querySelector('select');const id=(sel&&sel.value)||el.dataset.id||(draft&&el.dataset.field&&draft[el.dataset.field])||'';const c=await ensureFullContact(id);if(!c){toast('Choose a contact first');return;}openContactModal(c,{field:el.dataset.field,fromMatter:true});},
  deleteContact:el=>deleteContact(el.dataset.id),
  saveContact:()=>saveContactFromModal(),
- closeModal:()=>closeModal(),
+ closeModal:()=>{closeModal();if(typeof pvRevoke==='function')pvRevoke();},
  resetSettlement:()=>{draft.dates.settlement=defaultSettlement(draft);draft.dates.settlementAuto=true;setDirty(true);renderTab();},
  nextBizSettlement:()=>{draft.dates.settlement=nextBusinessDay(draft.dates.settlement);draft.dates.settlementAuto=false;setDirty(true);renderTab();},
  addCustomDate:()=>{draft.customDates=draft.customDates||[];draft.customDates.push({id:uid(),label:'',date:'',done:false});setDirty(true);renderTab();},
@@ -5047,6 +5556,17 @@ const actions={
  previewContactsOneDrive:()=>previewContactsOneDrive(),
  importSmokeballContacts:()=>importSmokeballContacts(),
  uploadPrec:()=>precModal(null,'docx'),
+ newFolder:el=>newFolderModal(el.dataset.path||''),
+ saveFolder:()=>saveNewFolder(),
+ precAddHere:el=>{pAddFolder=el.dataset.path||'';precModal(null,el.dataset.kind);},
+ movePrec:el=>movePrecModal(el.dataset.id),
+ saveMove:el=>saveMovePrec(el.dataset.id),
+ renameFolder:el=>renameFolder(el.dataset.path),
+ delFolder:el=>deleteFolder(el.dataset.path),
+ precExpand:()=>precExpandAll('#precTable',true),
+ precCollapse:()=>precExpandAll('#precTable',false),
+ mPrecExpand:()=>precExpandAll('#mPrecTable',true),
+ mPrecCollapse:()=>precExpandAll('#mPrecTable',false),
  editPrec:el=>{const p=getRec('precedents',el.dataset.id);precModal(p,p.kind);},
  delPrec:async el=>{const p=getRec('precedents',el.dataset.id);if(!confirm('Delete precedent "'+p.name+'" for everyone?'))return;await deleteRec('precedents',p.id);viewPrecedents();},
  dlPrec:async el=>{const p=getRec('precedents',el.dataset.id);if(p.kind==='docx')downloadBlob(await STORE.getFile(p.filePath),p.fileName||safeName(p.name)+'.docx');else downloadBlob(new Blob([(p.subject?'Subject: '+p.subject+'\n\n':'')+(p.body||'')],{type:'text/plain'}),safeName(p.name)+'.txt');},
@@ -5067,6 +5587,26 @@ const actions={
  refreshSeeds:()=>refreshSeeds(),
  clearPq:()=>{pFilter.q='';$('#pq').value='';filterPrecRows();$('#pq').focus();},
  clearMq:()=>{listFilter.q='';$('#mq').value='';renderMatterList();$('#mq').focus();},
+ mSearch:()=>{const i=$('#mq');listFilter.q=i?i.value:'';renderMatterList();if(i)i.focus();},
+ clearFilters:()=>{listFilter.q='';listFilter.type='';listFilter.status='open';viewMatters();},
+ mType:el=>{listFilter.type=el.dataset.type||'';renderMatterList();},
+ mFolder:el=>{listFilter.status=el.dataset.status;renderMatterList();},
+ quickSearch:()=>quickSearch(),
+ cSearch:()=>{const i=$('#cq');cFilter.q=i?i.value:'';renderContactList();if(i)i.focus();},
+ cClear:()=>{cFilter.q='';cFilter.cat='';cFilter.grp='';viewContacts();},
+ clearCq:()=>{cFilter.q='';$('#cq').value='';renderContactList();$('#cq').focus();},
+ cTab:el=>{cFilter.cat=el.dataset.cat||'';renderContactList();},
+ cGroup:el=>{cFilter.grp=el.dataset.grp||'';renderContactList();},
+ phTab:el=>{phFilter.status=el.dataset.st;viewPhone();},
+ phWho:el=>{phFilter.who=el.dataset.who;viewPhone();},
+ pSearch:()=>{const i=$('#pq');if(i){pFilter.q=i.value;filterPrecRows();i.focus();}},
+ pClear:()=>{pFilter.q='';pFilter.type='';viewPrecedents();},
+ pTab:el=>{pFilter.type=el.dataset.type||'';viewPrecedents();},
+ precJump:el=>precJump(el),
+ jumpTo:el=>{const t=document.getElementById(el.dataset.target);if(t){$$('#secTree button').forEach(b=>b.classList.toggle('active',b===el));t.scrollIntoView();}},
+ aSearch:()=>{invFilter.q=$('#invQ').value;viewAccounting();},
+ aClear:()=>{invFilter.q='';invFilter.status='';viewAccounting();},
+ aTab:el=>{invFilter.status=el.dataset.st||'';viewAccounting();},
  clearMpq:()=>{if($('#mpq')){$('#mpq').value='';$('#mpq').dispatchEvent(new Event('input'));$('#mpq').focus();}},
  clearInvQ:()=>{invFilter.q='';viewAccounting();},
  newInvoice:()=>{if(!draft||!draft.id)return;invEdit=blankInvoice(draft);invEdit._matterId=draft.id;renderTab();},
@@ -5105,6 +5645,7 @@ const actions={
  dlPath:async el=>{downloadBlob(await STORE.getFile(el.dataset.path),el.dataset.name);},
  /* mail */
  viewCorr:el=>viewCorr(el.dataset.id),
+ spPreview:el=>previewFile(el.dataset.name,el.dataset.path,el.dataset.url),
  mailBrowse:()=>mailBrowse(),
  mailSearch:()=>mailLoad($('#mbQ').value.trim()),
  mailSuggest:()=>mailSuggest(),
@@ -5130,7 +5671,10 @@ const actions={
  taskDoneToggle:el=>{panel.showDone=el.checked;renderPanel();},
  addTask:async()=>{const t=$('#tTitle').value.trim();if(!t){$('#tTitle').focus();return;}await addTask({title:t,matterId:$('#tMatter').value,due:parseDMY($('#tDue').value)||'',assignee:$('#tAssignee').value,priority:$('#tPri').value});toast('Task added');if(current.view==='dashboard')viewDashboard();},
  toggleTask:async el=>{const on=el.checked;await mutateRec('tasks',el.dataset.id,t=>{t.done=on;t.doneAt=on?Date.now():null;t.doneBy=on?state.me.name:null;});renderPanel();if(current.view==='dashboard')viewDashboard();},
- delTask:async el=>{if(!confirm('Delete this task?'))return;await deleteRec('tasks',el.dataset.id);renderPanel();},
+ dashTaskFilter:el=>{dashTasks.mine=el.value==='mine';if(current.view==='dashboard')viewDashboard();},
+ openTask:(el,e)=>openTask(el,e),
+ saveTask:el=>saveTask(el),
+ delTask:async el=>{if(!confirm('Delete this task?'))return;await deleteRec('tasks',el.dataset.id);if(typeof closeModal==='function')closeModal();refreshTasksView();},
  addQNote:async()=>{const t=$('#qText').value.trim();if(!t)return;await saveRec('qnotes',{id:uid(),text:t,matterId:$('#qMatter').value,created:Date.now(),by:state.me.name},{isNew:true});renderPanel();toast('Note added');},
  delQNote:async el=>{if(!confirm('Delete this note?'))return;await deleteRec('qnotes',el.dataset.id);renderPanel();},
  /* phone */
@@ -5152,6 +5696,15 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('#modalWrap').hidden)closeModal();
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&current.view==='matter'){e.preventDefault();saveDraft();}
 });
+/* Quick search (top of the page) uses the same matter search as the Matters page */
+function quickSearch(){
+ const i=$('#quickQ');const v=i?i.value.trim():'';listFilter.q=v;
+ if(v&&listFilter.status==='open'&&state.matters.some(m=>CLOSED.includes(m.status)&&matterMatches(m,v))&&!state.matters.some(m=>!CLOSED.includes(m.status)&&matterMatches(m,v)))listFilter.status='';
+ setMenu(false);
+ if(i&&v)i.value='';
+ if((location.hash||'').replace(/\?.*$/,'')==='#/matters'){viewMatters();const q=$('#mq');if(q)q.focus();}else go('#/matters');
+}
+$('#quickQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();quickSearch();}});
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)await importBackup(f);});
 window.addEventListener('beforeunload',e=>{if(draftDirty){e.preventDefault();e.returnValue='';}});
 window.addEventListener('afterprint',()=>{$('#printArea').innerHTML='';});
@@ -5162,7 +5715,7 @@ async function startMode(fromSettings){
  if(mode==='cloud'){
   try{
    const signed=await AUTH.init();
-   if(!signed){app().innerHTML='<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><h2>Sign in to Auswide Matter Manager</h2><p>Use your Microsoft 365 work account.</p><button class="btn" data-act="signIn" id="btnSignIn">Sign in with Microsoft</button>'+(isStandaloneMode()?'<p class="hint" id="standaloneHint">You will be taken to the Microsoft sign-in page and brought straight back to this app.</p>':'')+'<p class="hint" style="margin-top:16px"><a href="#/settings" data-act="useLocalNow">Use local mode instead</a></p></div>';return;}
+   if(!signed){app().innerHTML='<div class="card signin" style="max-width:560px;margin:40px auto;text-align:center"><h2>Sign in to Auswide Matter Manager</h2><p>Use your Microsoft 365 work account.</p><button class="btn" data-act="signIn" id="btnSignIn">Sign in with Microsoft</button>'+(isStandaloneMode()?'<p class="hint" id="standaloneHint">You will be taken to the Microsoft sign-in page and brought straight back to this app.</p>':'')+'<p class="hint" style="margin-top:16px"><a href="#/settings" data-act="useLocalNow">Use local mode instead</a></p></div>';return;}
    STORE=GraphStore;state.mode='cloud';state.company='c1';await GraphStore.init();await loadAll();
    await migrateCompanies();
    if(state.me.email&&!(state.settings.staff||[]).some(x=>x.email===state.me.email)){const join=LS.get('joinCompany',null);await saveSettingsMut(s=>{const first=!(s.staff||[]).length;s.staff=(s.staff||[]).concat([{name:state.me.name,email:state.me.email,companies:first?companies().map(c=>c.id):[join&&companyById(join)?join:'c1']}]);});}
@@ -5176,7 +5729,7 @@ async function startMode(fromSettings){
  }else{
   STORE=LocalStore;state.mode='local';state.company='c1';await LocalStore.init();await loadAll();
   await migrateCompanies();pickStartCompany();if(state.company!=='c1')await loadAll();
-  const lm=LS.get('localMe',null);state.me=lm||{name:state.settings.conveyancerName||'Me',email:'me@local'};
+  state.me=resolveLocalMe();
   if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{});}
  }
  renderBrand();updateSyncBadge();updateBadges();
@@ -5201,7 +5754,7 @@ async function init(){
 actions.signIn=()=>AUTH.login();
 actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 /* Test hooks (used by automated tests only) */
-window.AWMM={FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.8',appVersion:APP_VERSION,PWA,chooseAuthFlow,isStandaloneMode,pwaPlatform,AUTH,hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
+window.AWMM={folderPaths,precFolderOf,cleanFolderPath,previewFile,mutateRec,matterFolder,emailPreviewHtml,FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.9',appVersion:APP_VERSION,PWA,chooseAuthFlow,isStandaloneMode,pwaPlatform,AUTH,hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
 pwaInit();
 init();
 })();

@@ -8,53 +8,58 @@
 <!-- Office.js must be loaded from Microsoft's CDN (Microsoft requirement for add-ins). -->
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <style>
-:root{--navy:#14284b;--navy2:#1f3a68;--ink:#1c2533;--muted:#5d6b80;--line:#dde3ec;--bg:#f4f6fa;--white:#fff;--red:#b42318;--redbg:#fdecea;--amber:#8a5a00;--amberbg:#fff4d6;--green:#1e7b4a;--greenbg:#e6f4ec;--blue:#2457a6}
+:root{--rail:#e8ebf0;--accent:#f0a832;--navy:#14284b;--navy2:#1f3a68;--ink:#1c2533;--muted:#5d6b80;--line:#dde3ec;--bg:#eceff3;--white:#fff;--red:#b42318;--redbg:#fdecea;--amber:#8a5a00;--amberbg:#fff4d6;--green:#1e7b4a;--greenbg:#e6f4ec;--blue:#2457a6}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14.5px;line-height:1.45}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.4}
 a{color:var(--blue)}
-.topbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:10px 20px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.brand{display:flex;align-items:center;gap:10px;min-width:230px}
-.logo{width:38px;height:38px;border-radius:8px;background:#fff;color:var(--navy);font-weight:800;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
-.bname{font-weight:700;font-size:16px}
-.bsub{font-size:12px;opacity:.8;letter-spacing:.3px}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav a{color:#dfe7f5;text-decoration:none;padding:7px 12px;border-radius:6px;font-weight:500}
-nav a:hover{background:rgba(255,255,255,.1)}
-nav a.active{background:#fff;color:var(--navy)}
-.hbtns{display:flex;gap:8px}
-.banner{padding:8px 20px;font-size:13.5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#eef2f8;color:var(--navy)}
+.topbar{background:#fff;color:var(--ink);display:flex;align-items:center;gap:14px;padding:6px 14px;flex-wrap:wrap;position:sticky;top:0;z-index:20;border-bottom:1px solid #d3d9e2}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:32px;height:32px;border-radius:6px;background:#fff;border:2px solid var(--accent);color:var(--navy);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;letter-spacing:.3px}
+.bname{font-weight:700;font-size:15px;color:var(--navy)}
+.bsub{font-size:11.5px;color:var(--muted);letter-spacing:.2px}
+.quick{flex:1 1 200px;max-width:440px;min-width:120px;display:flex;gap:6px;margin:0}
+.quick input{border-radius:16px;padding:5px 12px;background:#f4f6f9}
+.quick .qgo{display:none}
+nav{display:flex;gap:2px;flex-wrap:wrap;flex:1}
+nav a{color:#3d4a5e;text-decoration:none;padding:7px 12px;border-radius:4px;font-weight:500}
+nav a:hover{background:#dde3ea}
+nav a.active{background:#fff;color:var(--blue)}
+.nl{display:block}
+.navsub{font-size:11px!important;font-weight:400!important}
+.hbtns{display:flex;gap:6px;align-items:center;margin-left:auto}
+.banner{padding:6px 14px;font-size:13.5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#eef2f8;color:var(--navy)}
 .banner.warn{background:var(--amberbg);color:var(--amber);border-color:#f1d9a0}
 .banner b{font-weight:600}
-main{max-width:1240px;margin:0 auto;padding:22px 20px 60px}
-h1{font-size:22px;margin:0 0 4px;color:var(--navy)}
+main{max-width:none;margin:10px 12px 20px;background:#fff;border:1px solid #d3d9e2;padding:16px 18px 60px;min-height:70vh}
+h1{font-size:20px;margin:0 0 4px;color:var(--navy)}
 h2{font-size:17px;margin:0 0 10px;color:var(--navy)}
 h3{font-size:15px;margin:14px 0 8px;color:var(--navy)}
 .sub{color:var(--muted);margin:0 0 16px}
-.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:6px;padding:7px 13px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;padding:7px 13px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--navy2)}
 .btn.sec{background:#fff;color:var(--navy)}
 .btn.sec:hover{background:#eef2f8}
-.btn.light{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
-.btn.light:hover{background:rgba(255,255,255,.12)}
+.btn.light{background:#fff;border-color:#c7d0dd;color:var(--navy)}
+.btn.light:hover{background:#eef2f8}
 .btn.danger{background:#fff;color:var(--red);border-color:var(--red)}
 .btn.danger:hover{background:var(--redbg)}
 .btn.sm{padding:3px 9px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .spacer{flex:1}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px}
 .grid{display:grid;gap:16px}
 .g4{grid-template-columns:repeat(4,1fr)}
 .g2{grid-template-columns:1fr 1fr}
 @media (max-width:900px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
-.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.stat .n{font-size:28px;font-weight:700;color:var(--navy)}
+.stat{background:#f7f9fb;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px;padding:10px 14px}
+.stat .n{font-size:26px;font-weight:700;color:var(--navy)}
 .stat .l{color:var(--muted);font-size:13px}
 .stat.red .n{color:var(--red)}
 table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;background:#f8fafc}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:#4b5565;font-weight:600;background:#f4f6f9;border-bottom:1px solid #c9d1dc;border-right:1px solid #e3e8ef}
 tr.click{cursor:pointer}
 tr.click:hover td{background:#f3f6fb}
 tr.overdue td{background:var(--redbg);color:var(--red)}
@@ -139,7 +144,7 @@ textarea{min-height:80px;resize:vertical}
 input.invalid{border-color:var(--red);background:var(--redbg)}
 /* ---- v2 additions ---- */
 nav a .count,#panelBtn .count,#phoneBadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#d92d20;color:#fff;font-size:11.5px;font-weight:700;text-align:center;margin-left:4px;line-height:18px}
-.syncbadge{font-size:12px;padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.14);color:#e8eef8;cursor:pointer;white-space:nowrap}
+.syncbadge{font-size:12px;padding:3px 9px;border-radius:12px;background:#eef1f5;color:#3d4a5e;cursor:pointer;white-space:nowrap}
 .syncbadge.amber{background:#f5c04a;color:#3b2a00}.syncbadge.red{background:#d92d20;color:#fff}
 .modal.wide{max-width:980px}
 .mailbody{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:13.5px;max-height:45vh;overflow:auto;margin:10px 0}
@@ -159,18 +164,25 @@ body.panel-open main,body.panel-open .banner,body.panel-open .topbar{margin-righ
 .pform input,.pform select,.pform textarea{padding:6px 8px;font-size:13.5px}
 .pfilter{font-size:13px;margin:6px 0;gap:10px}
 .ptask{display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--line)}
-.ptask .pt{flex:1}.ptask .tt{font-weight:500}
+.ptask .pt{flex:1;cursor:pointer;border-radius:4px;padding:1px 2px}.ptask .tt{font-weight:500}
+.ptask .pt:hover{background:#f3f6fb}
 .ptask.overdue{background:var(--redbg)}.ptask.overdue .tt,.ptask.overdue .hint{color:var(--red)}
+.ptask.overdue .pt:hover{background:#f8d7d3}
 .ptask.done .tt{text-decoration:line-through;color:var(--muted)}
+#dashTasks h3{font-size:14px;margin:14px 0 6px;color:var(--navy)}
+#dashTasks h3:first-child{margin-top:4px}
+#dashTasks h3.overdue{color:var(--red)}
+#dashTasks td.task-tick{width:28px;vertical-align:middle}
+#dashTasksCard .pfilter{margin:0}
 .pnote{border-bottom:1px solid var(--line);padding:6px 2px}.pnote .body{white-space:pre-wrap;font-size:13.5px}
-#panelBtn{background:#fff;color:var(--navy);border-color:#fff}
+#panelBtn{background:#fff;color:var(--navy);border-color:#c7d0dd}
 @media print{#sidePanel{display:none!important}body.panel-open main{margin-right:0}}
 .pa.memo table.kv td{font-size:12.5pt}
 nav a{white-space:nowrap}
 body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 #btnImport{display:none}
-.brand .blogo{height:38px;max-width:120px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 4px}
-.companysel{display:block;margin-top:1px;padding:3px 6px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;max-width:230px}
+.brand .blogo{height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:4px;padding:2px 4px}
+.companysel{display:block;margin-top:1px;padding:3px 6px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border-radius:4px;border:1px solid #c7d0dd;background:#fff;color:var(--navy);max-width:230px}
 .companysel option{color:#000;font-weight:400}
 .brand label.bsub{display:block;cursor:pointer}
 .searchbox{position:relative;display:flex;align-items:center}
@@ -217,15 +229,23 @@ html.standalone body{overscroll-behavior-y:none}
  .brand .blogo{height:34px;max-width:96px}
  .brand .bname{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
  .companysel{max-width:100%;min-height:44px;font-size:16px}
- .menubtn{display:inline-flex;align-items:center;gap:6px;order:2;min-height:44px;min-width:44px;padding:0 14px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
- body.nav-open .menubtn{background:#fff;color:var(--navy)}
- nav{display:none;order:3;flex:0 0 100%;flex-direction:column;gap:2px;margin-top:4px}
+ .menubtn{display:inline-flex;align-items:center;gap:6px;order:2;min-height:44px;min-width:44px;padding:0 14px;border:1px solid #c7d0dd;background:#fff;color:var(--navy);border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+ body.nav-open .menubtn{background:var(--navy);color:#fff}
+ nav{display:none;order:4;flex:0 0 100%;flex-direction:column;gap:2px;margin-top:4px}
  body.nav-open nav{display:flex}
- nav a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:8px 12px;font-size:16px}
+ nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px;font-size:16px}
+ nav a .ni{flex:0 0 auto;width:22px;height:22px}
+ nav a .nl{flex:1}
+ nav a.active{background:#e8f0fc;color:var(--blue)}
+ nav a.navsub{min-height:32px;padding:4px 12px 4px 46px;font-size:13.5px!important}
+ .quick{display:none;order:3;flex:0 0 100%;max-width:none}
+ body.nav-open .quick{display:flex}
+ .quick .qgo{display:inline-block;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;padding:0 14px;font:inherit;cursor:pointer;min-height:40px}
+ .quick input{font-size:16px;min-height:40px}
  .hbtns{display:contents}
  #panelBtn,#btnExport,.syncbadge{display:none}
- body.nav-open #panelBtn,body.nav-open #btnExport{display:inline-flex;order:4;flex:1 1 45%;justify-content:center;align-items:center}
- body.nav-open .syncbadge{display:inline-flex;order:5;flex:1 1 100%;min-height:44px;align-items:center;justify-content:center;white-space:normal;text-align:center}
+ body.nav-open #panelBtn,body.nav-open #btnExport{display:inline-flex;order:5;flex:1 1 45%;justify-content:center;align-items:center}
+ body.nav-open .syncbadge{display:inline-flex;order:6;flex:1 1 100%;min-height:44px;align-items:center;justify-content:center;white-space:normal;text-align:center}
  body.panel-open #btnExport{display:none}
  /* ---- page ---- */
  main{padding:14px calc(12px + env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
@@ -303,6 +323,143 @@ html.standalone body{overscroll-behavior-y:none}
 @media (max-width:380px){
  .brand .bsub{display:none}
 }
+/* Precedent folders (triConvey-style tree) */
+.ptree details.pfolder{border-left:2px solid #d6deeb;margin:4px 0 4px 0;padding-left:8px}
+.ptree details.pfolder>summary{margin:2px 0;font-weight:500;min-height:30px}
+.ptree details.pfolder>summary b{font-weight:700}
+.ptree .pfico{margin-right:4px}
+.ptree .pfbody{padding:2px 0 4px 6px}
+.ptree .pftools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
+.ptree table.ptab{width:100%;margin:2px 0 6px}
+.ptree details.pf-unfiled{border-left-color:#d89a00}
+
+/* ---- Left navigation rail (desktop) and triConvey-style work area ---- */
+nav a .ni{display:block}
+nav a{position:relative}
+@media (min-width:761px){
+ body{padding-left:88px}
+ .topbar{flex-wrap:nowrap;margin-left:-88px;padding-left:102px;height:50px}
+ .brand{flex:0 1 auto;overflow:hidden}
+ .brand .bname,.brand .bsub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .hbtns{flex:0 0 auto}
+ nav{position:fixed;left:0;top:50px;bottom:0;width:88px;flex:none;flex-direction:column;flex-wrap:nowrap;gap:1px;background:var(--rail);border-right:1px solid #cfd6df;padding:6px 0;overflow-y:auto;z-index:15}
+ nav a{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:9px 4px 7px;border-radius:0;border-left:4px solid transparent;font-size:11.5px;line-height:1.15;color:#4b5565;white-space:normal}
+ nav a:hover{background:#dbe0e7}
+ nav a.active{background:#fff;color:var(--blue);border-left-color:var(--accent)}
+ nav a.navsub{padding:0 4px 8px;margin-top:-6px;font-size:10.5px!important;color:var(--blue);text-decoration:underline}
+ nav a.navsub:hover{background:transparent}
+ #phoneBadge{position:absolute;top:4px;right:10px;margin:0}
+ body.panel-open .topbar{margin-right:340px}
+}
+@media (min-width:761px) and (max-width:1000px){.brand .blogo,.brand .logo,.bsub{display:none}}
+.tlink{color:var(--blue);font-size:13px;text-transform:uppercase;letter-spacing:.3px;background:none;border:0;padding:0;font-family:inherit;cursor:pointer;text-decoration:none}
+.tlink:hover{text-decoration:underline}
+.mfind{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+.mfind .searchbox{flex:1 1 300px;max-width:560px}
+.rtabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #c9d1dc;margin:6px 0 0}
+.rtabs button{display:inline-flex;gap:8px;align-items:center;border:1px solid #d3d9e2;border-bottom:0;background:#f4f6f9;font:inherit;padding:6px 14px;cursor:pointer;color:#3d4a5e;border-radius:4px 4px 0 0}
+.rtabs button.active{background:#fff;font-weight:600;position:relative;top:1px;border-color:#c9d1dc}
+.rtabs .cnt{background:#8892a2;color:#fff;border-radius:11px;min-width:24px;padding:0 7px;text-align:center;font-size:12px;line-height:20px;font-weight:600}
+.rtabs button.active .cnt{background:#4b5565}
+.mhead{display:flex;align-items:center;gap:10px;margin:12px 0 8px;flex-wrap:wrap}
+.mhead .mh{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#3d4a5e}
+.mhead label{font-size:12.5px;color:var(--muted)}
+.mhead select{width:auto;padding:3px 6px}
+.mwrap{display:flex;gap:10px;align-items:flex-start}
+.mtree{flex:0 0 190px;border:1px solid var(--line);padding:6px 4px;background:#fff;min-height:120px}
+.mtree button{white-space:nowrap;display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;background:none;font:inherit;padding:3px 6px;cursor:pointer;color:var(--ink)}
+.mtree button.sub{padding-left:22px}
+.mtree button:hover{background:#eef2f8}
+.mtree button.active{background:#dbe7f8;font-weight:600}
+.mtree .fico{display:inline-block;width:14px;height:10px;background:#f0c35c;border:1px solid #d7a73a;border-radius:2px;flex:0 0 auto}
+.mtree .tcount{margin-left:auto;color:var(--muted);font-size:12px}
+.mwrap #mlist{flex:1;min-width:0;overflow-x:auto}
+table.mt td.tagc{padding:0;width:6px;border-right:0}
+table.mt td.tagc span{display:block;width:5px;height:100%;min-height:26px}
+table.mt th.tagc{width:6px;padding:0;border-right:0}
+.tag-open{background:#2f6fd0}.tag-amber{background:#e0a21a}.tag-green{background:#2e9d62}.tag-grey{background:#9aa3b2}
+@media (max-width:760px){
+ .mwrap{flex-direction:column}
+ .mtree{flex:none;width:100%;display:flex;flex-wrap:wrap;gap:4px}
+ .mtree button,.mtree button.sub{width:auto;padding:6px 10px;border:1px solid var(--line)}
+ .rtabs button{padding:8px 10px}
+ main{margin:0;border-left:0;border-right:0}
+ table.stack td.tagc{display:none}
+ .tlink{min-height:44px;padding:0 6px}
+ .rtabs button{min-height:44px}
+ .mtree button,.mtree button.sub{min-height:44px}
+ nav a.navsub{min-height:44px}
+}
+#matterTable td:nth-child(2){white-space:nowrap}
+
+/* ---- Same set-up on every page: panels with a heading band, thin tables, left lists ---- */
+.tag-red{background:#d92d20}.tag-purple{background:#7a52b3}
+.mbody{flex:1;min-width:0}
+.mwrap .mbody{overflow-x:auto}
+main .card{border-radius:0;border-color:#d3d9e2;padding:12px 14px;margin-bottom:12px}
+main .card>h2:first-child{margin:-12px -14px 10px;padding:6px 14px;background:#f4f6f9;border-bottom:1px solid #d3d9e2}
+main h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#3d4a5e;font-weight:600}
+main .card.signin h2{font-size:20px;text-transform:none;letter-spacing:0;color:var(--navy);background:none;border:0;margin:0 0 8px;padding:0}
+main .card.signin{padding:24px}
+.stat,.widget,.stage{border-radius:0}
+.widget{background:#f7f9fb;border-left:4px solid var(--accent)}
+.stage{background:#f7f9fb}
+.stage:hover{border-color:var(--accent)}
+.dk td:first-child{border-left:4px solid #2f6fd0}
+.dk tr.overdue td:first-child{border-left-color:var(--red)}
+.disclaimer,.infobox,.errbox,.okbox{border-radius:0}
+.modal{border-radius:4px}
+tr.click:hover td{background:#eef4fc}
+#secTree{position:sticky;top:60px;align-self:flex-start}
+/* matter centre: section list on the left, section on the right */
+.mhdr{background:#f4f6f9;border:1px solid #d3d9e2;padding:8px 12px;margin-bottom:10px}
+.mhdr h1{font-size:18px}
+.mcentre{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+.tabs.mtabs{flex:0 0 190px;flex-direction:column;flex-wrap:nowrap;gap:0;border:1px solid var(--line);background:#fff;margin:0;padding:4px 0}
+.tabs.mtabs button{text-align:left;border:0;border-left:4px solid transparent;margin:0;padding:7px 10px;font-weight:500;color:#3d4a5e;background:none}
+.tabs.mtabs button:hover{background:#eef2f8}
+.tabs.mtabs button.active{background:#dbe7f8;border-left-color:var(--accent);color:var(--ink);font-weight:600}
+.tabs.mtabs button:disabled{opacity:.4}
+.mcentre #tabBody{flex:1;min-width:0}
+@media (max-width:1000px){.tabs.mtabs{flex-basis:160px}}
+@media (max-width:760px){
+ .mcentre{flex-direction:column;gap:8px}
+ .tabs.mtabs{flex:none;width:100%;flex-direction:row;flex-wrap:wrap;padding:2px}
+ .tabs.mtabs button{border-left:0;border-bottom:3px solid transparent;min-height:44px;padding:6px 10px}
+ .tabs.mtabs button.active{border-bottom-color:var(--accent)}
+ #secTree{position:static}
+ .mhdr{padding:8px}
+}
+#secTree,#cTree,#pTree,#phTree{flex:0 0 190px;width:190px;max-width:190px}
+#secTree button,#cTree button,#pTree button,#phTree button{white-space:normal}
+@media (max-width:760px){#secTree,#cTree,#pTree,#phTree{flex:none;width:100%;max-width:none}}
+.mmain{flex:1;min-width:0}
+.mmain .widgets{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 10px}
+.mcentre{margin-top:0}
+@media (max-width:760px){.mmain .widgets{grid-template-columns:minmax(0,1fr)}}
+
+/* Dashboard: same list-and-folder set-up as Matters (do not change .mt or other pages) */
+.dashstats{gap:8px}
+.dashstats .stat{padding:8px 12px}
+.dashstats .stat .n{font-size:22px}
+.dashstats .stat .l{font-size:12.5px;font-weight:600;color:#3d4a5e}
+#dashStages{flex:0 0 190px;width:190px;max-width:190px;align-self:stretch}
+#dashStages .mh{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#3d4a5e}
+#dashStages a{display:flex;gap:6px;align-items:center;width:100%;text-align:left;text-decoration:none;border:0;background:none;font:inherit;padding:3px 6px;cursor:pointer;color:var(--ink);white-space:nowrap}
+#dashStages a.sub{padding-left:22px}
+#dashStages a:hover{background:#eef2f8}
+#dashStages .tcount{margin-left:auto;color:var(--muted);font-size:12px}
+#dashTasks tr.overdue td:first-child,#dashTasks tr.due-today td:first-child{border-left:0;box-shadow:inset 5px 0 0 #d92d20}
+#dashTasks tr.due-today td:first-child{box-shadow:inset 5px 0 0 #e0a21a}
+#dashTasks tr:not(.overdue):not(.due-today) td:first-child{box-shadow:inset 5px 0 0 #2f6fd0}
+#dashMain>.mbody>.mhead{margin-top:0}
+@media (max-width:760px){
+ #dashStages{flex:none;width:100%;max-width:none;display:flex;flex-wrap:wrap;gap:4px}
+ #dashStages .mh{flex:0 0 100%}
+ #dashStages a,#dashStages a.sub{width:auto;padding:6px 10px;border:1px solid var(--line);min-height:44px;white-space:normal}
+}
+#dashOpenMatters{overflow-x:auto}
+#dashOpenMatters td:nth-child(2),#dashOpenMatters th:nth-child(2){white-space:nowrap}
 
 body{background:#fff}
 #wpApp{padding:12px 14px;max-width:520px}
@@ -1110,25 +1267,140 @@ function seedB64(id){const s=(window.STARTER_PRECEDENTS||[]).find(x=>x.id===id);
 
 /* ================= Precedents view ================= */
 const pFilter={type:'',q:''};
-function filterPrecRows(){const q=(pFilter.q||'').trim();let n=0;const rows=$$('#precTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});
- if($('#pqClear'))$('#pqClear').hidden=!q;if($('#pqNone'))$('#pqNone').hidden=!(rows.length&&!n);if($('#pqCount'))$('#pqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';}
+function filterPrecRows(){precFilterTree('#precTable',pFilter.q,{count:'pqCount',none:'pqNone',clear:'pqClear'});}
 function precKind(p){return p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email template';}
-function precMatches(p,q){if(!q)return true;const hay=[p.name,p.description,precKind(p),p.kind,(p.matterTypes||[]).join(' ')||'all matter types',(p.fields||[]).join(' '),(p.fields||[]).map(f=>'{{'+f+'}}').join(' '),p.subject].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
+function precMatches(p,q){if(!q)return true;const hay=[p.name,p.description,precKind(p),p.kind,(p.matterTypes||[]).join(' ')||'all matter types',(p.fields||[]).join(' '),(p.fields||[]).map(f=>'{{'+f+'}}').join(' '),p.subject,precFolderOf(p)||'unfiled'].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
 function seedOutdated(){const seeds=window.STARTER_PRECEDENTS||[];return state.precedents.some(p=>{if(!p.seed)return false;const s=seeds.find(x=>x.id===p.seed);return s&&(p.seedVersion||1)<(s.version||1);})||seeds.some(s=>state.precedents.some(p=>p.seed)&&!state.precedents.some(p=>p.seed===s.id));}
+/* ================= Precedent folders (like triConvey) =================
+   A precedent may have a "folder" (a path such as "Sale/Contract/Agent Correspondence"). Records with no folder show under "Unfiled",
+   so older precedents keep working. The list of folders (including empty ones) is kept in the shared settings as precFolders, so it works
+   the same in local mode and in shared (SharePoint) storage. triConvey partial-copy info, if loaded, is kept in settings.triconvey. */
+let pOpen=null;let precSearching=false;let pAddFolder='';
+function cleanFolderPath(s){return String(s==null?'':s).split('/').map(x=>x.replace(/[\u0000-\u001f\\]/g,'').trim()).filter(Boolean).join('/');}
+function precFolderOf(p){return cleanFolderPath(p&&p.folder);}
+function folderPaths(){const set=new Set();const add=f=>{f=cleanFolderPath(f);if(!f)return;const parts=f.split('/');for(let i=1;i<=parts.length;i++)set.add(parts.slice(0,i).join('/'));};
+ ((state.settings&&state.settings.precFolders)||[]).forEach(add);(state.precedents||[]).forEach(p=>add(p.folder));
+ return [...set].sort((a,b)=>a.localeCompare(b,'en-AU',{numeric:true,sensitivity:'base'}));}
+function folderSort(a,b){return a.name.localeCompare(b.name,'en-AU',{numeric:true,sensitivity:'base'});}
+function buildPrecTree(list){const root={name:'',path:'',kids:new Map(),items:[]};
+ const node=path=>{let n=root;if(!path)return n;let acc='';for(const part of path.split('/')){acc=acc?acc+'/'+part:part;if(!n.kids.has(part))n.kids.set(part,{name:part,path:acc,kids:new Map(),items:[]});n=n.kids.get(part);}return n;};
+ folderPaths().forEach(f=>node(f));(list||[]).forEach(p=>node(precFolderOf(p)).items.push(p));return root;}
+function treeCount(n){return n.items.length+[...n.kids.values()].reduce((a,k)=>a+treeCount(k),0);}
+function precFolderSelect(id,selected){const sel=cleanFolderPath(selected);return `<select id="${id}"><option value="">Unfiled (no folder)</option>${folderPaths().map(f=>{const parts=f.split('/');return `<option value="${esc(f)}" ${f===sel?'selected':''}>${'\u00a0\u00a0\u00a0'.repeat(parts.length-1)}${esc(parts[parts.length-1])}</option>`;}).join('')}</select>`;}
+async function addPrecFolderPaths(paths){paths=(paths||[]).map(cleanFolderPath).filter(Boolean);if(!paths.length)return;
+ const have=new Set(((state.settings&&state.settings.precFolders)||[]).map(cleanFolderPath));if(paths.every(f=>have.has(f)))return;
+ await saveSettingsMut(s=>{const set=new Set((s.precFolders||[]).map(cleanFolderPath));paths.forEach(f=>set.add(f));s.precFolders=[...set];});}
+function precRowHtml(p,mode,m,q){
+ const kind=p.kind==='docx'?'Word':p.kind==='email'?'Email':'Text / email';const types=(p.matterTypes||[]).map(esc).join(', ')||'All';const hid=precMatches(p,q||'')?'':'hidden';
+ if(mode==='gen'){const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);const email=isEmailPrec(p);
+  return `<tr class="precrow click" ${hid} data-act="genMatterPrec" data-id="${p.id}" title="${email?'Create an Outlook draft from this email template':'Create letter from this precedent'}"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email'}</td><td>${types}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">${email?'Create email':'Create letter'}</button></td></tr>`;}
+ return `<tr class="precrow" data-id="${p.id}" ${hid}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}<div class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}${p._meta?' &middot; '+esc(p._meta.by)+' '+esc(fmtStamp(p._meta.at)):''}</div></td><td>${kind}</td><td>${types}</td>
+ <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn sec sm" data-act="movePrec" data-id="${p.id}">Move to folder</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`;
+}
+function precFolderToolbar(path){const a=`data-path="${esc(path)}"`;return `<div class="pftools"><span class="hint">Add to this folder:</span> <button class="btn sm" data-act="precAddHere" data-kind="docx" ${a}>+ Word template</button> <button class="btn sec sm" data-act="precAddHere" data-kind="email" ${a}>+ Email template</button> <button class="btn sec sm" data-act="precAddHere" data-kind="text" ${a}>+ Text template</button> <button class="btn sec sm" data-act="newFolder" ${a}>+ Subfolder</button> <button class="btn sec sm" data-act="renameFolder" ${a}>Rename folder</button> <button class="btn sec sm" data-act="delFolder" ${a}>Delete folder</button></div>`;}
+/* mode 'manage' = Precedents page; 'gen' = the matter's Precedents tab (click to create a letter). */
+function precTreeHtml(list,mode,o){o=o||{};const root=buildPrecTree(list);const pend=((state.settings&&state.settings.triconvey)||{}).pending||{};
+ if(pOpen==null)pOpen=new Set(['',...root.kids.keys()]);
+ const sortItems=a=>a.slice().sort((x,y)=>{if(mode==='gen'&&o.m){const xm=!(x.matterTypes||[]).length||(x.matterTypes||[]).includes(o.m.type);const ym=!(y.matterTypes||[]).length||(y.matterTypes||[]).includes(o.m.type);if(xm!==ym)return ym-xm;}return x.name.localeCompare(y.name);});
+ const rows=items=>items.length?`<table class="ptab"><tbody>${sortItems(items).map(p=>precRowHtml(p,mode,o.m,o.q)).join('')}</tbody></table>`:'';
+ const folder=n=>{const cnt=treeCount(n);if(o.hideEmpty&&!cnt)return '';const pd=pend[n.path];
+  return `<details class="pfolder" data-path="${esc(n.path)}" ${pOpen.has(n.path)?'open':''}><summary><span class="pfico" aria-hidden="true">&#128193;</span> <b>${esc(n.name)}</b> <span class="hint">${cnt} precedent${cnt===1?'':'s'}${pd?' &middot; '+pd+' more in triConvey, not copied yet':''}</span></summary><div class="pfbody">${mode==='manage'?precFolderToolbar(n.path):''}${rows(n.items)}${[...n.kids.values()].sort(folderSort).map(folder).join('')}</div></details>`;};
+ let html=[...root.kids.values()].sort(folderSort).map(folder).join('');
+ if(root.items.length)html+=`<details class="pfolder pf-unfiled" data-path="" ${pOpen.has('')?'open':''}><summary><span class="pfico" aria-hidden="true">&#128194;</span> <b>Unfiled</b> <span class="hint">${root.items.length} precedent${root.items.length===1?'':'s'} not in a folder yet${mode==='manage'?' \u2013 use Move to folder':''}</span></summary><div class="pfbody">${rows(root.items)}</div></details>`;
+ return html;}
+function precFilterTree(rootSel,q,ids){
+ const root=$(rootSel);if(!root)return;q=(q||'').trim();ids=ids||{};precSearching=!!q;
+ const words=q.toLowerCase().split(/\s+/).filter(Boolean);let n=0;const rows=[...root.querySelectorAll('tr.precrow')];
+ rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=!!p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});
+ const dets=[...root.querySelectorAll('details.pfolder')].reverse();let folderHits=0;
+ dets.forEach(d=>{const path=d.dataset.path||'';const own=!!q&&!!path&&words.every(w=>path.toLowerCase().includes(w));
+  const any=!!d.querySelector('tr.precrow:not([hidden])')||[...d.querySelectorAll('details.pfolder')].some(x=>!x.hidden);
+  if(!q){d.hidden=false;d.open=pOpen?pOpen.has(path):true;}else{d.hidden=!(any||own);if(!d.hidden){d.open=true;if(own&&!any)folderHits++;}}});
+ const shown=!q||n>0||folderHits>0;
+ if($('#'+ids.clear))$('#'+ids.clear).hidden=!q;if($('#'+ids.none))$('#'+ids.none).hidden=shown||!rows.length;
+ if($('#'+ids.count))$('#'+ids.count).textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match'+(folderHits?' (and '+folderHits+' matching empty folder'+(folderHits===1?'':'s')+')':'')+'.':'';}
+function precTreeWire(rootSel){const root=$(rootSel);if(!root)return;root.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.classList||!d.classList.contains('pfolder')||precSearching)return;if(!pOpen)pOpen=new Set();const path=d.dataset.path||'';if(d.open)pOpen.add(path);else pOpen.delete(path);},true);}
+function precExpandAll(rootSel,open){const root=$(rootSel);if(!root)return;if(!pOpen)pOpen=new Set();root.querySelectorAll('details.pfolder').forEach(d=>{const path=d.dataset.path||'';d.open=open;if(open)pOpen.add(path);else pOpen.delete(path);});}
+/* ---- folder actions ---- */
+function newFolderModal(parent){
+ $('#modal').innerHTML=`<h2>New folder</h2><div class="fgrid" style="grid-template-columns:1fr"><div><label class="f">Folder name *</label><input type="text" id="nfName" autocomplete="off"></div><div><label class="f">Put it inside</label>${precFolderSelect('nfParent',parent).replace('Unfiled (no folder)','(top level)')}</div></div><div id="nfErr"></div>
+ <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="saveFolder" id="btnSaveFolder">Create folder</button></div>`;
+ $('#modalWrap').hidden=false;setTimeout(()=>{const i=$('#nfName');if(i)i.focus();},30);}
+async function saveNewFolder(){const name=cleanFolderPath($('#nfName').value).replace(/\//g,'-');if(!name){$('#nfErr').innerHTML='<div class="errbox">Enter a folder name.</div>';return;}
+ const path=cleanFolderPath(($('#nfParent').value||'')+'/'+name);if(folderPaths().includes(path)){$('#nfErr').innerHTML='<div class="errbox">That folder already exists.</div>';return;}
+ await addPrecFolderPaths([path]);if(!pOpen)pOpen=new Set();pOpen.add(path);let a=path.split('/');for(let i=1;i<a.length;i++)pOpen.add(a.slice(0,i).join('/'));
+ closeModal();toast('Folder created');if(current.view==='precedents')viewPrecedents();}
+function movePrecModal(id){const p=getRec('precedents',id);if(!p)return;
+ $('#modal').innerHTML=`<h2>Move to folder</h2><p><b>${esc(p.name)}</b></p><div class="fgrid" style="grid-template-columns:1fr"><div><label class="f">Folder</label>${precFolderSelect('mvFolder',precFolderOf(p))}</div><div><label class="f">Or create a new subfolder in that folder</label><input type="text" id="mvNew" placeholder="New folder name (optional)" autocomplete="off"></div></div><div id="mvErr"></div>
+ <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="saveMove" data-id="${esc(id)}">Move</button></div>`;
+ $('#modalWrap').hidden=false;}
+async function saveMovePrec(id){let f=$('#mvFolder').value;const nf=cleanFolderPath($('#mvNew').value).replace(/\//g,'-');if(nf)f=cleanFolderPath(f+'/'+nf);
+ if(f)await addPrecFolderPaths([f]);await mutateRec('precedents',id,x=>{if(f)x.folder=f;else delete x.folder;});
+ if(f){if(!pOpen)pOpen=new Set();const a=f.split('/');for(let i=1;i<=a.length;i++)pOpen.add(a.slice(0,i).join('/'));}
+ closeModal();toast('Moved to '+(f||'Unfiled'));if(current.view==='precedents')viewPrecedents();else if(current.view==='matter'&&typeof renderTab==='function')renderTab();}
+async function renameFolder(path){const parts=path.split('/');const old=parts[parts.length-1];const nn=prompt('New name for this folder:',old);if(nn==null)return;const name=cleanFolderPath(nn).replace(/\//g,'-');if(!name||name===old)return;
+ const np=cleanFolderPath(parts.slice(0,-1).concat(name).join('/'));if(folderPaths().includes(np)){alert('A folder with that name already exists there.');return;}
+ const re=f=>f===path?np:(f.startsWith(path+'/')?np+f.slice(path.length):f);
+ await saveSettingsMut(s=>{s.precFolders=[...new Set((s.precFolders||[]).map(cleanFolderPath).map(re))];if(s.triconvey&&s.triconvey.pending){const o={};Object.keys(s.triconvey.pending).forEach(k=>{o[re(k)]=s.triconvey.pending[k];});s.triconvey.pending=o;}});
+ for(const p of state.precedents.filter(x=>{const f=precFolderOf(x);return f===path||f.startsWith(path+'/');}))await mutateRec('precedents',p.id,x=>{x.folder=re(precFolderOf(x));});
+ if(pOpen){const o=new Set();pOpen.forEach(k=>o.add(re(k)));pOpen=o;}
+ toast('Folder renamed');viewPrecedents();}
+async function deleteFolder(path){const inside=state.precedents.filter(x=>{const f=precFolderOf(x);return f===path||f.startsWith(path+'/');});
+ if(inside.length){alert('This folder still has '+inside.length+' precedent(s) in it or in its subfolders. Move them to another folder first (use Move to folder). Precedents are never deleted by deleting a folder.');return;}
+ if(!confirm('Delete the empty folder "'+path+'" (and any empty subfolders)?'))return;
+ await saveSettingsMut(s=>{s.precFolders=(s.precFolders||[]).map(cleanFolderPath).filter(f=>f!==path&&!f.startsWith(path+'/'));});toast('Folder deleted');viewPrecedents();}
+/* ---- local, unpublished partial copy of the triConvey Auswide Precedents folders ---- */
+async function importTcPartial(file){
+ let pack;try{pack=JSON.parse(await file.text());}catch(e){alert('That file is not a triConvey partial-copy file.');return;}
+ if(!pack||pack.kind!=='awmm-triconvey-partial-copy'||!Array.isArray(pack.folders)){alert('That file is not a triConvey partial-copy file.');return;}
+ const items=(pack.items||[]).filter(i=>i&&i.b64&&i.name);
+ if(!confirm('This is a PARTIAL copy of the triConvey Auswide Precedents.\n\nIt adds '+pack.folders.length+' folders and '+items.length+' Word precedents (triConvey has about '+(pack.total||'737')+' items). Anything already added from it is skipped, and nothing else is changed.\n\nContinue?'))return;
+ await saveSettingsMut(s=>{const set=new Set((s.precFolders||[]).map(cleanFolderPath));pack.folders.forEach(f=>{f=cleanFolderPath(f);if(f)set.add(f);});s.precFolders=[...set];s.triconvey={partial:true,total:pack.total||0,copied:items.length,pending:pack.pendingByFolder||{},loadedAt:Date.now(),note:pack.note||''};});
+ let added=0,skipped=0,failed=0;
+ for(const it of items){try{
+  if(it.id&&state.precedents.some(x=>x.tcId===it.id)){skipped++;continue;}
+  let buf=Uint8Array.from(atob(it.b64),c=>c.charCodeAt(0)).buffer;let info=docxFields(buf);
+  if(info.smokeball.length){try{buf=convertSmokeball(buf).buf;info=docxFields(buf);}catch(e){}}
+  const rec={id:uid(),tcId:it.id||'',name:String(it.name).trim(),kind:'docx',matterTypes:it.matterTypes||[],description:'Partial copy from triConvey: '+(it.folder||''),folder:cleanFolderPath(it.folder),created:Date.now(),fields:info.fields};
+  rec.filePath='precedent-files/'+rec.id+'.docx';rec.fileName=safeName(rec.name)+'.docx';
+  await STORE.putFile(rec.filePath,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+  await saveRec('precedents',rec,{isNew:true});added++;
+ }catch(e){console.warn('tc partial',it&&it.name,e);failed++;}}
+ const msg='triConvey partial copy: '+pack.folders.length+' folders ready, '+added+' precedent(s) added'+(skipped?', '+skipped+' already there':'')+(failed?', '+failed+' failed':'')+'. This is NOT the full library.';
+ toast(msg);if(failed)alert(msg);if(current.view==='precedents')viewPrecedents();}
 function viewPrecedents(){
  current={view:'precedents'};
- const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type)).sort((a,b)=>a.name.localeCompare(b.name));
- const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();
- app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div><span class="spacer"></span>
- <button class="btn sec" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn sec" data-act="importFirmPrec" id="btnImportFirmPrec">Import firm precedents</button><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button></div>
- <div class="card"><div class="row"><div class="searchbox" style="flex:2;min-width:240px"><input type="search" id="pq" placeholder="Search precedents – name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div><select id="pType" style="max-width:260px">${opts(TYPES,pFilter.type,'All matter types')}</select></div>
- ${list.length?`<table id="precTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th>Fields</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(p=>`<tr class="precrow" data-id="${p.id}" ${precMatches(p,pFilter.q||'')?'':'hidden'}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}</td><td>${p.kind==='docx'?'Word':p.kind==='email'?'Email':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}</td><td class="hint">${p._meta?esc(p._meta.by)+'<br>'+esc(fmtStamp(p._meta.at)):''}</td>
- <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table><div class="empty" id="pqNone" hidden>No precedents match your search.</div><p class="hint" id="pqCount"></p>`:'<div class="empty">No precedents yet. Add the starter precedents or upload your own Word templates.</div>'}</div>
+ const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type));
+ const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();const tc=(state.settings&&state.settings.triconvey)||null;
+ app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}, kept in folders like triConvey. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div></div>
+ <div class="card"><h2 style="margin-top:0">Add precedents</h2><div class="row"><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button><button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn sec" data-act="newFolder" data-path="" id="btnNewFolder">+ New folder</button></div>
+ <p class="hint" style="margin-top:6px">Or open a folder below and use <b>Add to this folder</b>. Put an existing precedent into a folder with its <b>Move to folder</b> button. Older precedents with no folder are under <b>Unfiled</b>.</p>
+ <div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="precExpand">Expand all folders</button><button class="btn sec sm" data-act="precCollapse">Collapse all</button><span class="spacer"></span>
+ <button class="btn sec sm" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn sm ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec sm" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec sm" data-act="importFirmPrec" id="btnImportFirmPrec">Import firm precedents</button><label class="btn sec sm" style="cursor:pointer" title="Local file only: adds triConvey's Auswide folder layout and the Word files copied so far. Not the full library.">triConvey folders (partial copy)\u2026<input type="file" id="tcPartialFile" accept=".json,application/json" hidden></label></div></div>
+ ${tc&&tc.partial?`<div class="card" style="border-left:4px solid var(--amber,#d89a00)"><b>triConvey copy is partial.</b> The folder layout is loaded, but only ${tc.copied||0} of ${tc.total||'about 737'} triConvey items have been copied into the Matter Manager so far. The rest are still in triConvey and show as "not copied yet" on their folders.</div>`:''}
+ ${findRow(`<div class="searchbox"><input type="search" id="pq" placeholder="Search folders and precedents – folder, name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents and folders" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div>`,'pSearch','pClear','pClearFilters')}
+ <div class="rtabs" id="pTabs" role="tablist" aria-label="Matter type">${tabBtns([['','All',state.precedents.length]].concat(TYPES.map(t=>[t,t,state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(t)).length])),pFilter.type||'','pTab','type')}</div>
+ <div class="mhead"><span class="mh" id="pHead">${pFilter.type?esc(pFilter.type)+' precedents':'All precedents'} (${list.length})</span><span class="spacer"></span><label hidden>Matter type <select id="pType">${opts(TYPES,pFilter.type,'All matter types')}</select></label></div>
+ ${state.precedents.length||folderPaths().length?`<div class="mwrap"><div class="mtree" id="pTree" aria-label="Precedent folders"></div><div class="mbody"><div id="precTable" class="ptree">${precTreeHtml(list,'manage',{q:pFilter.q||'',hideEmpty:!!pFilter.type})}</div><div class="empty" id="pqNone" hidden>No folders or precedents match your search.</div><p class="hint" id="pqCount"></p></div></div>`:'<div class="empty">No precedents yet. Add the starter precedents, upload your own Word templates, or create a folder.</div>'}
  <div class="card"><h2>How merge fields work</h2><p>Type a field in your Word document exactly as <b>{{client_names}}</b>. Word sometimes splits text into pieces behind the scenes; that is handled automatically. Fields with no value in the matter are inserted as <mark class="miss">«MISSING: field_name»</mark> with yellow highlighting so they cannot be missed.</p>
  <p>Smokeball codes such as <b>[[Client/Full Name(s) (All Parties)]]</b> can be converted automatically when you upload. ${smokeballTable()}</p>
  ${fieldPicker(false)}</div>`;
  $('#pType').addEventListener('change',e=>{pFilter.type=e.target.value;viewPrecedents();});
- const pq=$('#pq');pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});filterPrecRows();
+ const pq=$('#pq');pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});precTreeWire('#precTable');filterPrecRows();precJumpTree();
+ const tf=$('#tcPartialFile');if(tf)tf.addEventListener('change',async()=>{const f=tf.files[0];tf.value='';if(f)await importTcPartial(f);});
+}
+/* left folder list: one entry per top-level folder (and Unfiled); choosing one opens it and scrolls to it */
+function precJumpTree(){
+ const t=$('#pTree'),root=$('#precTable');if(!t||!root)return;
+ const tops=[...root.querySelectorAll(':scope > details.pfolder')];
+ t.innerHTML='<button type="button" data-act="precJump" data-path="*" class="active"><span class="fico"></span>All folders<span class="tcount">'+root.querySelectorAll('tr.precrow').length+'</span></button>'+tops.map(d=>{const nm=(d.querySelector('summary b')||{}).textContent||'';return '<button type="button" class="sub" data-act="precJump" data-path="'+esc(d.dataset.path||'')+'"><span class="fico"></span>'+esc(nm)+'<span class="tcount">'+d.querySelectorAll('tr.precrow').length+'</span></button>';}).join('');
+}
+function precJump(el){
+ const root=$('#precTable');if(!root)return;const p=el.dataset.path;
+ $$('#pTree button').forEach(b=>b.classList.toggle('active',b===el));
+ if(p==='*'){root.scrollIntoView();return;}
+ const d=[...root.querySelectorAll(':scope > details.pfolder')].find(x=>(x.dataset.path||'')===p);if(!d)return;
+ d.open=true;if(typeof pOpen!=='undefined'&&pOpen){pOpen.add(p);}d.scrollIntoView();
 }
 function smokeballTable(){return `<details><summary>Smokeball code mapping (${Object.keys(SMOKEBALL_MAP).length} codes)</summary><table id="sbMap"><thead><tr><th>Smokeball code</th><th>Matter Manager field</th></tr></thead><tbody>${Object.entries(SMOKEBALL_MAP).map(([k,v])=>`<tr><td class="mono">[[${esc(k)}]]</td><td class="mono">{{${v}}}</td></tr>`).join('')}</tbody></table><p class="hint">Codes not in this list are left unchanged and reported, so you can replace them by hand.</p></details>`;}
 function fieldPicker(insert){return `<h3>Fields</h3><div class="fieldpick">${FIELD_GROUPS.map(([g,list])=>`<div><div class="hint"><b>${esc(g)}</b></div>${list.map(([k,l])=>`<div class="fp"><span class="mono">{{${k}}}</span> <span class="hint">${esc(l)}</span> ${insert?`<button class="btn sec sm" data-act="insField" data-k="${k}">Insert</button>`:''}<button class="btn sec sm" data-act="copyField" data-k="${k}">Copy</button></div>`).join('')}</div>`).join('')}</div>`;}
@@ -1146,13 +1418,14 @@ function precModal(p,kind){
  <div class="span2"><label class="f">Name *</label><input type="text" id="pName" value="${esc(x.name)}"></div>
  <div class="span2"><label class="f">Matter types (none ticked = all)</label><div class="row">${TYPES.map(t=>`<label><input type="checkbox" class="pTypeCb" value="${esc(t)}" ${(x.matterTypes||[]).includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}</div></div>
  <div class="span2"><label class="f">Description</label><input type="text" id="pDesc" value="${esc(x.description||'')}"></div>
+ <div class="span2"><label class="f">Folder</label><div class="row">${precFolderSelect('pFolder',p?precFolderOf(p):pAddFolder)}<input type="text" id="pNewFolder" placeholder="or type a new subfolder name (optional)" style="max-width:300px" autocomplete="off"></div></div>
  ${x.kind==='docx'?`<div class="span2"><label class="f">${p?'Replace Word file (optional)':'Word file (.docx) *'}</label><input type="file" id="pFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><div id="pFileInfo" class="hint"></div></div>`:
  `<div class="span2"><label class="f">Email subject (optional)</label><input type="text" id="pSubject" class="fieldtarget" value="${esc(x.subject||'')}"></div>
  <div class="span2"><label class="f">Body</label><textarea id="pBody" class="fieldtarget" style="min-height:220px">${esc(x.body||'')}</textarea></div>`}
  </div>${x.kind!=='docx'?`<details open><summary>Insert a field</summary>${fieldPicker(true)}</details>`:''}
  ${p&&p._meta?`<p class="hint">${editedLine(p)}</p>`:''}<div id="pErr"></div>
  <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="savePrec" id="btnSavePrec" data-id="${x.id||''}" data-kind="${x.kind}">Save precedent</button></div>`;
- $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
+ $('#modalWrap').hidden=false;$('.modal').classList.add('wide');pAddFolder='';
  const f=$('#pFile');if(f)f.addEventListener('change',async()=>{const file=f.files[0];if(!file)return;try{const info=docxFields(await file.arrayBuffer());$('#pFileInfo').innerHTML=`Fields found: ${info.fields.map(k=>`<span class="${FIELD_KEYS.has(k)?'':'badge red'}">{{${esc(k)}}}</span>`).join(' ')||'none'}${info.smokeball.length?`<br><b>${info.smokeball.length} Smokeball code(s) found</b> – they will be converted when you save (${info.smokeball.filter(c=>sbLookup(c)).length} recognised).`:''}`;}catch(e){$('#pFileInfo').innerHTML='<span class="badge red">Could not read this file as a Word document.</span>';}});
  let lastTarget=null;$$('.fieldtarget').forEach(t=>t.addEventListener('focus',()=>{lastTarget=t;}));precModal.target=()=>lastTarget||$('#pBody');
 }
@@ -1161,6 +1434,8 @@ async function savePrecFromModal(el){
  const name=$('#pName').value.trim();if(!name){$('#pErr').innerHTML='<div class="errbox">Enter a name.</div>';return;}
  const id=el.dataset.id;const kind=el.dataset.kind;const base=id?clone(getRec('precedents',id)):{id:uid(),kind,created:Date.now()};
  const mine=Object.assign(clone(base),{name,matterTypes:$$('.pTypeCb').filter(c=>c.checked).map(c=>c.value),description:$('#pDesc').value.trim()});
+ let folder=cleanFolderPath($('#pFolder')?$('#pFolder').value:'');const newSub=cleanFolderPath($('#pNewFolder')?$('#pNewFolder').value:'').replace(/\//g,'-');if(newSub)folder=cleanFolderPath(folder+'/'+newSub);
+ if(folder)mine.folder=folder;else delete mine.folder;
  let note='';
  if(kind==='docx'){
   const file=$('#pFile').files[0];
@@ -1171,6 +1446,7 @@ async function savePrecFromModal(el){
    mine.filePath=path;mine.fileName=file.name;mine.fields=info.fields;delete mine.seed;}
  }else{mine.subject=$('#pSubject').value;mine.body=$('#pBody').value;const f=new Set();((mine.subject+' '+mine.body).match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));mine.fields=[...f];}
  const saved=id?await saveWithMerge('precedents',base,mine):await saveRec('precedents',mine,{isNew:true});if(!saved)return;
+ if(folder){await addPrecFolderPaths([folder]);if(!pOpen)pOpen=new Set();const fa=folder.split('/');for(let i=1;i<=fa.length;i++)pOpen.add(fa.slice(0,i).join('/'));}
  closeModal();toast('Precedent saved');if(note)alert(note);if(current.view==='precedents')viewPrecedents();
 }
 async function loadSeeds(){
@@ -1220,7 +1496,8 @@ function wordLinks(item){
  const word=WORD_EXT.test(item.name||'');
  return {word,desktop:word&&direct?'ms-word:ofe|u|'+direct:'',web:w?w+(w.indexOf('?')>=0?'&':'?')+'web=1':''};
 }
-function openButtons(item,idp){const l=wordLinks(item);return (l.desktop?`<a class="btn sm" href="${esc(l.desktop)}" ${idp?'id="'+idp+'Word"':''} data-word="1" title="Opens in Word on this computer. Edits save straight back to SharePoint.">Open in Word</a> `:'')+(l.web?`<a class="btn sec sm" href="${esc(l.web)}" target="_blank" rel="noopener" ${idp?'id="'+idp+'Web"':''} title="Opens in Word for the web (or the SharePoint viewer)">${l.word?'Open in browser':'Open'}</a>`:'');}
+function openButtons(item,idp){const l=wordLinks(item);const full=item._path||'';
+ return (full?`<button class="btn sm" data-act="spPreview" data-path="${esc(full)}" data-name="${esc(item.name||'')}" data-url="${esc(item.webUrl||'')}" ${idp?'id="'+idp+'Preview"':''} title="Shows the file here. Nothing is downloaded.">Preview</button> `:'')+(l.web?`<a class="btn sec sm" href="${esc(l.web)}" target="_blank" rel="noopener" ${idp?'id="'+idp+'Web"':''} title="Opens in Word for the web (or the SharePoint viewer). Changes save straight into the matter's SharePoint folder.">${l.word?'Edit in browser':'Open'}</a> `:'')+(l.desktop?`<a class="btn sec sm" href="${esc(l.desktop)}" ${idp?'id="'+idp+'Word"':''} data-word="1" title="Opens in Word on this computer. Edits save straight back to SharePoint.">Open in Word app</a>`:'');}
 function tabDocs(b){
  const m=draft;const cloud=state.mode==='cloud';const precs=state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type)).sort((a,b)=>a.name.localeCompare(b.name));
  const docs=(m.documents||[]).slice().sort((a,b)=>b.at-a.at);
@@ -1230,7 +1507,7 @@ function tabDocs(b){
  <div id="genInfo"></div>`:'<div class="empty">No precedents for this matter type yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>
  ${cloud?`<div class="card"><div class="row"><h2 style="margin:0">Letters and documents</h2><span class="spacer"></span><button class="btn sec sm" data-act="spRefresh" id="btnSpRefresh">Refresh</button><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
  <div id="spDocs" style="margin-top:10px"><div class="hint">Loading from SharePoint…</div></div>
- <p class="hint">Stored in SharePoint under ${esc(GraphStore.root+'/'+matterFolder(m))}. "Open in Word" opens the file on this computer in Word, signed in with your Microsoft 365 work account; every save goes straight back to SharePoint.</p></div>`
+ <p class="hint">Stored in SharePoint under ${esc(GraphStore.root+'/'+matterFolder(m))}. <b>Preview</b> shows it here. <b>Edit in browser</b> opens Word for the web; <b>Open in Word app</b> opens desktop Word. Every save goes straight back into this SharePoint folder, never onto this computer.</p></div>`
  :`<div class="card"><div class="row"><h2 style="margin:0">Matter documents</h2><span class="spacer"></span><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
  ${docs.length?`<table id="docTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${esc(d.name)}${d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td>${esc(d.source||'')}</td><td class="hint">${esc(fmtStamp(d.at))}${d.by?' · '+esc(d.by):''}</td><td class="num"><button class="btn sec sm" data-act="dlDoc" data-id="${d.id}">Download</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No documents yet.</div>'}
  <p class="hint">Files are stored in this browser (local mode). In shared mode letters are saved to SharePoint and opened in Word instead of being downloaded.</p></div>`}`;
@@ -1340,16 +1617,13 @@ async function importFirmPrecedents(){
 function tabMatterPrec(b){
  const m=draft;const cloud=state.mode==='cloud';
  if(!m||!m.id){b.innerHTML='<div class="card"><p class="hint">Create the matter first, then you can generate letters from precedents.</p></div>';return;}
- const list=state.precedents.slice().sort((a,b)=>{const am=!(a.matterTypes||[]).length||(a.matterTypes||[]).includes(m.type);const bm=!(b.matterTypes||[]).length||(b.matterTypes||[]).includes(m.type);return (bm-am)||a.name.localeCompare(b.name);});
+ const list=state.precedents.slice();
  b.innerHTML=`<div class="card"><h2>Precedents</h2>
- <p class="sub">${cloud?'Click a precedent to create a letter for this matter. The letter is saved in this matter\'s SharePoint Letters folder and opens in Word. Edits save straight back to SharePoint \u2013 nothing is downloaded to this computer.':'Click a precedent to generate a letter. In local mode the file is downloaded; use shared mode to save it to SharePoint and open it in Word.'}</p>
- <div class="searchbox" style="max-width:420px"><input type="search" id="mpq" placeholder="Search precedents\u2026" aria-label="Search precedents" autocomplete="off"><button class="clearx" data-act="clearMpq" id="mpqClear" hidden>&times;</button></div>
+ <p class="sub">${cloud?'Open a folder and click a precedent to create a letter for this matter. The letter is saved in this matter\'s SharePoint Letters folder and opens in Word. Edits save straight back to SharePoint \u2013 nothing is downloaded to this computer.':'Open a folder and click a precedent to generate a letter. In local mode the file is downloaded; use shared mode to save it to SharePoint and open it in Word.'}</p>
+ <div class="row"><div class="searchbox" style="max-width:420px;flex:1"><input type="search" id="mpq" placeholder="Search folders and precedents\u2026" aria-label="Search folders and precedents" autocomplete="off"><button class="clearx" data-act="clearMpq" id="mpqClear" hidden>&times;</button></div><button class="btn sec sm" data-act="mPrecExpand">Expand all</button><button class="btn sec sm" data-act="mPrecCollapse">Collapse all</button><span class="spacer"></span><a class="btn sec sm" href="#/precedents">Add precedents / folders</a></div>
  <div id="mPrecInfo" style="margin-top:10px"></div>
- ${list.length?`<table id="mPrecTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Kind</th><th>Matter types</th><th></th></tr></thead><tbody>
- ${list.map(p=>{const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);
-  const email=isEmailPrec(p);return `<tr class="precrow click" data-act="genMatterPrec" data-id="${p.id}" title="${email?'Create an Outlook draft from this email template':'Create letter from this precedent'}"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email'}</td><td>${(p.matterTypes||[]).map(esc).join(', ')||'All'}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">${email?'Create email':'Create letter'}</button></td></tr>`;}).join('')}
- </tbody></table><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
- const inp=$('#mpq');if(inp){const filter=()=>{const q=inp.value.trim();let n=0,rows=$$('#mPrecTable tr.precrow');rows.forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const ok=p&&precMatches(p,q);tr.hidden=!ok;if(ok)n++;});if($('#mpqClear'))$('#mpqClear').hidden=!q;if($('#mpqNone'))$('#mpqNone').hidden=!(rows.length&&!n);if($('#mpqCount'))$('#mpqCount').textContent=q&&rows.length?n+' of '+rows.length+' precedent(s) match.':'';};inp.addEventListener('input',filter);}
+ ${list.length||folderPaths().length?`<div id="mPrecTable" class="ptree" style="margin-top:10px">${precTreeHtml(list,'gen',{m})}</div><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No folders or precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
+ const inp=$('#mpq');if(inp){precTreeWire('#mPrecTable');inp.addEventListener('input',()=>precFilterTree('#mPrecTable',inp.value,{count:'mpqCount',none:'mpqNone',clear:'mpqClear'}));}
 }
 /* ================= Outlook correspondence (Microsoft Graph, delegated) =================
    Emails are filed to SharePoint Matter Files/<matter>/Emails/ as .eml plus a JSON sidecar (and attachments).
@@ -1373,9 +1647,11 @@ function tabMail(b){
 function viewCorr(id){
  const c=(draft.correspondence||[]).find(x=>x.id===id);if(!c)return;
  $('#modal').innerHTML=`<h2>${esc(c.subject||'(no subject)')}</h2><table class="kv"><tbody><tr><td>${c.dir==='draft'?'Draft':c.dir==='out'?'Sent':'Received'}</td><td>${esc(fmtStamp(Date.parse(c.date)))}</td></tr><tr><td>From</td><td>${esc(c.from)}</td></tr><tr><td>To</td><td>${esc(c.to)}</td></tr>${c.cc?`<tr><td>Cc</td><td>${esc(c.cc)}</td></tr>`:''}<tr><td>Attachments</td><td>${(c.attachments||[]).map(esc).join(', ')||'none'}</td></tr><tr><td>Saved</td><td>${esc(c.savedBy||'')} · ${esc(fmtStamp(c.savedAt))}</td></tr></tbody></table>
- <pre class="mailbody">${esc(c.bodyText||'')}</pre>
- <div class="row"><span class="spacer"></span>${c.path?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':c.path.endsWith('.json')?'.json':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
+ ${state.mode==='cloud'&&c.path&&!/\.json$/i.test(c.path)?`<iframe id="mailFrame" sandbox="" title="Email" style="width:100%;height:46vh;border:1px solid #ccd;background:#fff" srcdoc="<p style='font-family:sans-serif'>Loading from SharePoint…</p>"></iframe>`:`<pre class="mailbody">${esc(c.bodyText||'')}</pre>`}
+ <div id="mailAtts" class="row" style="margin-top:6px">${state.mode==='cloud'?(c.attachments||[]).map(a=>`<button class="btn sec sm" data-act="spPreview" data-path="${esc(GraphStore.root+'/'+c.path.replace(/[^/]+$/,'')+a)}" data-name="${esc(a)}" data-url="">Preview ${esc(a)}</button>`).join(' '):''}</div>
+ <div class="row"><span class="spacer"></span>${state.mode==='cloud'&&emailItemWebUrl(c)?`<a class="btn sec" id="mailSp" target="_blank" rel="noopener" href="${esc(emailItemWebUrl(c))}">Open in SharePoint</a>`:''}${c.dir==='draft'&&c.webLink?`<a class="btn sec" id="mailDraft" target="_blank" rel="noopener" href="${esc(c.webLink)}">Open draft in Outlook</a>`:''}${c.path&&state.mode!=='cloud'?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':c.path.endsWith('.json')?'.json':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
+ if(state.mode==='cloud'&&c.path&&!/\.json$/i.test(c.path))viewStoredEmail(c);
 }
 /* ---- Browse / search / suggest ---- */
 let mailCtx=null;
