@@ -460,6 +460,97 @@ tr.click:hover td{background:#eef4fc}
 }
 #dashOpenMatters{overflow-x:auto}
 #dashOpenMatters td:nth-child(2),#dashOpenMatters th:nth-child(2){white-space:nowrap}
+/* ---- file set-up and drag-and-drop documents ---- */
+.dropzone{border:2px dashed #9fb0c9;border-radius:8px;background:#f6f8fc;padding:16px 14px;text-align:center;cursor:pointer;color:var(--ink)}
+.dropzone:hover,.dropzone:focus{border-color:var(--navy2);background:#eef3fb;outline:none}
+.dropzone:focus-visible{outline:2px solid var(--navy2);outline-offset:2px}
+.dropzone.dz-over{border-color:var(--green);background:var(--greenbg);border-style:solid}
+.dropzone .dz-icon{font-size:26px;line-height:1;color:var(--blue)}
+.fsoverlay{position:fixed;inset:0;z-index:80;background:rgba(20,40,75,.45);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.fsoverlay .fsbox{background:#fff;border:3px dashed var(--blue);border-radius:12px;padding:28px 40px;text-align:center;font-size:15px;max-width:80vw}
+.fsoverlay .fsbig{font-size:22px;font-weight:700;color:var(--navy);margin-bottom:6px}
+tr.fsrow{outline:3px dashed var(--blue);outline-offset:-3px;background:#eaf1fb}
+.fspanel{position:fixed;right:16px;bottom:16px;z-index:70;width:min(420px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;padding:10px 12px;box-shadow:0 6px 24px rgba(20,40,75,.25);font-size:13.5px}
+.fspanel.good{border-left-color:var(--green)}.fspanel.bad{border-left-color:var(--red)}
+.fspanel .fsx{background:none;border:0;font-size:22px;line-height:1;cursor:pointer;color:var(--muted)}
+.fslist{list-style:none;margin:6px 0 0;padding:0}
+.fslist li{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line)}
+.fslist li:first-child{border-top:0}
+.fslist .fsi{width:1.2em;flex:none;font-weight:700}
+.fslist li.done .fsi{color:var(--green)}.fslist li.err .fsi{color:var(--red)}
+.fslist .fsn{font-weight:600;word-break:break-word;flex:1}
+.fslist .fsm{color:var(--muted);flex:none;max-width:55%}
+.fslist li.err .fsm{color:var(--red)}
+#fsMore>summary{cursor:pointer}
+#fsQuickClient input{min-width:0;flex:1}
+@media print{.fspanel,.fsoverlay{display:none!important}}
+
+/* ---- sticky notes on the matter main page (Post-it notes stuck on the page) ---- */
+.sticky-notes-sec{margin:2px 0 16px;padding:0;background:none;border:0;border-radius:0;overflow:visible}
+.sticky-notes-sec h2{margin:0 0 2px}
+.sticky-notes-head{margin-bottom:2px}
+.sticky-notes-board{display:flex;flex-wrap:wrap;gap:22px 26px;margin-top:6px;align-items:flex-start;padding:16px 10px 22px 6px;background:none;overflow:visible}
+.sticky-note{width:176px;height:176px;min-height:176px;padding:18px 14px 40px 16px;border:0;border-radius:1px 1px 0 1px;position:relative;font-size:14px;line-height:1.35;color:#3a3224;overflow:visible;box-shadow:1px 1px 1px rgba(70,50,15,.1),2px 8px 10px -2px rgba(60,40,10,.28),1px 16px 18px -10px rgba(60,40,10,.2)}
+.sticky-note .body{white-space:pre-wrap;word-wrap:break-word;max-height:96px;overflow:auto}
+.sticky-note .meta{font-size:10.5px;color:#6a5f4c;margin-top:8px}
+.sticky-note-colours{position:absolute;left:8px;bottom:8px;display:flex;gap:3px;align-items:center}
+.sticky-note-acts{position:absolute;right:6px;bottom:6px;display:flex;gap:1px;flex-wrap:nowrap;justify-content:flex-end;white-space:nowrap}
+.sticky-act{background:none;border:0;padding:3px 5px;font:inherit;font-size:11px;color:#5a5348;cursor:pointer;text-decoration:underline;text-underline-offset:2px;opacity:.8}
+.sticky-act:hover,.sticky-act:focus{opacity:1;color:#2c261c;outline:none}
+.sticky-note.lemon{background:#ffe566}
+.sticky-note.peach{background:#ffb07c}
+.sticky-note.mint{background:#9ee6b2}
+.sticky-note.lavender{background:#d7b8f4}
+/* folded lower-right corner: underside of the paper + the page showing underneath */
+.sticky-note::after{content:"";position:absolute;right:0;bottom:0;width:0;height:0;border-style:solid;border-width:0 0 16px 16px;border-color:transparent transparent #fff rgba(80,60,20,.22);pointer-events:none;z-index:2}
+.sticky-note.tilt0{transform:rotate(-2.4deg)}
+.sticky-note.tilt1{transform:rotate(1.8deg)}
+.sticky-note.tilt2{transform:rotate(-1.2deg)}
+.sticky-note.tilt3{transform:rotate(2.6deg)}
+.sticky-note.tilt4{transform:rotate(-0.7deg)}
+.sticky-note.pinned{transform:rotate(-0.35deg);z-index:2;box-shadow:1px 1px 1px rgba(70,50,15,.1),2px 5px 8px -2px rgba(60,40,10,.22)}
+.sticky-pin{position:absolute;top:-9px;left:50%;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#ff9a90,#d02424 62%,#8a1212 100%);box-shadow:0 1px 2px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.55);z-index:3;pointer-events:none}
+.sticky-pin::after{content:"";position:absolute;left:50%;top:13px;width:2px;height:9px;margin-left:-1px;background:linear-gradient(#c8c8c8,#8a8a8a);border-radius:0 0 1px 1px}
+.sticky-note-composer{margin-top:10px;width:220px;border:0;border-radius:1px;padding:12px;box-shadow:1px 1px 1px rgba(70,50,15,.1),2px 8px 10px -2px rgba(60,40,10,.25);transform:rotate(-0.8deg)}
+.sticky-note-composer.lemon{background:#ffe566}
+.sticky-note-composer.peach{background:#ffb07c}
+.sticky-note-composer.mint{background:#9ee6b2}
+.sticky-note-composer.lavender{background:#d7b8f4}
+.sticky-note-composer textarea{background:transparent;border:0;border-bottom:1px dashed rgba(80,60,20,.25);min-height:70px;padding:0;box-shadow:none}
+.sticky-colour-picks{display:flex;gap:6px;align-items:center}
+.sticky-swatch{width:16px;height:16px;border-radius:50%;border:2px solid rgba(80,60,20,.25);padding:0;cursor:pointer}
+.sticky-note-colours .sticky-swatch{width:13px;height:13px}
+.sticky-swatch.lemon{background:#ffe566;border-color:#c9a80a}
+.sticky-swatch.peach{background:#ffb07c;border-color:#d07a40}
+.sticky-swatch.mint{background:#9ee6b2;border-color:#4ea86a}
+.sticky-swatch.lavender{background:#d7b8f4;border-color:#9a70c4}
+.sticky-swatch.on{box-shadow:0 0 0 2px #fff,0 0 0 3px #3a3224}
+@media (max-width:760px){
+ .sticky-note{width:168px;height:168px;min-height:168px;max-width:none}
+ .sticky-act{min-height:28px;padding:5px 7px}
+}
+@media print{.sticky-note-composer,.sticky-note-acts,.sticky-note-colours{display:none!important}.sticky-note{transform:none!important;box-shadow:none}}
+/* ---- Auto-fill from contracts and emails (AC-14) ---- */
+.afcard{border-left:5px solid var(--blue)}
+.afsec{margin:10px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.afrow{padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;background:#fff}
+.afrow.done{border-left:4px solid var(--green)}
+.afrow.sugg{border-left:4px solid #d9a400;background:#fffbea}
+.afrow.note{border-left:4px solid var(--red)}
+.afval{font-weight:600}
+.afrole{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.afrole>div{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.afmini{margin:0 0 10px;font-size:13.5px}.afmini summary{cursor:pointer;color:var(--blue)}
+@media (max-width:760px){.afrole{grid-template-columns:1fr}}
+@media print{.afcard,.afmini{display:none!important}}
+
+/* ---- Right-click menu on Letters and documents ---- */
+.fm-menu{position:fixed;z-index:55;min-width:160px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(20,40,75,.2);padding:4px;font:inherit}
+.fm-menu[hidden]{display:none!important}
+.fm-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 12px;font:inherit;color:var(--ink);cursor:pointer;border-radius:4px}
+.fm-menu button:hover,.fm-menu button:focus{background:#eef2f8;color:var(--navy);outline:none}
+tr.fm-folder td{background:#f7f9fb}
+@media print{.fm-menu{display:none!important}}
 
 body{background:#fff}
 #tpApp{padding:12px 14px;max-width:520px}
@@ -610,7 +701,15 @@ function contactName(id){const c=getContact(id);return c?c.name+(c.company?' ('+
 function clientNames(m){return (m.clients||[]).map(id=>{const c=getContact(id);return c?c.name:'';}).filter(Boolean).join(', ');}
 
 function newChecklist(type){return (CHECKLISTS[type]||[]).map(([k,t])=>({id:uid(),k,text:t,done:false,doneAt:null}));}
-function blankMatter(){return {id:null,number:'',type:'Purchase',status:'Enquiry',residential:true,clients:[],address:'',lotDp:'',titleRef:'',titleType:'',propertyArea:'',councilName:'',councilRatesAnnual:null,waterRatesQuarterly:null,price:null,deposit:null,depositBalance:null,depositBalanceDue:'',dutyAmount:null,otherParty:'',otherSide:'',otherSideRef:'',otherSidePostal:'',agent:'',lender:'',notes:'',dates:{exchange:'',finance:'',buildingPest:'',settlement:'',settlementAuto:true,coolingOffWaived:false,coolingOffOverride:''},dateDone:{},customDates:[],checklist:[],fileNotes:[],adjustments:[],documents:[],correspondence:[],orders:[],signing:[],created:null,updated:null};}
+function blankPepCheck(){return {result:'',date:'',by:'',ref:''};}
+function blankPepChecks(){return {pep:blankPepCheck(),sanctions:blankPepCheck()};}
+function pepChecksOf(m){const b=blankPepChecks(),s=(m&&m.pepChecks)||{};return {pep:Object.assign({},b.pep,s.pep||{}),sanctions:Object.assign({},b.sanctions,s.sanctions||{})};}
+const PEP_CHECK_RESULTS=['Pending','Cleared','Not cleared'];
+function blankPexa(){return {workspaceId:'',role:'',status:'',opened:'',settleTime:'',ref:'',notes:''};}
+function pexaOf(m){return Object.assign(blankPexa(),(m&&m.pexa)||{});}
+const PEXA_ROLES=['Purchaser','Vendor','Incoming proprietor','Incoming mortgagee','Discharging mortgagee','Other'];
+const PEXA_STATUSES=['Not started','Created','Joined','Invitation sent','Ready for settlement','Settled','Cancelled'];
+function blankMatter(){return {id:null,number:'',type:'Purchase',status:'Enquiry',residential:true,clients:[],address:'',lotDp:'',titleRef:'',titleType:'',propertyArea:'',councilName:'',councilRatesAnnual:null,waterRatesQuarterly:null,price:null,deposit:null,depositBalance:null,depositBalanceDue:'',dutyAmount:null,otherParty:'',otherSide:'',otherSideRef:'',otherSidePostal:'',agent:'',lender:'',notes:'',dates:{exchange:'',finance:'',buildingPest:'',settlement:'',settlementAuto:true,coolingOffWaived:false,coolingOffOverride:''},dateDone:{},customDates:[],checklist:[],fileNotes:[],adjustments:[],documents:[],correspondence:[],orders:[],signing:[],pepChecks:blankPepChecks(),pexa:blankPexa(),created:null,updated:null};}
 
 /* ================= Date logic per matter ================= */
 function coolingOffApplies(m){return m.type!=='Property Transfer'&&m.residential!==false;}
@@ -1505,12 +1604,14 @@ function tabDocs(b){
  ${cloud?`<p class="hint" style="margin-top:6px">The letter is saved in this matter's SharePoint folder (Letters) and logged as a file note. Open it in Word to edit – changes save automatically back to SharePoint. Nothing is downloaded to this computer.</p><input type="checkbox" id="genSave" checked hidden>`:`<label class="hint" style="display:block;margin-top:6px"><input type="checkbox" id="genSave" checked> Save a copy in the matter's documents (this browser) and log a file note</label>`}
  <div id="genInfo"></div>`:'<div class="empty">No precedents for this matter type yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>
  ${cloud?`<div class="card"><div class="row"><h2 style="margin:0">Letters and documents</h2><span class="spacer"></span><button class="btn sec sm" data-act="spRefresh" id="btnSpRefresh">Refresh</button><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
+ <div style="margin-top:10px">${fsDropZone('docs')}</div>
  <div id="spDocs" style="margin-top:10px"><div class="hint">Loading from SharePoint…</div></div>
  <p class="hint">Stored in SharePoint under ${esc(GraphStore.root+'/'+matterFolder(m))}. <b>Preview</b> shows it here. <b>Edit in browser</b> opens Word for the web; <b>Open in Word app</b> opens desktop Word. Every save goes straight back into this SharePoint folder, never onto this computer.</p></div>`
  :`<div class="card"><div class="row"><h2 style="margin:0">Matter documents</h2><span class="spacer"></span><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
+ <div style="margin-top:10px">${fsDropZone('docs')}</div>
  ${docs.length?`<table id="docTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${esc(d.name)}${d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td>${esc(d.source||'')}</td><td class="hint">${esc(fmtStamp(d.at))}${d.by?' · '+esc(d.by):''}</td><td class="num"><button class="btn sec sm" data-act="dlDoc" data-id="${d.id}">Download</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No documents yet.</div>'}
  <p class="hint">Files are stored in this browser (local mode). In shared mode letters are saved to SharePoint and opened in Word instead of being downloaded.</p></div>`}`;
- const up=$('#docUpload');if(up)up.addEventListener('change',async()=>{for(const f of up.files){await addMatterFile(m.id,f.name,f,'Uploaded');}toast('Uploaded '+up.files.length+' file(s)');renderTab();});
+ const up=$('#docUpload');if(up)up.addEventListener('change',()=>fsOnPick(m.id,up));
  if(cloud)loadSpDocs(m.id);
 }
 let spDocs={mid:null,items:[]};
@@ -1549,6 +1650,7 @@ async function addMatterFile(mid,name,blob,source,extra){
  const doc=Object.assign({id:uid(),name:r.name||safeName(name),path:r.path||path,webUrl:r.webUrl||null,itemId:r.itemId||null,size:blob.size,type:blob.type,source,at:Date.now(),by:state.me.name},ex);
  const saved=await mutateRec('matters',mid,x=>{if(!x.folder)x.folder=folder;x.documents=x.documents||[];x.documents.push(clone(doc));if(extra&&extra.note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:extra.note});}});
  if(draft&&draft.id===mid){draft.documents=clone(saved.documents);draft.fileNotes=clone(saved.fileNotes);draft.folder=saved.folder;if(draftBase){draftBase.folder=saved.folder;draftBase.documents=clone(saved.documents);draftBase.fileNotes=clone(saved.fileNotes);}}
+ if(typeof afAfterAddFile==='function')afAfterAddFile(mid,doc,blob,extra); /* auto-fill: read a contract, in this browser (58-autofill.js) */
  return Object.assign({},doc,{item:r.item||null});
 }
 function missingHtml(missing){return missing.length?`<div class="errbox"><b>${missing.length} field(s) have no value in this matter</b> and will be highlighted in yellow as «MISSING: …» in the document: ${missing.map(k=>`<span class="mono">{{${esc(k)}}}</span>${FIELD_KEYS.has(k)?'':' (unknown field)'}`).join(', ')}</div>`:'<div class="okbox">All fields in this precedent have values.</div>';}
@@ -1624,6 +1726,545 @@ function tabMatterPrec(b){
  ${list.length||folderPaths().length?`<div id="mPrecTable" class="ptree" style="margin-top:10px">${precTreeHtml(list,'gen',{m})}</div><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No folders or precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
  const inp=$('#mpq');if(inp){precTreeWire('#mPrecTable');inp.addEventListener('input',()=>precFilterTree('#mPrecTable',inp.value,{count:'mpqCount',none:'mpqNone',clear:'mpqClear'}));}
 }
+/* ================= Auto-fill the file from a contract or an email (guide only) =================
+   When a contract (PDF or Word) is put on a matter, or an email is filed to it, the text is read IN THIS BROWSER
+   (nothing is uploaded anywhere; no AI service) and agent / client / property details are copied into the matching
+   fields of THAT matter. Rules:
+   - a field is filled only if it is empty; a different value is never overwritten, it is offered as Accept / Ignore;
+   - contacts are matched by email, then name + phone, before any new contact is made (no duplicates);
+   - what was copied, and from which contract or email, is recorded on the matter (m.autofill) and shown on the file;
+   - the last auto-fill can be undone in one click;
+   - nobody is ever emailed, called or sent a draft by this code.
+   Core only (no screens): also bundled in the Outlook add-in, where a contract that cannot be read there is queued
+   (m.autofill.pending) and read when the matter is opened in the main app. Screens are in 59-autofill-ui.js. */
+const AF_MAX_ITEMS=80, AF_PAGES=6, AF_MAX_BYTES=30*1048576;
+const AF_SERVICE_DOMAINS=/(^|\.)(infotrack\.com\.au|hazlett\.com\.au|hazletts\.com\.au|pexa\.com\.au|revenue\.nsw\.gov\.au|nsw\.gov\.au|microsoft\.com|office365\.com|outlook\.com|pleasesign\.com\.au|smokeball\.com|tricony?vey\.com|mailchimp\.com|squarespace\.com|xero\.com)$/i;
+const AF_NOREPLY=/(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer-daemon|postmaster|notifications?@|bounce)/i;
+const AF_AGENCY_STRONG=/\b(real\s*estate|realty|ray\s*white|lj\s*hooker|raine\s*(?:&|and)?\s*horne|belle\s*property|mcgrath|first\s*national|harcourts|century\s*21|professionals|prd\b|elders|nelson\s*alexander|agency|auctioneers?)\b/i;
+const AF_AGENT_TITLE=/\b(sales\s+(?:consultant|agent|executive|associate|representative)|licensee|licensed\s+real|real\s*estate\s+(?:agent|sales)|agent|auctioneer|property\s+(?:manager|consultant|specialist|advisor|adviser)|selling\s+agent)\b/i;
+const AF_LEGAL=/\b(solicitors?|lawyers?|legal|conveyanc\w*|law\s+(?:firm|group|office)|barristers?|attorney)\b/i;
+const AF_COMPANYISH=/\b(pty|ltd|limited|trust|trustee|holdings|group|inc|nominees|superannuation|fund|partners|enterprises|investments|properties)\b/i;
+const AF_STREET=/(?:(?:unit|apt|apartment|suite|level|lot|shop)\s*\d+[A-Za-z]?[,\s\/]+)?\b\d+[A-Za-z]?(?:\s*[-\/]\s*\d+[A-Za-z]?)?\s+[A-Za-z'’.-]+(?:\s+[A-Za-z'’.-]+){0,3}\s+(?:street|st|road|rd|avenue|ave|drive|dr|place|pl|court|ct|lane|ln|crescent|cres|highway|hwy|parade|pde|terrace|tce|way|close|cl|boulevard|blvd|circuit|cct|square|sq|grove|gr)\b[^\n\t]*/i;
+let afRunChain=Promise.resolve();
+function afQueueRun(fn){const p=afRunChain.then(fn,fn);afRunChain=p.catch(()=>{});return p;}
+
+/* ---------- small helpers ---------- */
+function afEmpty(v){return v==null||v===''||(Array.isArray(v)&&!v.length);}
+function afNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function afSameText(a,b){const x=afNorm(a),y=afNorm(b);if(!x||!y)return false;return x===y||(Math.min(x.length,y.length)>=8&&(x.includes(y)||y.includes(x)));}
+function afDigits(s){return String(s||'').replace(/\D+/g,'');}
+function afPhoneKey(s){const d=afDigits(s);return d.length>=8?d.slice(-9):'';}
+function afFmtPhone(raw){let d=afDigits(raw);if(d.startsWith('61'))d='0'+d.slice(2);if(d.length!==10)return String(raw).trim();return d[1]==='4'?d.slice(0,4)+' '+d.slice(4,7)+' '+d.slice(7):d.slice(0,2)+' '+d.slice(2,6)+' '+d.slice(6);}
+function afPhonesIn(s){const out=[];String(s||'').replace(/[()]/g,' ').replace(/(?<![\d.])(?:\+?61|0)[\s-]*[2-478](?:[\s-]*\d){8}(?!\d)/g,m=>{const f=afFmtPhone(m);if(afDigits(f).length===10&&!out.some(p=>p.n===f))out.push({n:f,kind:afDigits(f)[1]==='4'?'mobile':'phone'});return m;});return out;}
+function afEmailsIn(s){const out=[];String(s||'').replace(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g,m=>{m=m.replace(/\.$/,'').toLowerCase();if(!out.includes(m))out.push(m);return m;});return out;}
+function afIsPerson(s){s=String(s||'').trim();if(!s||/\d/.test(s)||AF_COMPANYISH.test(s)||AF_AGENCY_STRONG.test(s)||AF_LEGAL.test(s))return false;const t=s.split(/\s+/);return t.length>=2&&t.length<=5&&t.every(w=>/^[A-Za-z][A-Za-z'’.-]*$/.test(w));}
+function afTitleCase(s){return String(s||'').replace(/\s+/g,' ').trim();}
+function afFindAddress(lines){for(let i=0;i<lines.length;i++){const m=String(lines[i]).match(AF_STREET);if(!m)continue;let a=m[0].trim().replace(/[,;]+$/,'');if(!/\b\d{4}\b/.test(a)&&lines[i+1]&&/^[A-Za-z' .-]+,?\s*(?:NSW|New South Wales)?\s*\d{4}\s*$/i.test(String(lines[i+1]).trim()))a+=', '+String(lines[i+1]).trim();return a;}return '';}
+function afFirmDomain(){const e=(typeof state!=='undefined'&&state.me&&state.me.email)||'';return e.includes('@')?e.split('@')[1].toLowerCase():'';}
+function afIsOwnOrService(addr){addr=String(addr||'').toLowerCase();const at=addr.lastIndexOf('@');if(at<0)return true;const d=addr.slice(at+1),fd=afFirmDomain();return !!(fd&&(d===fd||d.endsWith('.'+fd)))||AF_SERVICE_DOMAINS.test(d)||AF_NOREPLY.test(addr);}
+function afSplitNames(n){n=String(n||'').trim();const parts=n.split(/\s+(?:and|&)\s+|\s*;\s*/i).map(x=>x.trim()).filter(Boolean);return parts.length>1&&parts.every(p=>afIsPerson(p))?parts:[n];}
+
+/* ---------- reading documents (all in the browser) ---------- */
+let afPdfjs=null;
+function afCanReadPdf(){return typeof document!=='undefined'&&!!document.getElementById('afPdfjsSrc')&&!!document.getElementById('afPdfjsWorkerSrc');}
+function afCanReadDocx(){return typeof PizZip!=='undefined'&&typeof DOMParser!=='undefined';}
+async function afLoadPdfjs(){
+ if(afPdfjs)return afPdfjs;
+ const a=document.getElementById('afPdfjsSrc'),w=document.getElementById('afPdfjsWorkerSrc');if(!a||!w)return null;
+ const url=URL.createObjectURL(new Blob([a.textContent],{type:'text/javascript'}));
+ await new Promise((ok,no)=>{const s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=()=>no(new Error('The PDF reader could not start'));document.head.appendChild(s);});
+ const lib=window.pdfjsLib||window['pdfjs-dist/build/pdf'];if(!lib)throw new Error('The PDF reader could not start');
+ lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w.textContent],{type:'text/javascript'}));
+ afPdfjs=lib;return lib;
+}
+async function afBlobHead(blob,n){return new Uint8Array(await blob.slice(0,n).arrayBuffer());}
+/* returns {pages:[lines[]], numPages} ; throws on a damaged / protected file */
+async function afPdfLines(blob){
+ const lib=await afLoadPdfjs();if(!lib)throw new Error('no PDF reader');
+ const data=new Uint8Array(await blob.arrayBuffer());
+ const doc=await lib.getDocument({data,isEvalSupported:false,useSystemFonts:false,disableFontFace:true,verbosity:0}).promise;
+ const pages=[];const n=Math.min(doc.numPages,AF_PAGES);
+ for(let p=1;p<=n;p++){
+  const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+  const items=tc.items.filter(i=>typeof i.str==='string'&&i.str.trim()!=='').map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:Math.abs(i.transform[3])||10}));
+  items.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const rows=[];
+  items.forEach(it=>{const r=rows.find(r=>Math.abs(r.y-it.y)<=Math.max(2,it.h*.35));if(r)r.items.push(it);else rows.push({y:it.y,items:[it]});});
+  rows.sort((a,b)=>b.y-a.y);
+  pages.push(rows.map(r=>{r.items.sort((a,b)=>a.x-b.x);let s='',end=null;r.items.forEach(it=>{if(end!=null){const gap=it.x-end;s+=gap>14?'\t':gap>1.2?' ':'';}s+=it.s;end=it.x+it.w;});return s.replace(/[ \u00a0]+/g,' ').replace(/ ?\t ?/g,'\t').trim();}).filter(Boolean));
+ }
+ try{doc.destroy();}catch(e){}
+ return {pages,numPages:doc.numPages};
+}
+async function afDocxLines(blob){
+ const zip=new PizZip(await blob.arrayBuffer());const f=zip.file('word/document.xml');if(!f)throw new Error('not a Word document');
+ const xml=new DOMParser().parseFromString(f.asText(),'application/xml');const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const ptext=p=>{let s='';const walk=n=>{for(const c of n.childNodes){if(c.nodeType!==1)continue;const ln=c.localName;if(ln==='t')s+=c.textContent;else if(ln==='tab')s+='\t';else if(ln==='br'||ln==='cr')s+='\t';else if(ln!=='pPr')walk(c);}};walk(p);return s.replace(/[ \u00a0]+/g,' ').trim();};
+ const body=xml.getElementsByTagNameNS(NS,'body')[0];const lines=[];
+ const doPara=p=>{const t=ptext(p);if(t)lines.push(t);};
+ const walkBody=n=>{for(const c of n.childNodes){if(c.nodeType!==1)continue;if(c.localName==='p')doPara(c);else if(c.localName==='tbl'){
+   for(const tr of c.childNodes){if(tr.nodeType!==1||tr.localName!=='tr')continue;
+    const cells=[];for(const tc of tr.childNodes){if(tc.nodeType!==1||tc.localName!=='tc')continue;const ps=[];for(const p of tc.getElementsByTagNameNS(NS,'p')){const t=ptext(p);if(t)ps.push(t);}cells.push(ps);}
+    const rows=Math.max(0,...cells.map(c=>c.length));for(let i=0;i<rows;i++){const l=cells.map(c=>c[i]||'').join('\t').replace(/\t+$/,'').trim();if(l)lines.push(l);}
+   }}else if(c.localName==='sdt'||c.localName==='sdtContent')walkBody(c);}};
+ walkBody(body);
+ return {pages:[lines],numPages:1};
+}
+
+/* ---------- contract parser ---------- */
+const AF_CONTRACT_TITLE=/contract\s+for\s+(?:the\s+)?sale\s+(?:and\s+purchase\s+)?of\s+(?:land|real\s+estate|residential\s+property|a\s+(?:residential\s+)?property)|contract\s+of\s+sale|contract\s+for\s+sale/i;
+const AF_CONTRACT_NAME=/contract|\bcos\b|sale\s+of\s+land|purchase\s+of\s+land/i;
+function afLabel(line){
+ const raw=String(line||'').replace(/\([^)\t]*(?:\)|(?=\t)|$)/g,' ').replace(/ +/g,' ').replace(/ ?\t ?/g,'\t').trim();
+ const defs=[
+  [/^(?:the\s+)?vendor(?:['’]s)?\s+(?:solicitor|conveyancer|lawyer|legal\s+representative)s?/i,'vsol'],
+  [/^(?:the\s+)?purchaser(?:['’]s)?\s+(?:solicitor|conveyancer|lawyer|legal\s+representative)s?/i,'psol'],
+  [/^co-?agent/i,'coagent'],
+  [/^(?:the\s+)?(?:vendor(?:['’]s)?\s+agent|selling\s+agent|sales\s+agent|real\s+estate\s+agent|agent\s+for\s+the\s+vendor|agent)/i,'agent'],
+  [/^(?:the\s+)?(?:vendors?|sellers?)/i,'vendor'],
+  [/^(?:the\s+)?(?:purchasers?|buyers?)/i,'purchaser'],
+  [/^(?:land|property|address\s+of\s+(?:the\s+)?property|premises)/i,'land'],
+  [/^(?:price|purchase\s+price|deposit|balance|settlement|completion|possession|date\s+of\s+contract|exchange|special\s+conditions|inclusions|exclusions|encumbrances|auction|cooling|lender|mortgagee|signed|signature|witness)/i,'stop']];
+ for(const [re,key] of defs){
+  const m=raw.match(re);if(!m)continue;
+  const after=raw.slice(m[0].length);
+  if(!after.trim())return {key,rest:''};
+  if(/^\s*[:\t]/.test(after))return {key,rest:after.replace(/^[\s:\t]+/,'')};
+  return null; /* the label word is followed by ordinary words: a sentence, not a label */
+ }
+ return null;
+}
+function afParseBlock(lines){
+ const b={names:[],emails:[],phones:[],address:'',company:''};
+ const segs=[];lines.forEach(l=>String(l).split('\t').forEach(s=>{s=s.trim();if(s)segs.push(s);}));
+ segs.forEach(sRaw=>{
+  let s=sRaw;let m;
+  if((m=s.match(/^(?:full\s+name|name|agent\s+name|agent|contact|salesperson|sales\s+person)\s*[:\-]\s*(.+)$/i))){afSplitNames(m[1]).forEach(n=>b.names.push(n));return;}
+  if((m=s.match(/^(?:agency|company|business|firm|trading\s+as|agent['’]?s\s+business)\s*[:\-]\s*(.+)$/i))){b.company=b.company||m[1].trim();return;}
+  if((m=s.match(/^(?:address|addr|postal\s+address)\s*[:\-]\s*(.+)$/i))){b.address=b.address||m[1].trim();return;}
+  if(/^(abn|acn|arbn)\b/i.test(s)||/^(?:not\s+applicable|n\/?a|nil)$/i.test(s))return;
+  const em=afEmailsIn(s);em.forEach(e=>{if(!b.emails.includes(e))b.emails.push(e);});
+  const ph=afPhonesIn(s);ph.forEach(p=>{if(!b.phones.some(x=>x.n===p.n))b.phones.push(p);});
+  if(em.length||ph.length){const rest=s.replace(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g,' ').replace(/(?:e-?mail|email|tel(?:ephone)?|phone|ph|mobile|mob|fax|m|t|p)\s*[:.]?/ig,' ').replace(/[()]/g,' ').replace(/(?:\+?61|0)[\s-]*[2-478](?:[\s-]*\d){8}/g,' ').replace(/[|,;:\-]+/g,' ').trim();if(!rest||!/[A-Za-z]{3}/.test(rest))return;s=rest;}
+  const addr=afFindAddress([s]);if(addr&&afNorm(addr).length>=6&&/\d/.test(s.slice(0,12))){b.address=b.address||addr;return;}
+  if(/^\s*\d{4}\s*$/.test(s)||/^(?:NSW|New South Wales)\b/i.test(s))return;
+  {const parts0=afSplitNames(s);if(parts0.length>1){parts0.forEach(n=>b.names.push(n));return;}}
+  if(AF_COMPANYISH.test(s)||AF_AGENCY_STRONG.test(s)){if(!b.company)b.company=s;if(!b.names.length&&!afIsPerson(s))b.companyIsName=s;return;}
+  {const parts=afSplitNames(s);if(parts.length>1){parts.forEach(n=>b.names.push(n));return;}}
+  if(afIsPerson(s)){b.names.push(s);return;}
+  if(/^[A-Za-z][A-Za-z'’. &-]{2,60}$/.test(s)&&!/\b(of|the|and|for|to|in|by|must|will|shall)\b/i.test(s))b.names.push(s);
+ });
+ return b;
+}
+function afPartiesFromBlock(b,opts){
+ /* one candidate per name; email / phone are attached only when that is unambiguous */
+ let names=b.names.slice();
+ if(!names.length&&b.companyIsName)names=[b.companyIsName];
+ const out=names.map(n=>({name:afTitleCase(n),company:'',email:'',phone:'',mobile:'',address:''}));
+ if(!out.length)return out;
+ const mobiles=b.phones.filter(p=>p.kind==='mobile'),land=b.phones.filter(p=>p.kind==='phone');
+ if(out.length===1){const o=out[0];o.email=b.emails[0]||'';o.mobile=(mobiles[0]||{}).n||'';o.phone=(land[0]||{}).n||'';o.address=b.address||'';if(opts&&opts.agent)o.company=b.company&&!afSameText(b.company,o.name)?b.company:(AF_AGENCY_STRONG.test(o.name)||AF_COMPANYISH.test(o.name)?o.name:'');}
+ else{out.forEach((o,i)=>{if(b.emails.length===out.length)o.email=b.emails[i];if(mobiles.length===out.length)o.mobile=mobiles[i].n;});out.forEach(o=>{o.address=b.address||'';});}
+ return out;
+}
+function afParseContract(pages){
+ const lines=[];pages.slice(0,3).forEach(p=>p.forEach(l=>lines.push(l)));
+ const text=lines.join('\n');const isContract=AF_CONTRACT_TITLE.test(text);
+ const res={isContract,vendors:[],purchasers:[],agent:null,land:{address:'',lotDp:'',titleRef:''}};
+ const seen={};
+ for(let i=0;i<lines.length;i++){
+  const lb=afLabel(lines[i]);if(!lb||lb.key==='stop'||seen[lb.key])continue;
+  const blockLines=[];if(lb.rest)blockLines.push(lb.rest);
+  for(let j=i+1;j<lines.length&&blockLines.length<8;j++){const nl=afLabel(lines[j]);if(nl)break;blockLines.push(lines[j]);}
+  if(lb.key==='land'){if(!seen.land){const adr=afFindAddress(blockLines)||afFindAddress([lines[i]].concat(blockLines));const jt=blockLines.join(' ');
+    const lot=jt.match(/\blots?\s+([\dA-Z]+(?:\s*[,&\-]\s*[\dA-Z]+)*)\s+(?:in\s+)?(?:the\s+)?(deposited\s+plan|strata\s+plan|dp|sp)\s*[:.]?\s*(\d+)/i);
+    const fol=jt.match(/(?:folio\s+identifier|folio|title\s+reference|certificate\s+of\s+title|title)\s*[:\-]?\s*([0-9]{1,5}\/(?:[A-Z]{0,2}\d{1,7}))\b/i)||jt.match(/\b(\d{1,5}\/(?:DP|SP)\d{3,7})\b/);
+    if(adr||lot||fol){res.land={address:adr,lotDp:lot?('Lot '+lot[1].replace(/\s+/g,'')+' '+(/^s/i.test(lot[2])?'SP':'DP')+' '+lot[3]):'',titleRef:fol?fol[1]:''};seen.land=1;}}continue;}
+  const blk=afParseBlock(blockLines);
+  if(lb.key==='vendor'){const p=afPartiesFromBlock(blk);if(p.length){res.vendors=p;seen.vendor=1;}}
+  else if(lb.key==='purchaser'){const p=afPartiesFromBlock(blk);if(p.length){res.purchasers=p;seen.purchaser=1;}}
+  else if(lb.key==='agent'){const p=afPartiesFromBlock(blk,{agent:true});if(p.length){res.agent=p[0];seen.agent=1;}}
+  else seen[lb.key]=1;
+ }
+ if(!res.land.address)res.land.address='';
+ res.isContract=res.isContract||!!(res.vendors.length&&res.purchasers.length);
+ return res;
+}
+
+/* ---------- email parser ---------- */
+function afParseAddrHeader(s){const out=[];String(s||'').replace(/(?:"?([^"<;,]*?)"?\s*)?<([^<>@\s]+@[^<>\s]+)>|([A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g,(m,n,a,b)=>{const addr=(a||b||'').toLowerCase();if(addr&&!out.some(x=>x.addr===addr))out.push({name:afTitleCase(n||''),addr});return m;});return out;}
+function afBodyCore(body){const out=[];for(const l of String(body||'').replace(/\r/g,'').split('\n')){const t=l.trim();if(/^>/.test(t))break;if(/^on .{5,140} wrote:\s*$/i.test(t))break;if(/^-{2,}\s*(original message|forwarded message)/i.test(t)||/^_{5,}$/.test(t))break;if(/^from\s*:/i.test(t)&&out.length>2)break;out.push(l);}return out;}
+function afSignature(core){
+ const nz=core.map(l=>l.trim()).filter(Boolean);
+ let k=-1;nz.forEach((l,i)=>{if(/^(?:(?:kind|best|warm|many)\s+)?(?:regards|thanks|thank you|cheers|sincerely|yours (?:sincerely|faithfully)|many thanks)[,.!]*$/i.test(l))k=i;});
+ return k>=0?nz.slice(k+1,k+14):nz.slice(-8);
+}
+function afParseSignature(sig){
+ const info={name:'',title:'',company:'',email:'',phone:'',mobile:'',address:''};
+ sig.forEach(l=>{
+  const em=afEmailsIn(l);if(em.length&&!info.email)info.email=em[0];
+  afPhonesIn(l).forEach(p=>{const lab=/(?:^|\s)(?:m|mob|mobile|cell)\s*[:.]/i.test(l)?'mobile':/(?:^|\s)(?:t|p|ph|tel|phone|office|w)\s*[:.]/i.test(l)?'phone':p.kind;if(lab==='mobile'&&!info.mobile)info.mobile=p.n;else if(lab!=='mobile'&&!info.phone)info.phone=p.n;});
+  if(em.length||afPhonesIn(l).length)return;
+  if(!info.address){const a=afFindAddress([l]);if(a&&/\d/.test(l.slice(0,10))){info.address=a;return;}}
+  if(/^(?:www\.|https?:)/i.test(l)||/^(?:abn|acn|licen[cs]e)\b/i.test(l)||/^(?:p|t|m|e|w|f|a)\s*[:.]/i.test(l))return;
+  if(!info.name&&afIsPerson(l)&&!AF_AGENT_TITLE.test(l.replace(/\bagent\b/ig,''))){info.name=l;return;}
+  if(AF_AGENT_TITLE.test(l)&&!info.title&&l.length<70){info.title=l;return;}
+  if((AF_AGENCY_STRONG.test(l)||AF_COMPANYISH.test(l))&&!info.company&&l.length<70){info.company=l;return;}
+ });
+ return info;
+}
+function afParseEmail(rec,existingFind){
+ const out={agents:[],clients:[],notes:[]};
+ const fromP=afParseAddrHeader(rec.from)[0]||null;
+ const inbound=rec.dir==='in';
+ const core=afBodyCore(rec.bodyText||'');
+ const sig=inbound?afParseSignature(afSignature(core)):null;
+ const toP=afParseAddrHeader(rec.to).concat(afParseAddrHeader(rec.cc)).filter(x=>!afIsOwnOrService(x.addr));
+ const people=[];
+ if(inbound&&fromP&&!afIsOwnOrService(fromP.addr))people.push({p:fromP,sig,sender:true});
+ toP.forEach(p=>people.push({p,sig:null,sender:false}));
+ people.forEach(({p,sig,sender})=>{
+  const known=existingFind?existingFind({email:p.addr}):null;
+  const sigText=sig?[sig.name,sig.title,sig.company].join(' '):'';
+  const hay=[p.name,p.addr.split('@')[1],sigText].join(' ');
+  const legal=AF_LEGAL.test(hay)&&!AF_AGENCY_STRONG.test(sigText);
+  const agentish=AF_AGENCY_STRONG.test(hay)||(sig&&AF_AGENT_TITLE.test(sig.title||''));
+  const disp=(p.name&&afIsPerson(p.name))?p.name:(sig&&sig.name)||p.name||'';
+  const cand={name:disp,company:sig&&sig.company||'',email:p.addr,phone:sig&&sig.phone||'',mobile:sig&&sig.mobile||'',address:sig&&sig.address||''};
+  if(known){const cat=known.category;if(cat==='Agent')out.agents.push({cand,known:true,weak:!sender});else if(cat==='Client')out.clients.push({cand,known:true,weak:!sender});return;}
+  if(legal)return;
+  if(agentish&&cand.name)out.agents.push({cand,known:false,weak:!sender||!sig});
+  else if(cand.name&&afIsPerson(cand.name))out.clients.push({cand,known:false,weak:true});
+ });
+ return out;
+}
+
+/* ---------- contacts: find, create, enrich ---------- */
+function afFindContact(c){
+ const email=String(c.email||'').trim().toLowerCase();
+ if(email){const hit=state.contacts.find(x=>String(x.email||'').trim().toLowerCase()===email);if(hit)return hit;}
+ const nm=afNorm(c.name);const pk=[afPhoneKey(c.phone),afPhoneKey(c.mobile)].filter(Boolean);
+ if(nm&&pk.length){const hit=state.contacts.find(x=>afNorm(x.name)===nm&&[afPhoneKey(x.phone),afPhoneKey(x.mobile)].some(k=>k&&pk.includes(k)));if(hit)return hit;}
+ /* a name on its own (no email, no phone found) may match one contact with exactly that name and no clashing email */
+ if(nm&&!email&&!pk.length&&nm.split(' ').length>=2){const hits=state.contacts.filter(x=>afNorm(x.name)===nm);if(hits.length===1)return hits[0];}
+ return null;
+}
+async function afFullContact(id){
+ let c=getContact(id);if(!c)return null;
+ if(c._fromIndex){try{c=typeof ensureFullContact==='function'?(await ensureFullContact(id)||getContact(id)):(await refreshRec('contacts',id),getContact(id));}catch(e){}if(!c||c._fromIndex)return null;}
+ return c;
+}
+const AF_CONTACT_FIELDS=[['email','email'],['mobile','mobile'],['phone','phone'],['company','company'],['address','address']];
+function afContactDiff(c,cand){
+ const fill=[],sugg=[];
+ AF_CONTACT_FIELDS.forEach(([f])=>{const v=String(cand[f]||'').trim();if(!v)return;const cur=String(c[f]||'').trim();
+  if(!cur)fill.push({field:f,value:v});
+  else{const same=f==='email'?cur.toLowerCase()===v.toLowerCase():(f==='phone'||f==='mobile')?afPhoneKey(cur)===afPhoneKey(v):afSameText(cur,v);if(!same)sugg.push({field:f,value:v,now:cur});}});
+ return {fill,sugg};
+}
+async function afNewContact(cand,category,srcText){
+ const rec={id:uid(),created:Date.now(),name:afTitleCase(cand.name||cand.company||''),category,company:cand.company||'',phone:cand.phone||'',mobile:cand.mobile||'',email:cand.email||'',address:cand.address||'',salutation:'',notes:'Added automatically ('+srcText+'). Guide only: please check these details.'};
+ if(typeof blankAml==='function')rec.aml=blankAml();
+ await saveRec('contacts',rec,{isNew:true});return rec;
+}
+
+/* ---------- applying to the matter ---------- */
+const AF_LABELS={address:'Property address',lotDp:'Lot / DP',titleRef:'Title reference',otherParty:'Other party',agent:'Agent',client:'Client',email:'email',mobile:'mobile',phone:'phone',company:'company'};
+function afDraftOf(mid){return (typeof draft!=='undefined'&&draft&&draft.id===mid)?draft:null;}
+function afCur(mid,f){const d=afDraftOf(mid);const m=getMatter(mid)||{};const sv=m[f];if(!d)return sv;return afEmpty(d[f])&&!afEmpty(sv)?sv:d[f];}
+function afCandText(c){return [c.name,c.company&&c.company!==c.name?c.company:'',c.email,c.mobile||c.phone].filter(Boolean).join(' · ');}
+function afContactLine(id){const c=getContact(id);return c?afCandText(c):'(contact removed)';}
+function afSrcText(src){return (src.kind==='contract'?'contract “':'email “')+(src.name||src.subject||'')+'”';}
+function afMatterRoles(m){const t=m.type;if(t==='Purchase'||t==='Off-the-Plan Purchase')return 'purchaser';if(t==='Sale')return 'vendor';return '';}
+
+/* run a plan for one source. ex = {source, vendors, purchasers, agent, land, emailAgents, emailClients, force} */
+async function afApplyExtraction(mid,ex){
+ const m0=getMatter(mid);if(!m0)return {applied:0,suggested:0,found:0};
+ const src=ex.source,batch=uid(),at=Date.now(),by=(state.me&&state.me.name)||'';
+ const items=[];const srcTxt=afSrcText(src);
+ const mk=o=>Object.assign({id:uid(),at,by,batch,source:{kind:src.kind,id:src.id||'',name:src.name||'',subject:src.subject||''},status:'suggested'},o);
+ const setField=[];const clientIds=[];let agentId=null;
+ /* property + other party (contract) */
+ const role=ex.forceRole||afMatterRoles(m0);
+ const clientSide=role==='purchaser'?ex.purchasers:role==='vendor'?ex.vendors:null;
+ const otherSide=role==='purchaser'?ex.vendors:role==='vendor'?ex.purchasers:null;
+ const want={};
+ if(ex.land){['address','lotDp','titleRef'].forEach(f=>{if(ex.land[f])want[f]=ex.land[f];});}
+ if(otherSide&&otherSide.length)want.otherParty=joinNames(otherSide.map(p=>p.name));
+ Object.keys(want).forEach(f=>{const cur=afCur(mid,f);
+  if(afEmpty(cur)&&afEmpty((getMatter(mid)||{})[f]))setField.push({f,raw:want[f],item:mk({kind:'field',field:f,label:AF_LABELS[f],value:want[f],raw:want[f],prior:'',status:'applied'})});
+  else if(!afSameText(cur,want[f]))items.push(mk({kind:'field',field:f,label:AF_LABELS[f],value:want[f],raw:want[f],now:String(cur||''),status:'suggested'}));});
+ /* contacts (shared by agent + clients) */
+ const handleContact=async(cand,category,applyAllowed)=>{
+  const hit=afFindContact(cand);const res={id:null,created:false,item:null,fills:[],suggs:[]};
+  if(hit){res.id=hit.id;const full=await afFullContact(hit.id);
+   if(full){const d=afContactDiff(full,cand);
+    if(d.fill.length&&applyAllowed){const prior=d.fill.map(x=>({field:x.field,prior:''}));
+     await mutateRec('contacts',full.id,x=>{d.fill.forEach(y=>{if(!String(x[y.field]||'').trim())x[y.field]=y.value;});});
+     res.fills=d.fill.map(x=>({id:full.id,field:x.field,value:x.value,prior:''}));}
+    d.sugg.forEach(s=>res.suggs.push({contactId:full.id,field:s.field,value:s.value,now:s.now}));}}
+  else if(applyAllowed){const rec=await afNewContact(cand,category,srcTxt+' on '+(m0.number||'this file'));res.id=rec.id;res.created=true;}
+  return res;};
+ /* agent */
+ if(ex.agent&&(ex.agent.name||ex.agent.company)){
+  const cand=ex.agent;const cur=afCur(mid,'agent');const hit=afFindContact(cand);
+  if(afEmpty(cur)&&afEmpty((getMatter(mid)||{}).agent)&&!ex.agentWeak){
+   const r=await handleContact(cand,'Agent',true);agentId=r.id;
+   items.push(mk({kind:'agent',field:'agent',label:'Agent',value:afCandText(cand),cand,contactId:r.id,createdContact:r.created,fills:r.fills,prior:'',status:'applied'}));
+   r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Agent '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));
+  }else if(afEmpty(cur)&&afEmpty((getMatter(mid)||{}).agent)&&ex.agentWeak){
+   items.push(mk({kind:'agent',field:'agent',label:'Agent',value:afCandText(cand),cand,contactId:hit?hit.id:null,status:'suggested',now:''}));
+  }else if(!(hit&&hit.id===cur)){
+   items.push(mk({kind:'agent',field:'agent',label:'Agent',value:afCandText(cand),cand,contactId:hit?hit.id:null,status:'suggested',now:afContactLine(cur)}));
+  }else{ /* same agent already on file: only top up that contact's empty details */
+   const r=await handleContact(cand,'Agent',true);
+   if(r.fills.length)items.push(mk({kind:'agentTopUp',field:'agent',label:'Agent details',value:r.fills.map(x=>AF_LABELS[x.field]+': '+x.value).join(', '),fills:r.fills,prior:'',status:'applied'}));
+   r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Agent '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));
+  }
+ }
+ /* clients from a contract: the side is decided by matter type only */
+ if(clientSide&&clientSide.length){
+  const cur=afCur(mid,'clients')||[];const have=new Set(cur.concat((getMatter(mid)||{}).clients||[]));
+  const allowFill=afEmpty(cur)&&afEmpty((getMatter(mid)||{}).clients);
+  for(const cand of clientSide){
+   const hit=afFindContact(cand);
+   if(hit&&have.has(hit.id)){ /* already a client: top up empty details only */
+    const r=await handleContact(cand,'Client',true);
+    if(r.fills.length)items.push(mk({kind:'agentTopUp',field:'clients',label:'Client details',value:cand.name+': '+r.fills.map(x=>AF_LABELS[x.field]+' '+x.value).join(', '),fills:r.fills,prior:'',status:'applied'}));
+    r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Client '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));
+    continue;}
+   if(allowFill){const r=await handleContact(cand,'Client',true);clientIds.push(r.id);
+    items.push(mk({kind:'client',field:'clients',label:'Client',value:afCandText(cand),cand,contactId:r.id,createdContact:r.created,fills:r.fills,prior:[],status:'applied'}));
+    r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Client '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));
+   }else items.push(mk({kind:'client',field:'clients',label:'Add as another client?',value:afCandText(cand),cand,contactId:hit?hit.id:null,now:clientNames(getMatter(mid)||m0),status:'suggested'}));
+  }
+ }
+ /* a contract on a matter type that does not tell us the side: offer both, never guess */
+ if(!role&&(ex.vendors&&ex.vendors.length||ex.purchasers&&ex.purchasers.length)){
+  items.push(mk({kind:'role',field:'clients',label:'Which side is your client?',value:'',vendors:ex.vendors||[],purchasers:ex.purchasers||[],status:'suggested'}));
+ }
+ /* clients / agents found in an email (the sender is only ever offered as a client, never auto-created) */
+ for(const a of (ex.emailAgents||[])){
+  const cand=a.cand;const cur=afCur(mid,'agent');const hit=afFindContact(cand);
+  if(afEmpty(cur)&&afEmpty((getMatter(mid)||{}).agent)&&!a.weak){
+   const r=await handleContact(cand,'Agent',true);agentId=r.id;
+   items.push(mk({kind:'agent',field:'agent',label:'Agent',value:afCandText(cand),cand,contactId:r.id,createdContact:r.created,fills:r.fills,prior:'',status:'applied'}));
+   r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Agent '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));
+  }else if(!(hit&&hit.id===cur)&&!items.some(i=>i.kind==='agent'&&afSameText(i.value,afCandText(cand)))){
+   items.push(mk({kind:'agent',field:'agent',label:'Agent',value:afCandText(cand),cand,contactId:hit?hit.id:null,status:'suggested',now:afEmpty(cur)?'':afContactLine(cur)}));
+  }else if(hit&&hit.id===cur){
+   const r=await handleContact(cand,'Agent',true);
+   if(r.fills.length)items.push(mk({kind:'agentTopUp',field:'agent',label:'Agent details',value:r.fills.map(x=>AF_LABELS[x.field]+': '+x.value).join(', '),fills:r.fills,prior:'',status:'applied'}));
+   r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Agent '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));
+  }
+ }
+ for(const c of (ex.emailClients||[])){
+  const cand=c.cand;const hit=afFindContact(cand);const cur=afCur(mid,'clients')||[];
+  const have=new Set(cur.concat((getMatter(mid)||{}).clients||[]));
+  if(hit&&have.has(hit.id)){
+   const r=await handleContact(cand,'Client',true);
+   if(r.fills.length)items.push(mk({kind:'agentTopUp',field:'clients',label:'Client details',value:cand.name+': '+r.fills.map(x=>AF_LABELS[x.field]+' '+x.value).join(', '),fills:r.fills,prior:'',status:'applied'}));
+   r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Client '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));
+   continue;}
+  if(hit&&c.known&&afEmpty(cur)&&afEmpty((getMatter(mid)||{}).clients)&&!c.weak){
+   const r=await handleContact(cand,'Client',true);clientIds.push(hit.id);
+   items.push(mk({kind:'client',field:'clients',label:'Client',value:afCandText(cand),cand,contactId:hit.id,createdContact:false,fills:r.fills,prior:[],status:'applied'}));
+   r.suggs.forEach(s=>items.push(mk({kind:'contactField',contactId:s.contactId,field:s.field,label:'Client '+AF_LABELS[s.field],value:s.value,now:s.now,status:'suggested'})));continue;}
+  if(!afEmpty(cur)&&!hit)continue; /* the file already has a client: do not guess at more */
+  items.push(mk({kind:'client',field:'clients',label:afEmpty(cur)?'Possible client (from the email)':'Add as another client?',value:afCandText(cand),cand,contactId:hit?hit.id:null,status:'suggested',now:afEmpty(cur)?'':clientNames(getMatter(mid)||m0)}));
+ }
+ /* never offer the same thing twice (still waiting, or already ignored) */
+ const afKey=it=>[it.kind,it.field,afNorm(it.value),it.contactId||'',it.kind==='role'?JSON.stringify([(it.vendors||[]).map(p=>p.name),(it.purchasers||[]).map(p=>p.name)]):''].join('|');
+ const known=new Set(((getMatter(mid)||{}).autofill||{items:[]}).items.filter(i=>i.status==='suggested'||i.status==='ignored').map(afKey));
+ const allItems=setField.map(s=>s.item).concat(items).filter(it=>it.status!=='suggested'||!known.has(afKey(it)));
+ const found=Object.keys(want).length+(ex.agent&&(ex.agent.name||ex.agent.company)?1:0)+(clientSide?clientSide.length:0)+((!role&&((ex.vendors||[]).length||(ex.purchasers||[]).length))?1:0)+(ex.emailAgents||[]).length+(ex.emailClients||[]).length;
+ if(!allItems.length)return {applied:0,suggested:0,found};
+ /* one save to the matter */
+ const saved=await mutateRec('matters',mid,x=>{
+  x.autofill=x.autofill||{items:[],seen:{},pending:[]};x.autofill.items=x.autofill.items||[];
+  setField.forEach(s=>{if(afEmpty(x[s.f]))x[s.f]=s.raw;else{s.item.status='suggested';s.item.now=String(x[s.f]);}});
+  allItems.forEach(it=>{
+   if(it.kind==='agent'&&it.status==='applied'){if(afEmpty(x.agent)&&it.contactId)x.agent=it.contactId;else{it.status='suggested';it.now=afContactLine(x.agent);}}
+   if(it.kind==='client'&&it.status==='applied'){x.clients=x.clients||[];if(it.contactId&&!x.clients.includes(it.contactId))x.clients.push(it.contactId);}
+  });
+  allItems.forEach(it=>x.autofill.items.push(clone(it)));
+  if(x.autofill.items.length>AF_MAX_ITEMS){const keep=x.autofill.items.filter(i=>i.status==='suggested'),rest=x.autofill.items.filter(i=>i.status!=='suggested');x.autofill.items=rest.slice(-(AF_MAX_ITEMS-keep.length)).concat(keep);}
+  const done=allItems.filter(i=>i.status==='applied');
+  if(done.length){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by,text:'Auto-fill (guide only – please check): copied '+done.map(i=>i.label+' '+i.value).join('; ')+' from '+srcTxt+'. Nothing was sent to anyone.'});}
+ });
+ afSyncDraft(mid,saved,allItems);
+ return {applied:allItems.filter(i=>i.status==='applied').length,suggested:allItems.filter(i=>i.status==='suggested').length,found};
+}
+/* keep an open matter page in step without disturbing anything typed but not yet saved */
+function afSyncDraft(mid,saved,items){
+ const d=afDraftOf(mid);if(!d||!saved)return;
+ const base=(typeof draftBase!=='undefined'&&draftBase&&draftBase.id===mid)?draftBase:null;
+ ['address','lotDp','titleRef','otherParty','agent','clients','fileNotes','autofill'].forEach(f=>{
+  const untouched=!base||JSON.stringify(d[f])===JSON.stringify(base[f]);
+  if(untouched||f==='autofill'||f==='fileNotes'){d[f]=clone(saved[f]===undefined?(f==='clients'?[]:''):saved[f]);if(base)base[f]=clone(d[f]);}
+  else if(f==='clients'&&Array.isArray(d.clients)){(saved.clients||[]).forEach(id=>{if(!d.clients.includes(id))d.clients.push(id);});if(base)base.clients=clone(saved.clients||[]);}
+ });
+}
+function afRefresh(mid){try{if(typeof current!=='undefined'&&current.view==='matter'&&current.id===mid&&typeof renderTab==='function'&&typeof activeTab!=='undefined'&&(activeTab==='details')){renderTab();}}catch(e){console.warn('autofill refresh',e);}}
+function afToast(r,srcTxt){try{if(typeof toast==='function'&&typeof document!=='undefined'&&document.getElementById('toast')&&(r.applied||r.suggested))toast((r.applied?'Auto-filled '+r.applied+' detail'+(r.applied===1?'':'s')+' from '+srcTxt+'. Please check.':'')+(r.suggested?(r.applied?' ':'')+r.suggested+' for you to accept or ignore.':''));}catch(e){}}
+async function afMark(mid,key,extra){await mutateRec('matters',mid,x=>{x.autofill=x.autofill||{items:[],seen:{},pending:[]};x.autofill.seen=x.autofill.seen||{};x.autofill.seen[key]=Date.now();if(extra)extra(x.autofill,x);});}
+
+/* ---------- accept / ignore / undo ---------- */
+async function afAccept(mid,itemId,opt){
+ const m=getMatter(mid);if(!m)return;const it=((m.autofill||{}).items||[]).find(i=>i.id===itemId);if(!it||it.status!=='suggested')return;
+ const batch=uid(),by=(state.me&&state.me.name)||'';let note='';const upd={status:'accepted',batch,at:Date.now()};
+ let extra=[];
+ if(it.kind==='field'){upd.prior=m[it.field]==null?'':m[it.field];await mutateRec('matters',mid,x=>{upd.prior=x[it.field]==null?'':x[it.field];x[it.field]=it.raw;});note=it.label+' '+it.value;}
+ else if(it.kind==='agent'){
+  let id=it.contactId&&getContact(it.contactId)?it.contactId:null;let created=false;
+  if(!id){const hit=afFindContact(it.cand||{});if(hit)id=hit.id;else{const rec=await afNewContact(it.cand,'Agent',afSrcText(it.source));id=rec.id;created=true;}}
+  await mutateRec('matters',mid,x=>{upd.prior=x.agent||'';x.agent=id;});upd.contactId=id;upd.createdContact=created;note='Agent '+it.value;}
+ else if(it.kind==='client'){
+  let id=it.contactId&&getContact(it.contactId)?it.contactId:null;let created=false;
+  if(!id){const hit=afFindContact(it.cand||{});if(hit)id=hit.id;else{const rec=await afNewContact(it.cand,'Client',afSrcText(it.source));id=rec.id;created=true;}}
+  await mutateRec('matters',mid,x=>{upd.prior=clone(x.clients||[]);x.clients=x.clients||[];if(!x.clients.includes(id))x.clients.push(id);});upd.contactId=id;upd.createdContact=created;note='Client '+it.value;}
+ else if(it.kind==='contactField'){
+  const c=await afFullContact(it.contactId);if(!c){alert('That contact could not be opened to update.');return;}
+  upd.prior=c[it.field]||'';await mutateRec('contacts',c.id,x=>{x[it.field]=it.value;});note=it.label+' '+it.value;}
+ else if(it.kind==='role'){return afChooseRole(mid,itemId,opt&&opt.side);}
+ await mutateRec('matters',mid,x=>{const a=(x.autofill||{}).items||[];const t=a.find(i=>i.id===itemId);if(t)Object.assign(t,upd);x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by,text:'Auto-fill suggestion accepted by '+by+': '+note+' (from '+afSrcText(it.source)+'). Guide only – please check.'});});
+ afSyncDraft(mid,getMatter(mid));afRefresh(mid);
+}
+async function afChooseRole(mid,itemId,side){
+ if(side!=='vendor'&&side!=='purchaser')return;
+ const m=getMatter(mid);const it=((m.autofill||{}).items||[]).find(i=>i.id===itemId);if(!it)return;
+ await mutateRec('matters',mid,x=>{const t=((x.autofill||{}).items||[]).find(i=>i.id===itemId);if(t){t.status='accepted';t.at=Date.now();t.chosen=side;t.value=side==='vendor'?'Client = vendor(s)':'Client = purchaser(s)';}});
+ const ex={source:it.source,land:null,vendors:[],purchasers:[],agent:null,forceRole:side};
+ const mine=side==='vendor'?it.vendors:it.purchasers,other=side==='vendor'?it.purchasers:it.vendors;
+ /* apply as if the matter type had said so: client side -> clients, other side -> otherParty */
+ const fake=Object.assign({},ex,{vendors:side==='vendor'?mine:other,purchasers:side==='vendor'?other:mine,forceRole:side});
+ await afApplyExtraction(mid,fake);
+ afRefresh(mid);
+}
+async function afIgnore(mid,itemId){
+ await mutateRec('matters',mid,x=>{const t=((x.autofill||{}).items||[]).find(i=>i.id===itemId);if(t&&t.status==='suggested'){t.status='ignored';t.at=Date.now();}});
+ afSyncDraft(mid,getMatter(mid));afRefresh(mid);
+}
+function afLastBatch(m){const items=((m.autofill||{}).items||[]).filter(i=>(i.status==='applied'||i.status==='accepted')&&i.kind!=='role'&&i.kind!=='note');if(!items.length)return null;const b=items.reduce((a,i)=>i.at>=a.at?i:a,items[0]).batch;return {batch:b,items:items.filter(i=>i.batch===b)};}
+function afContactInUse(id,exceptMid){return state.matters.some(mm=>[mm.agent,mm.otherSide,mm.lender].includes(id)||(mm.clients||[]).includes(id));}
+async function afUndoLast(mid){
+ const m=getMatter(mid);if(!m)return 0;const lb=afLastBatch(m);if(!lb)return 0;const by=(state.me&&state.me.name)||'';
+ const undone=[];const delContacts=[];
+ for(const it of lb.items.slice().reverse()){
+  if(it.kind==='field'||it.kind==='agent'||it.kind==='client'){
+   await mutateRec('matters',mid,x=>{
+    if(it.kind==='field'){if(String(x[it.field])===String(it.raw))x[it.field]=it.prior===undefined?'':it.prior;}
+    else if(it.kind==='agent'){if(x.agent===it.contactId)x.agent=it.prior||'';}
+    else{x.clients=(x.clients||[]).filter(id=>id!==it.contactId);}
+   });
+   if(it.createdContact&&it.contactId)delContacts.push(it.contactId);
+  }
+  for(const f of (it.fills||[])){const c=getContact(f.id);if(c&&String(c[f.field]||'')===String(f.value)){const full=await afFullContact(f.id);if(full)await mutateRec('contacts',f.id,x=>{x[f.field]=f.prior||'';});}}
+  if(it.kind==='contactField'){const c=await afFullContact(it.contactId);if(c&&String(c[it.field]||'')===String(it.value))await mutateRec('contacts',c.id,x=>{x[it.field]=it.prior||'';});}
+  undone.push(it.id);
+ }
+ for(const id of delContacts){if(getContact(id)&&!afContactInUse(id,mid)){try{await deleteRec('contacts',id);}catch(e){console.warn('autofill undo contact',e);}}}
+ const saved=await mutateRec('matters',mid,x=>{const a=(x.autofill||{}).items||[];a.forEach(i=>{if(undone.includes(i.id))i.status='undone';});x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by,text:'Auto-fill undone by '+by+': '+lb.items.map(i=>i.label+' '+i.value).join('; ')+'.'});});
+ afSyncDraft(mid,saved);
+ /* the undone fields may have been refreshed in the open page */
+ const d=afDraftOf(mid);if(d){['address','lotDp','titleRef','otherParty','agent','clients'].forEach(f=>{d[f]=clone(saved[f]===undefined?(f==='clients'?[]:''):saved[f]);if(typeof draftBase!=='undefined'&&draftBase&&draftBase.id===mid)draftBase[f]=clone(d[f]);});}
+ afRefresh(mid);return undone.length;
+}
+
+/* ---------- scanning a document or an email ---------- */
+function afReadableName(name){return /\.(pdf|docx)$/i.test(String(name||''));}
+async function afDocText(blob,name){
+ const isPdf=/\.pdf$/i.test(name||'');const head=await afBlobHead(blob,5);const sig=String.fromCharCode.apply(null,Array.from(head));
+ if(isPdf){if(!/^%PDF/.test(sig))throw new Error('not a PDF');return afPdfLines(blob);}
+ if(!/^PK/.test(sig))throw new Error('not a Word document');return afDocxLines(blob);
+}
+async function afScanDocument(mid,d,opt){
+ opt=opt||{};const m=getMatter(mid);if(!m)return {state:'nomatter'};
+ const key='doc:'+(d.id||d.name);
+ if(!opt.force&&((m.autofill||{}).seen||{})[key])return {state:'seen'};
+ const isPdf=/\.pdf$/i.test(d.name||'');
+ const nameSaysContract=AF_CONTRACT_NAME.test(d.name||'');
+ if(!d.blob||d.blob.size>AF_MAX_BYTES)return {state:'skip'};
+ if(!afReadableName(d.name))return {state:'skip'};
+ if(isPdf?!afCanReadPdf():!afCanReadDocx()){
+  /* e.g. the Outlook add-in: read it later, in the main app */
+  if(nameSaysContract||opt.force)await afMark(mid,key,(a)=>{a.pending=a.pending||[];if(!a.pending.some(p=>p.docId===d.id))a.pending.push({docId:d.id,name:d.name,source:d.source||''});});
+  return {state:'queued'};
+ }
+ let doc;
+ try{doc=await afDocText(d.blob,d.name);}
+ catch(e){
+  if(nameSaysContract||opt.force){await afNoteUnreadable(mid,key,d,String((e&&e.message)||e).slice(0,120));return {state:'unreadable'};}
+  await afMark(mid,key);return {state:'skip'};
+ }
+ const chars=doc.pages.reduce((n,p)=>n+p.join('').length,0);
+ if(chars<40){
+  if(nameSaysContract||opt.force){await afNoteUnreadable(mid,key,d,'It has no text layer (it looks like a scan or photo), so it could not be read.');return {state:'scan'};}
+  await afMark(mid,key);return {state:'skip'};
+ }
+ const parsed=afParseContract(doc.pages);
+ if(!parsed.isContract&&!nameSaysContract&&!opt.force){await afMark(mid,key);return {state:'notcontract'};}
+ const src={kind:'contract',id:d.id||'',name:d.name,subject:''};
+ const r=await afApplyExtraction(mid,{source:src,vendors:parsed.vendors,purchasers:parsed.purchasers,agent:parsed.agent,land:parsed.land});
+ if(!r.found&&(opt.force||nameSaysContract)){
+  await afNoteUnreadable(mid,key,d,'It was read, but no agent, client or property details were found in it.',true);return {state:'nothing'};
+ }
+ await afMark(mid,key,a=>{a.pending=(a.pending||[]).filter(p=>p.docId!==d.id);});
+ afRefresh(mid);afToast(r,afSrcText(src));return Object.assign({state:'done'},r);
+}
+async function afNoteUnreadable(mid,key,d,why,readOk){
+ await mutateRec('matters',mid,x=>{x.autofill=x.autofill||{items:[],seen:{},pending:[]};x.autofill.seen=x.autofill.seen||{};x.autofill.seen[key]=Date.now();x.autofill.pending=(x.autofill.pending||[]).filter(p=>p.docId!==d.id);
+  x.autofill.items=(x.autofill.items||[]).filter(i=>!(i.kind==='note'&&i.source&&i.source.id===d.id&&i.status==='note'));
+  x.autofill.items.push({id:uid(),at:Date.now(),by:(state.me&&state.me.name)||'',batch:uid(),kind:'note',status:'note',label:readOk?'Nothing found':'Could not read',value:d.name,why,source:{kind:'contract',id:d.id||'',name:d.name,subject:''}});});
+ afSyncDraft(mid,getMatter(mid));afRefresh(mid);
+}
+async function afScanEmail(mid,rec,opt){
+ opt=opt||{};const m=getMatter(mid);if(!m||!rec)return {state:'skip'};
+ const key='mail:'+(rec.id||rec.internetMessageId||'');
+ if(!opt.force&&((m.autofill||{}).seen||{})[key])return {state:'seen'};
+ const fromAddr=(afParseAddrHeader(rec.from)[0]||{}).addr||'';
+ if(typeof isHazlettsAddress==='function'&&isHazlettsAddress(fromAddr)){await afMark(mid,key);return {state:'skip'};}
+ const ex=afParseEmail(rec,c=>afFindContact(c));
+ const src={kind:'email',id:rec.id||'',name:'',subject:rec.subject||'(no subject)'};
+ /* emails that we sent / drafted from the matter only ever create suggestions */
+ const weakAll=rec.dir!=='in';
+ const agent=ex.agents[0];
+ const r=await afApplyExtraction(mid,{source:src,emailAgents:ex.agents.map(a=>weakAll?Object.assign({},a,{weak:true}):a),emailClients:ex.clients.filter(c=>!weakAll||c.known).map(c=>weakAll?Object.assign({},c,{weak:true}):c)});
+ await afMark(mid,key);
+ afRefresh(mid);afToast(r,afSrcText(src));return Object.assign({state:'done'},r);
+}
+
+/* ---------- hooks (called from addMatterFile and from filing an email) ---------- */
+function afAfterAddFile(mid,doc,blob,extra){
+ try{
+  if(!doc||!blob||!afReadableName(doc.name))return Promise.resolve();
+  const src=String(doc.source||'');
+  if(/^Precedent:/.test(src)||/^Hazletts search email/.test(src)||/^InfoTrack/.test(src)||/^PleaseSign/.test(src)||(extra&&(extra.searchEmail||extra.precedentId||extra.subfolder==='Searches')))return Promise.resolve();
+  return afQueueRun(()=>afScanDocument(mid,{id:doc.id,name:doc.name,source:src,blob})).catch(e=>{console.warn('autofill (document)',e);});
+ }catch(e){return Promise.resolve();}
+}
+async function afAfterEmail(mid,rec){
+ try{await afQueueRun(()=>afScanEmail(mid,rec));}catch(e){console.warn('autofill (email)',e);}
+}
+/* contracts that the Outlook add-in could not read are read when the matter is opened in the main app */
+async function afRunPending(mid){
+ const m=getMatter(mid);const list=((m&&m.autofill)||{}).pending||[];let n=0;
+ for(const p of list){
+  const d=(m.documents||[]).find(x=>x.id===p.docId);if(!d){await afMark(mid,'gone:'+p.docId,a=>{a.pending=(a.pending||[]).filter(q=>q.docId!==p.docId);});continue;}
+  let blob;try{blob=await docBlob(d);}catch(e){continue;}
+  const r=await afQueueRun(()=>afScanDocument(mid,{id:d.id,name:d.name,source:d.source,blob},{force:true}));if(r&&r.state==='done')n++;
+ }
+ return n;
+}
+async function afReadNow(mid,what){
+ /* what: 'doc:<id>' or 'mail:<id>' (manual "Read now"): reads it even if it was read before */
+ const m=getMatter(mid);if(!m)return {state:'nomatter'};
+ if(what.startsWith('doc:')){const d=(m.documents||[]).find(x=>x.id===what.slice(4));if(!d)return {state:'skip'};const blob=await docBlob(d);
+  return afQueueRun(()=>afScanDocument(mid,{id:d.id,name:d.name,source:d.source,blob},{force:true}));}
+ if(what.startsWith('mail:')){const c=(m.correspondence||[]).find(x=>x.id===what.slice(5));if(!c)return {state:'skip'};return afQueueRun(()=>afScanEmail(mid,c,{force:true}));}
+ return {state:'skip'};
+}
+window.AWMM_AF={afDocText,testSaveRec:(k,r,o)=>saveRec(k,r,o), /* test hook only */ afParseContract,afParseEmail,afFindContact,afScanDocument,afScanEmail,afApplyExtraction,afAccept,afIgnore,afUndoLast,afReadNow,afChooseRole,afRunPending,afPhonesIn,afCanReadPdf,afCanReadDocx,afAfterAddFile};
 /* ================= Outlook correspondence (Microsoft Graph, delegated) =================
    Emails are filed to SharePoint Matter Files/<matter>/Emails/ as .eml plus a JSON sidecar (and attachments).
    The Email action creates a Graph *draft* (POST /me/messages) and opens it in Outlook. It never auto-sends. */
@@ -1641,6 +2282,7 @@ function tabMail(b){
  b.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Emails</h2><span class="spacer"></span>
  <button class="btn sec" data-act="mailBrowse" ${state.mode!=='cloud'?'disabled':''}>File emails from Outlook…</button><button class="btn" data-act="mailCompose" id="btnCompose" ${state.mode!=='cloud'?'disabled':''}>Compose email</button></div>${needCloud()}
  <p class="hint">Filed emails are stored in SharePoint under ${esc(emailsFolder(m))}/ as .eml (or HTML) plus a JSON copy. Attachments are saved in the same folder. Use the Outlook add-in's <b>File to matter</b> button, or file from your Inbox here.</p>
+ ${typeof afMailNote==='function'?afMailNote(m):''}
  ${list.length?`<table id="corrTable" style="margin-top:10px"><thead><tr><th></th><th>Date</th><th>Subject</th><th>From / To</th><th>Attachments</th><th>Saved by</th></tr></thead><tbody>${list.map(c=>`<tr class="click" data-act="viewCorr" data-id="${c.id}"><td>${corrBadge(c)}</td><td class="hint">${esc(fmtStamp(Date.parse(c.date)))}</td><td><b>${esc(c.subject||'(no subject)')}</b><div class="hint">${esc((c.preview||'').slice(0,120))}</div></td><td class="hint">${c.dir==='out'||c.dir==='draft'?'To: '+esc(c.to):esc(c.from)}</td><td class="hint">${(c.attachments||[]).map(esc).join(', ')}</td><td class="hint">${esc(c.savedBy||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No emails filed to this matter yet.</div>'}</div>`;
 }
 function viewCorr(id){
@@ -1698,6 +2340,10 @@ async function mailSave(){
 const HZ_EMAIL_DOMAINS=['hazlett.com.au','hazletts.com.au'];
 function isHazlettsAddress(addr){const a=String(addr||'').toLowerCase().trim();const at=a.lastIndexOf('@');if(at<0)return false;const d=a.slice(at+1);return HZ_EMAIL_DOMAINS.some(z=>d===z||d.endsWith('.'+z));}
 function searchesFolder(m){return matterFolder(m)+'/Searches';}
+async function ensureSearchesFolder(m){
+ if(!m||state.mode!=='cloud'||typeof GraphStore==='undefined'||STORE!==GraphStore)return;
+ try{const parts=String(searchesFolder(m)||'').split('/').filter(Boolean);let acc='';for(const p of parts){acc=acc?acc+'/'+p:p;await GraphStore.ensureFolder(acc);}}catch(e){console.warn('Searches folder',e);}
+}
 async function saveEmailToMatter(mid,msgId,withAtt,opts){
  const m=getMatter(mid);const e=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'?$select='+MAIL_SELECT+',body')).json();
  if((m.correspondence||[]).some(c=>c.internetMessageId&&c.internetMessageId===e.internetMessageId))return;
@@ -1708,14 +2354,17 @@ async function saveEmailToMatter(mid,msgId,withAtt,opts){
  const fromAddr=e.from&&e.from.emailAddress&&e.from.emailAddress.address||'';const hz=isHazlettsAddress(fromAddr);
  const attFolder=(opts&&opts.attFolder)||(hz?'Searches':'Emails');const toSearches=attFolder==='Searches';
  let attNames=[];const docIds=[];
+ if(toSearches)await ensureSearchesFolder(m);
  if(e.hasAttachments){const atts=(await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments?$select=id,name,size,contentType,isInline')).json()).value||[];
   attNames=atts.filter(a=>!a.isInline).map(a=>a.name);
   if(withAtt)for(const a of atts.filter(a=>!a.isInline)){const full=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/attachments/'+encodeURIComponent(a.id))).json();if(full.contentBytes){const d=await addMatterFile(mid,a.name,b64ToBlob(full.contentBytes,a.contentType),toSearches?'Hazletts search email: '+(e.subject||''):'Email attachment: '+(e.subject||''),toSearches?{subfolder:'Searches',noOverwrite:true,searchEmail:true}:{subfolder:'Emails'});docIds.push(d.id);}}}
  const bodyText=e.body&&e.body.contentType==='html'?htmlToText(e.body.content):(e.body&&e.body.content)||'';
  const rec={id:uid(),dir:(e.from&&e.from.emailAddress&&e.from.emailAddress.address||'').toLowerCase()===state.me.email?'out':'in',subject:e.subject||'',from:addrList([e.from]),to:addrList(e.toRecipients),cc:addrList(e.ccRecipients),date,preview:e.bodyPreview||'',bodyText:bodyText.slice(0,100000),attachments:attNames,docIds,path:up.path,webUrl:up.webUrl,internetMessageId:e.internetMessageId||null,graphId:msgId,savedBy:state.me.name,savedAt:Date.now()};
  try{await STORE.putFile(base+'.json',new Blob([JSON.stringify({id:rec.id,dir:rec.dir,subject:rec.subject,from:rec.from,to:rec.to,cc:rec.cc,date:rec.date,preview:rec.preview,attachments:attNames,internetMessageId:rec.internetMessageId,graphId:msgId,savedBy:rec.savedBy,savedAt:rec.savedAt,eml:up.path},null,2)],{type:'application/json'}));}catch(err){console.warn('email json',err);}
+ if(hz&&typeof hzApplyFiledEmail==='function')await hzApplyFiledEmail(mid,{subject:e.subject||'',attNames,docIds,body:bodyText,withAtt:!!withAtt});
  const saved=await mutateRec('matters',mid,x=>{x.correspondence=x.correspondence||[];if(!x.correspondence.some(c=>c.internetMessageId&&c.internetMessageId===rec.internetMessageId))x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Email saved to matter: "'+rec.subject+'" from '+rec.from+'.'+(toSearches&&docIds.length?' '+docIds.length+' attachment(s) filed in the Searches folder.':'')});});
- if(draft&&draft.id===mid){draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);draft.documents=clone(saved.documents);}
+ if(draft&&draft.id===mid){draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);draft.documents=clone(saved.documents);draft.searches=clone(saved.searches||[]);}
+ if(typeof afAfterEmail==='function')await afAfterEmail(mid,rec); /* auto-fill agent / client details from this email (58-autofill.js); reads only, never sends */
 }
 /* ---- Compose a draft (never auto-send) ---- */
 let compose=null;
@@ -1825,6 +2474,7 @@ async function mailCreateDraft(){
   }catch(err){console.warn('draft file',err);}
   const saved=await mutateRec('matters',m.id,x=>{x.correspondence=x.correspondence||[];x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Outlook draft created: "'+rec.subject+'" to '+rec.to+(rec.attachments.length?' with '+rec.attachments.join(', '):'')+'. Press Send in Outlook – nothing was sent from the Matter Manager.'});});
   draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);
+  if(typeof afAfterEmail==='function')afAfterEmail(m.id,rec); /* suggestions only; no change to how drafts are made */
   showOutlookDraftResult(created,rec);
   toast('Draft opened in Outlook. Press Send there – nothing has been sent from the Matter Manager.');
   /* Keep the result modal open; refresh the Emails list behind it. */
