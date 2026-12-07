@@ -1415,6 +1415,9 @@ const GraphStore={
   const indexed=idx&&idx.rec&&Array.isArray(idx.rec.contacts)?idx.rec.contacts.filter(c=>c&&c.id&&c.id!=='_index'):null;
   if(indexed&&indexed.length){
    this.contactsIndexEtag=idx.etag;
+   /* how many files the folder holds, to warn when the index lists fewer (Settings > Import contacts > Rebuild contact index) */
+   this.contactsIndexCount=indexed.length;this.contactsFolderCount=null;
+   try{const f=await graph('GET',this.itemUrl('contacts')+'?$select=id,folder',{allow404:true});if(f.status!==404){const fj=await f.json();if(fj&&fj.folder&&typeof fj.folder.childCount==='number')this.contactsFolderCount=fj.folder.childCount;}}catch(e){}
    return indexed.map(c=>({rec:Object.assign({_fromIndex:true},c),etag:undefined}));
   }
   const files=(await this.listChildren('contacts')).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));

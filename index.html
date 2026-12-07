@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.1-pwa">
+<meta name="awmm-version" content="2.10.2-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1826,7 +1826,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     (existingContacts || []).forEach(function (c) { add(c.id); });
     (fileNames || []).forEach(function (n) {
       n = String(n || '');
-      if (/\.json$/i.test(n) && n !== INDEX_NAME) add(n.replace(/\.json$/i, ''));
+      if (/\.json$/i.test(n) && !/^_index/i.test(n)) add(n.replace(/\.json$/i, ''));
     });
     return set;
   }
@@ -1999,6 +1999,146 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return names;
   }
 
+  function listChildItems(graph, driveId, path) {
+    return (async function () {
+      var url = '/drives/' + driveId + '/root:/' + encPath(path) + ':/children?$select=name,eTag,id,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl&$top=999';
+      var out = [];
+      while (url) {
+        var res = await graph('GET', url, { allow404: true });
+        var status = res.status != null ? res.status : 200;
+        if (status === 404) return out;
+        var j = typeof res.json === 'function' ? await res.json() : res.body || res;
+        (j.value || []).forEach(function (it) {
+          if (it.folder) return;
+          out.push({ name: it.name, id: it.id, eTag: it.eTag, size: it.size, downloadUrl: it['@microsoft.graph.downloadUrl'] || '' });
+        });
+        url = j['@odata.nextLink'] || null;
+      }
+      return out;
+    })();
+  }
+
+  function contactFileId(name) {
+    var n = String(name || '');
+    if (!/\.json$/i.test(n)) return '';
+    if (/^_index/i.test(n)) return '';      /* _index.json and _index.backup-*.json are never contacts */
+    return n.replace(/\.json$/i, '');
+  }
+
+  /* Reads one contact file: by its download link when Graph gave one, otherwise by path. */
+  async function readContactFile(graph, driveId, folder, item) {
+    if (item.downloadUrl && typeof fetch === 'function') {
+      var r = await fetch(item.downloadUrl);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    }
+    var g = await getJson(graph, driveId, folder + '/' + item.name, true);
+    if (!g) throw new Error('not found');
+    return g.rec;
+  }
+
+  /* Adds an index entry for every contact file that has none yet. Reads only the files that are missing (in small parallel groups).
+     Writes nothing. Returns { added, fromMapped, downloaded, failed:[ids], missing } */
+  async function completeIndex(o) {
+    var folder = o.folder, indexContacts = o.indexContacts, mappedById = o.mappedById || {};
+    var missing = [];
+    (o.fileItems || []).forEach(function (it) {
+      var id = contactFileId(it.name);
+      if (id && !indexContacts[id]) missing.push({ id: id, item: it });
+    });
+    var res = { added: 0, fromMapped: 0, downloaded: 0, failed: [], missing: missing.length };
+    var toRead = [];
+    missing.forEach(function (m) {
+      var c = mappedById[m.id];
+      if (c && c.name != null) { indexContacts[m.id] = indexEntry(Object.assign({}, c, { id: m.id })); res.added++; res.fromMapped++; }
+      else toRead.push(m);
+    });
+    var conc = Math.max(1, Math.min(o.concurrency || 8, 20));
+    var done = 0, next = 0, total = toRead.length;
+    if (o.onProgress) o.onProgress({ done: 0, total: total });
+    async function worker() {
+      while (next < toRead.length) {
+        var m = toRead[next++];
+        try {
+          var rec = await readContactFile(o.graph, o.driveId, folder, m.item);
+          if (!rec || typeof rec !== 'object' || Array.isArray(rec)) throw new Error('not a contact');
+          indexContacts[m.id] = indexEntry(Object.assign({}, rec, { id: m.id }));
+          res.added++; res.downloaded++;
+        } catch (e) { res.failed.push(m.id); }
+        done++;
+        if (o.onProgress && (done % 25 === 0 || done === total)) o.onProgress({ done: done, total: total });
+      }
+    }
+    var ws = []; for (var w = 0; w < conc; w++) ws.push(worker());
+    await Promise.all(ws);
+    return res;
+  }
+
+  function sydneyDate(ms) {
+    try {
+      var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+      return p;
+    } catch (e) { return new Date(ms).toISOString().slice(0, 10); }
+  }
+
+  /* Cheap check: how many contact files are in the folder compared with the index. Writes nothing. */
+  async function indexStatus(opts) {
+    var root = opts.rootFolder || 'MatterManager', folder = root + '/contacts';
+    var ex = await loadExisting(opts.graph, opts.driveId, folder);
+    var ids = Object.create(null), nFiles = 0;
+    (ex.fileItems || []).forEach(function (it) { var id = contactFileId(it.name); if (id) { ids[id] = it; nFiles++; } });
+    var inIndex = Object.create(null), nIndex = 0;
+    ((ex.index && ex.index.contacts) || []).forEach(function (c) { if (c && c.id && c.id !== '_index') { inIndex[c.id] = true; nIndex++; } });
+    var missing = Object.keys(ids).filter(function (id) { return !inIndex[id]; }).length;
+    var indexOnly = Object.keys(inIndex).filter(function (id) { return !ids[id]; }).length;
+    return { files: nFiles, indexed: nIndex, missing: missing, indexOnly: indexOnly, hasIndex: !!ex.index, existing: ex };
+  }
+
+  /* Rebuild contacts/_index.json from the contact files. Safe:
+     - reads the contact files but never writes, changes or deletes one;
+     - keeps every entry already in the index, adds an entry for each file that has none;
+     - first saves a copy of the current index as _index.backup-<date>.json (a same-day copy is never overwritten);
+     - writes only _index.json (and that backup). opts.dryRun = report only, nothing written. */
+  async function rebuildIndex(opts) {
+    if (!opts || !opts.graph || !opts.driveId) throw new Error('rebuildIndex needs graph and driveId');
+    var root = opts.rootFolder || 'MatterManager', folder = root + '/contacts';
+    var now = opts.now || Date.now();
+    var onProgress = opts.onProgress || function () {};
+    var progress = { phase: 'list', done: 0, total: 0 };
+    onProgress(progress);
+    var st = await indexStatus(opts), ex = st.existing;
+    var out = { files: st.files, indexedBefore: st.indexed, missing: st.missing, indexOnly: st.indexOnly, added: 0, failedFiles: [], backup: null, indexFailed: false, wrote: false, indexCount: st.indexed, index: null };
+    if (opts.dryRun || !st.missing) return out;
+    var indexContacts = {};
+    ((ex.index && ex.index.contacts) || []).forEach(function (c) { if (c && c.id && c.id !== '_index') indexContacts[c.id] = c; });
+    progress.phase = 'read'; progress.total = st.missing; onProgress(progress);
+    var fill = await completeIndex({
+      graph: opts.graph, driveId: opts.driveId, folder: folder, indexContacts: indexContacts, fileItems: ex.fileItems, concurrency: opts.concurrency,
+      onProgress: function (p) { progress.done = p.done; progress.total = p.total; onProgress(progress); }
+    });
+    out.added = fill.added; out.failedFiles = fill.failed;
+    if (!fill.added) return out;                       /* nothing readable: leave the index as it is */
+    var index = buildIndex(Object.keys(indexContacts).map(function (k) { return indexContacts[k]; }), { updated: now });
+    if (index.count < st.indexed) throw new Error('Refusing to write a smaller index than the current one.');
+    progress.phase = 'write'; onProgress(progress);
+    if (ex.index) {
+      var base = '_index.backup-' + sydneyDate(now), name = base + '.json';
+      var bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+      if (bk.skipped) {                                /* a copy from earlier today exists: keep it, make another */
+        var t = new Date(now), hh = ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2) + ('0' + t.getSeconds()).slice(-2);
+        name = base + '-' + hh + '.json';
+        bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+      }
+      if (bk.failed.length || !bk.written) throw new Error('Could not save the backup copy of the index, so nothing was changed.');
+      out.backup = name;
+    }
+    var put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false, etag: ex.indexEtag }], batchSize: 1 });
+    if (put.failed.length) put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false }], batchSize: 1 });
+    out.indexFailed = put.failed.length > 0; out.wrote = !out.indexFailed; out.indexCount = index.count; out.index = index;
+    progress.phase = 'done'; onProgress(progress);
+    return out;
+  }
+
   function previewFromRows(rows, options, existing) {
     var profile = profileRows(rows);
     var mapped = mapContacts(rows, options);
@@ -2080,14 +2220,22 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     });
     var indexContacts = {};
     if (existing.index && existing.index.contacts) {
-      existing.index.contacts.forEach(function (c) { indexContacts[c.id] = c; });
+      existing.index.contacts.forEach(function (c) { if (c && c.id && c.id !== '_index') indexContacts[c.id] = c; });
     }
     (existing.contacts || []).forEach(function (c) { indexContacts[c.id] = indexEntry(c); });
-    (existing.fileNames || []).forEach(function (n) {
-      var id = String(n || '').replace(/\.json$/i, '');
-      if (id && id !== '_index' && !indexContacts[id]) indexContacts[id] = indexEntry({ id: id, name: id });
-    });
     Object.keys(writtenIds).forEach(function (id) { indexContacts[id] = indexEntry(writtenIds[id]); });
+    /* Every contact file that is already in the folder but not in the index (skipped, imported earlier, or added by hand) gets a full
+       index entry: from the mapped JSON by id when we have it, otherwise by reading the file. Never a name-less stub. */
+    var mappedById = Object.create(null);
+    (preview.contacts || []).concat(preview.skipped || []).forEach(function (c) { if (c && c.id) mappedById[c.id] = c; });
+    var fill = await completeIndex({
+      graph: opts.graph, driveId: opts.driveId, folder: folder, indexContacts: indexContacts, fileItems: existing.fileItems || [],
+      mappedById: mappedById, concurrency: opts.concurrency,
+      onProgress: function (p) { progress.phase = 'index-read'; progress.indexRead = p.done; progress.indexReadTotal = p.total; onProgress(progress); }
+    });
+    progress.phase = 'index';
+    progress.indexAddedFromFiles = fill.added;
+    progress.unindexed = fill.failed.slice();
     var index = buildIndex(Object.keys(indexContacts).map(function (k) { return indexContacts[k]; }), { updated: now });
     var indexPut = await putJsonBatches({
       graph: opts.graph,
@@ -2109,6 +2257,9 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     progress.indexFailed = indexPut.failed.length > 0;
     onProgress(progress);
     return {
+      indexFailed: progress.indexFailed,
+      unindexed: progress.unindexed,
+      indexAddedFromFiles: fill.added,
       written: writeRes.written,
       skipped: progress.skipped,
       failed: writeRes.failed,
@@ -2120,7 +2271,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
   }
 
   async function loadExisting(graph, driveId, folder) {
-    var out = { index: null, indexEtag: null, contacts: [], fileNames: [] };
+    var out = { index: null, indexEtag: null, contacts: [], fileNames: [], fileItems: [] };
     try {
       var idx = await getJson(graph, driveId, folder + '/' + INDEX_NAME, true);
       if (idx && idx.rec && Array.isArray(idx.rec.contacts)) {
@@ -2129,8 +2280,9 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       }
     } catch (e) { /* no index yet */ }
     try {
-      out.fileNames = await listChildNames(graph, driveId, folder);
-    } catch (e) { out.fileNames = []; }
+      out.fileItems = await listChildItems(graph, driveId, folder);
+      out.fileNames = out.fileItems.map(function (i) { return i.name; });
+    } catch (e) { out.fileItems = []; out.fileNames = []; }
     return out;
   }
 
@@ -2248,6 +2400,11 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     previewFromCsv: previewFromCsv,
     previewFromRows: previewFromRows,
     runImport: runImport,
+    rebuildIndex: rebuildIndex,
+    indexStatus: indexStatus,
+    completeIndex: completeIndex,
+    listChildItems: listChildItems,
+    contactFileId: contactFileId,
     loadExisting: loadExisting,
     collectSensitiveValues: collectSensitiveValues,
     collectOptInIdValues: collectOptInIdValues,
@@ -2684,6 +2841,9 @@ const GraphStore={
   const indexed=idx&&idx.rec&&Array.isArray(idx.rec.contacts)?idx.rec.contacts.filter(c=>c&&c.id&&c.id!=='_index'):null;
   if(indexed&&indexed.length){
    this.contactsIndexEtag=idx.etag;
+   /* how many files the folder holds, to warn when the index lists fewer (Settings > Import contacts > Rebuild contact index) */
+   this.contactsIndexCount=indexed.length;this.contactsFolderCount=null;
+   try{const f=await graph('GET',this.itemUrl('contacts')+'?$select=id,folder',{allow404:true});if(f.status!==404){const fj=await f.json();if(fj&&fj.folder&&typeof fj.folder.childCount==='number')this.contactsFolderCount=fj.folder.childCount;}}catch(e){}
    return indexed.map(c=>({rec:Object.assign({_fromIndex:true},c),etag:undefined}));
   }
   const files=(await this.listChildren('contacts')).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));
@@ -5254,10 +5414,19 @@ function contactsImportCard(){
   <div class="row"><input type="file" id="smkCsv" accept=".csv,.json,text/csv,application/json"></div>
   <label class="hint" style="display:block;margin-top:8px"><input type="checkbox" id="smkIncludeIds"> Include passport, driver licence and Medicare numbers (CSV only; the prepared OneDrive list does not contain them)</label>`
   :'<p class="hint">Sign in to shared mode to import contacts into SharePoint.</p>'}
+  ${cloud?`<div id="contactIndexBox" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Contact index</b>
+   <p class="hint">The Contacts page loads from one small index file (<span class="mono">contacts/_index.json</span>). If the index lists fewer contacts than there are contact files, some contacts will not show. This reads the contact files and adds the missing ones to the index. It never changes, moves or deletes a contact file; it first saves a copy of the current index as <span class="mono">_index.backup-DATE.json</span>.</p>
+   <div class="row"><button class="btn" id="btnRebuildContactIndex" data-lib="rebuildIdx">Rebuild contact index</button><span class="hint" id="contactIndexMsg">${esc(contactIndexHint())}</span></div></div>`:''}
   <div id="smkProgress" class="hint" style="margin-top:8px"></div>
   <div id="smkPreview" style="margin-top:12px"></div>
  </div>`;
 }
+function contactIndexGap(){
+ if(state.mode!=='cloud'||typeof GraphStore==='undefined'||GraphStore.contactsFolderCount==null||GraphStore.contactsIndexCount==null)return 0;
+ /* the folder also holds _index.json and any _index.backup-*.json copies */
+ const gap=GraphStore.contactsFolderCount-GraphStore.contactsIndexCount-1;return gap>3?gap:0;
+}
+function contactIndexHint(){const g=contactIndexGap();return g?'The index lists '+GraphStore.contactsIndexCount+' contacts but the folder holds about '+(GraphStore.contactsFolderCount-1)+' files.':'';}
 function previewFromMappedContacts(contacts,existing,meta){
  const Imp=window.AwmmContactImport;if(!Imp)throw new Error('Contact importer is not loaded.');
  const ext=Imp.existingExternalIdSet(existing&&existing.index,existing&&existing.contacts);
@@ -5334,7 +5503,8 @@ async function importSmokeballContacts(){
    graph:graph,driveId:GraphStore.driveId,rootFolder:GraphStore.root,companyId:state.company,me:state.me,preview:smkPreview,
    onProgress:p=>{
     const el=$('#smkProgress');if(!el)return;
-    if(p.phase==='index')el.textContent='Writing the contacts index…';
+    if(p.phase==='index-read')el.textContent='Adding existing contacts to the index… '+(p.indexRead||0)+' of '+(p.indexReadTotal||0);
+    else if(p.phase==='index')el.textContent='Writing the contacts index…';
     else if(p.phase==='done')el.textContent='Done.';
     else el.textContent='Imported '+(p.written||0)+' of '+(p.total||smkPreview.toImport)+' (skipped '+(p.skipped||0)+', failed '+(p.failed&&p.failed.length||0)+')…';
    }
@@ -5343,6 +5513,8 @@ async function importSmokeballContacts(){
   const fail=result.failed&&result.failed.length||0;
   toast('Imported '+result.written+' contact(s). '+(result.skipped||0)+' skipped'+(fail?', '+fail+' failed':'')+'.');
   if(fail)alert(fail+' contact(s) could not be written. The rest were imported.');
+  if(result.indexFailed)alert('WARNING: the contacts were imported but the contact index (_index.json) could NOT be saved, so the Contacts page may not list them all. Do not close this page: go to Settings > Import contacts and press "Rebuild contact index".');
+  else if(result.unindexed&&result.unindexed.length)alert('Note: '+result.unindexed.length+' contact file(s) could not be read for the index. Press "Rebuild contact index" in Settings > Import contacts to retry.');
   smkPreview=null;if(current.view==='settings')viewSettings();
  }catch(e){alert('Import did not finish: '+(e.message||e));}
  finally{if(btn){btn.disabled=false;btn.textContent='Import '+(smkPreview&&smkPreview.toImport||'')+' contacts';}}
@@ -5359,6 +5531,39 @@ async function ensureFullContact(id){
   try{const r=await STORE.get('contacts',id);if(r&&r.rec){upsert('contacts',Object.assign({},r.rec,{_fromIndex:false}),r.etag);return getContact(id);}}catch(e){console.warn('hydrate contact',e);}
  }
  return c;
+}
+
+/* ---- Rebuild contact index (adds every contact file the index is missing; writes only _index.json and a dated backup copy) ---- */
+async function rebuildContactIndexUi(){
+ const Imp=window.AwmmContactImport;const btn=$('#btnRebuildContactIndex'),msg=$('#contactIndexMsg');
+ if(!Imp||state.mode!=='cloud'){alert('Sign in to shared mode first.');return;}
+ const say=t=>{if(msg)msg.textContent=t;};
+ if(btn)btn.disabled=true;
+ try{
+  say('Checking the contacts folder…');
+  const base={graph:graph,driveId:GraphStore.driveId,rootFolder:GraphStore.root};
+  const st=await Imp.rebuildIndex(Object.assign({dryRun:true},base));
+  if(!st.missing){say('The index is complete: '+st.indexedBefore+' contacts, '+st.files+' contact files.');return;}
+  if(!confirm('The contact index lists '+st.indexedBefore+' contacts, but the folder holds '+st.files+' contact files ('+st.missing+' missing from the index).\n\nRebuild the index? This reads the '+st.missing+' missing files (a few minutes; keep this tab open), saves a backup copy of the current index first, and then writes only the index file. No contact file is changed or deleted.')){say('Cancelled. Nothing was changed.');return;}
+  const r=await Imp.rebuildIndex(Object.assign({onProgress:p=>{say(p.phase==='read'?'Reading contact files… '+(p.done||0)+' of '+(p.total||st.missing):p.phase==='write'?'Saving the index…':'Checking…');}},base));
+  if(r.indexFailed){say('WARNING: the index could not be saved. Nothing was changed except the backup copy'+(r.backup?' ('+r.backup+')':'')+'. Try again.');alert('The contact index could not be saved. Your contact files are untouched. Try again, or tell Nicole.');return;}
+  if(r.index)applyImportedContactsIndex(r.index);
+  if(typeof GraphStore!=='undefined'){GraphStore.contactsIndexCount=r.indexCount;}
+  say('Done: the index now lists '+r.indexCount+' contacts (added '+r.added+'). Backup copy: '+(r.backup||'none (there was no index)')+'.'+(r.failedFiles.length?' WARNING: '+r.failedFiles.length+' file(s) could not be read; press the button again to retry.':''));
+  if(r.failedFiles.length)alert(r.failedFiles.length+' contact file(s) could not be read and are still missing from the index. Press "Rebuild contact index" again to retry.');
+  toast('Contact index rebuilt: '+r.indexCount+' contacts');
+ }catch(e){say('Did not finish: '+(e.message||e));alert('Rebuild did not finish: '+(e.message||e)+'\nNothing was changed except possibly the backup copy.');}
+ finally{if(btn)btn.disabled=false;}
+}
+document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('[data-lib=rebuildIdx]');if(b){e.preventDefault();rebuildContactIndexUi();}});
+/* warning on the Contacts page when the index lists fewer contacts than the folder holds */
+if(typeof viewContacts==='function'){
+ const origViewContacts=viewContacts;
+ viewContacts=function(){origViewContacts.apply(this,arguments);const g=contactIndexGap();
+  if(g&&!document.getElementById('contactIndexWarn')){const h=document.querySelector('#app h1,#main h1,h1');const row=h&&h.closest('.row');
+   const html=`<div class="errbox" id="contactIndexWarn" role="alert" style="margin:8px 0"><b>Some contacts are not showing.</b> The contact index lists ${GraphStore.contactsIndexCount} contacts but the folder holds about ${GraphStore.contactsFolderCount-1} contact files. <a href="#/settings">Settings › Import contacts › Rebuild contact index</a> adds the missing ones (nothing is deleted).</div>`;
+   if(row)row.insertAdjacentHTML('afterend',html);}
+ };
 }
 /* ================= Outlook and Word add-ins: manifest generators =================
    v2.6.0: ItemEdit has no RequestedHeight (schema error that stopped classic Outlook installing it); login domain in AppDomains;
@@ -10459,7 +10664,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.1-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.2-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
