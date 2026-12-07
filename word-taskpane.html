@@ -1389,7 +1389,10 @@ const GraphStore={
   while(url){const r=await graph('GET',url,{allow404:true});if(r.status===404)return out;const j=await r.json();out.push(...(j.value||[]));url=j['@odata.nextLink']||null;}
   return out;
  },
- async download(item){const u=item['@microsoft.graph.downloadUrl'];if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');},
+ async download(item){const u=item['@microsoft.graph.downloadUrl'];
+  /* 2.10.3: small JSON records (contacts index etc.) are read through Microsoft Graph itself; the SharePoint download link fails with ERR_FAILED when Microsoft throttles. */
+  if(/\.json$/i.test(item.name||'')&&item.id){try{return await graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');}catch(e){if(!u)throw e;}}
+  if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');},
  isIndexName(name){return String(name||'').toLowerCase()==='_index.json';},
  async contactsIndexItem(){
   const r=await graph('GET',this.itemUrl('contacts/_index.json')+'?$select=id,name,eTag,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl',{allow404:true});
