@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.0-pwa">
+<meta name="awmm-version" content="2.10.1-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -590,7 +590,39 @@ tr.fm-folder td{background:#f7f9fb}
 /* Keep the Searches checklist on a narrow screen (it scrolls sideways instead of stretching the page). */
 #tabBody,#hzChecklist,#hzPanel,.hzTableWrap{min-width:0;max-width:100%}
 .hzTableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-#hzTable td,#hzTable th{overflow-wrap:anywhere}
+/* AC-43 (2.10.1): searches never break a name mid-word. Wide card = normal table with a real name column;
+   narrow card (the middle column at 1024-1920px with the checklist panel open, and phones) = one stacked row per search. */
+#hzChecklist{container-type:inline-size;container-name:hzc}
+#hzTable td,#hzTable th{overflow-wrap:normal;word-break:normal;hyphens:manual}
+#hzTable td.hz-name{min-width:14em}
+#hzTable th{white-space:nowrap}
+@container hzc (max-width:1099px){
+ #hzTable,#hzTable tbody{display:block;width:100%;overflow:visible}
+ #hzTable thead{display:none}
+ #hzTable tr.hzrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:visible}
+ #hzTable tr.hzrow td{display:flex;align-items:center;gap:6px;padding:0;border:0;min-height:0;text-align:left;justify-content:flex-start;white-space:nowrap;max-width:100%}
+ #hzTable tr.hzrow td::before{content:none;flex:none;max-width:none;text-transform:none;letter-spacing:0;text-align:left}
+ #hzTable tr.hzrow td.hzselc{flex:0 0 auto;width:auto;order:1}
+ #hzTable tr.hzrow td.hzselc .hint{white-space:nowrap}
+ #hzTable tr.hzrow td.hz-name{display:block;order:2;flex:1 1 calc(100% - 130px);min-width:10em;white-space:normal}
+ #hzTable tr.hzrow td.hz-tick,#hzTable tr.hzrow td.hz-date,#hzTable tr.hzrow td.hz-cost,#hzTable tr.hzrow td.hz-ref{order:3}
+ #hzTable tr.hzrow td.hz-tick::before,#hzTable tr.hzrow td.hz-cost::before,#hzTable tr.hzrow td.hz-ref::before{content:attr(data-label);font-size:12px;color:var(--muted);font-weight:600}
+ #hzTable tr.hzrow td.hz-date::before{content:"on";font-size:12px;color:var(--muted)}
+ #hzTable tr.hzrow td.hz-date{margin-left:-10px}
+ #hzTable tr.hzrow td input[type=date]{min-width:0;width:auto;max-width:150px}
+ #hzTable tr.hzrow td .dwrap{flex:0 1 auto;min-width:0;max-width:210px}
+ #hzTable tr.hzrow td .dwrap .dtext{min-width:0;width:9.6em}
+ #hzTable tr.hzrow td.hz-cost input,#hzTable tr.hzrow td.hz-ref input{min-width:0;flex:0 1 auto;max-width:none}
+ #hzTable tr.hzrow td.hz-act{order:4;flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap;white-space:normal}
+ #hzTable tr.hzrow td.hz-act .btn{margin-left:0}
+ #hzTable tr.hzrow td.num.hz-act,#hzTable tr.hzrow td.hz-act .hint{white-space:normal;min-width:0}
+}
+@container hzc (max-width:699px){
+ #hzTable tr.hzrow td.hz-tick{flex:0 0 7.5em;justify-content:space-between}
+ #hzTable tr.hzrow td.hz-date{flex:1 0 calc(100% - 8.5em - 16px);margin-left:0}
+ #hzTable tr.hzrow td.hz-cost{flex:0 0 auto}
+ #hzTable tr.hzrow td.hz-ref{flex:1 1 auto}
+}
 @media (max-width:760px){
  .mcentre,.mmain,#tabBody{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
  .mmain .widgets,.mmain .widget{max-width:100%;min-width:0}
@@ -8998,12 +9030,12 @@ function hzRenderSearches(b){
   ${hzPendingBox(m)}
   <div class="hzTableWrap" style="overflow-x:auto"><table id="hzTable" class="stackx" style="margin-top:8px"><thead><tr><th>Select</th><th>Search</th><th>Ordered</th><th>Ordered on</th><th>Received</th><th>Received on</th><th class="num">Cost A$</th><th>Reference</th><th></th></tr></thead><tbody>
   ${rows.map(r=>{const s=r.rec||{};const st=hzStatus(s);const docs=(m.documents||[]).filter(d=>d.searchKey===r.key);
-   return `<tr data-key="${esc(r.key)}" class="hzrow ${st}">${hzSelectCell(m,r)}<td><b>${esc(r.label)}</b><div class="hint">${esc(r.where||'')}</div>${hzReqLine(m,r)}${docs.map(d=>d.webUrl?`<div><a href="${esc(d.webUrl)}" target="_blank" rel="noopener" class="hzdoc">${esc(d.name)}</a></div>`:`<div class="hint hzdoc">${esc(d.name)}</div>`).join('')}</td>
-   <td><input type="checkbox" data-hz="ordered" ${s.ordered?'checked':''} aria-label="Ordered"></td><td>${dt('orderedAt',s.orderedAt)}</td>
-   <td><input type="checkbox" data-hz="received" ${s.received?'checked':''} aria-label="Received"></td><td>${dt('receivedAt',s.receivedAt)}</td>
-   <td class="num"><input type="number" step="0.01" min="0" data-hz="cost" value="${s.cost==null?'':esc(s.cost)}" style="width:92px"></td>
-   <td><input type="text" data-hz="ref" value="${esc(s.ref||'')}" placeholder="order no." style="width:110px"></td>
-   <td class="num" style="white-space:nowrap">${r.custom?'':hzHasHazlettsOrder(r)?`<button class="btn sec sm" data-act="hzOrder" data-key="${esc(r.key)}">Open Hazletts</button>`:`<span class="hint">via ${esc(hzProviderOf(r.key)||'other')}</span>`} <button class="btn sec sm" data-act="hzAddResult" data-key="${esc(r.key)}">Add result</button>${r.custom?` <button class="btn sec sm" data-act="hzRemoveCustom" data-key="${esc(r.key)}" title="Remove this row">&times;</button>`:''}</td></tr>`;}).join('')}
+   return `<tr data-key="${esc(r.key)}" class="hzrow ${st}">${hzSelectCell(m,r)}<td class="hz-name" data-label=""><b>${esc(r.label)}</b><div class="hint">${esc(r.where||'')}</div>${hzReqLine(m,r)}${docs.map(d=>d.webUrl?`<div><a href="${esc(d.webUrl)}" target="_blank" rel="noopener" class="hzdoc">${esc(d.name)}</a></div>`:`<div class="hint hzdoc">${esc(d.name)}</div>`).join('')}</td>
+   <td class="hz-tick" data-label="Ordered"><input type="checkbox" data-hz="ordered" ${s.ordered?'checked':''} aria-label="Ordered"></td><td class="hz-date" data-label="Ordered on">${dt('orderedAt',s.orderedAt)}</td>
+   <td class="hz-tick" data-label="Received"><input type="checkbox" data-hz="received" ${s.received?'checked':''} aria-label="Received"></td><td class="hz-date" data-label="Received on">${dt('receivedAt',s.receivedAt)}</td>
+   <td class="num hz-cost" data-label="Cost A$"><input type="number" step="0.01" min="0" data-hz="cost" value="${s.cost==null?'':esc(s.cost)}" style="width:92px"></td>
+   <td class="hz-ref" data-label="Reference"><input type="text" data-hz="ref" value="${esc(s.ref||'')}" placeholder="order no." style="width:110px"></td>
+   <td class="num hz-act" data-label="" style="white-space:nowrap">${r.custom?'':hzHasHazlettsOrder(r)?`<button class="btn sec sm" data-act="hzOrder" data-key="${esc(r.key)}">Open Hazletts</button>`:`<span class="hint">via ${esc(hzProviderOf(r.key)||'other')}</span>`} <button class="btn sec sm" data-act="hzAddResult" data-key="${esc(r.key)}">Add result</button>${r.custom?` <button class="btn sec sm" data-act="hzRemoveCustom" data-key="${esc(r.key)}" title="Remove this row">&times;</button>`:''}</td></tr>`;}).join('')}
   </tbody></table></div>
   <div class="row" style="margin-top:10px"><input type="text" id="hzCustomName" placeholder="Add another search (e.g. Roads / Transport for NSW, bushfire, pool)…" style="flex:1"><button class="btn sec" data-act="hzAddCustom">Add row</button></div>
   <p class="hint">Ticks, dates, costs and references save immediately and each tick is logged as a file note. Which searches a matter needs depends on the property and contract – this is a prompt list, not advice.</p>
@@ -9207,7 +9239,7 @@ function hzSelectable(m,r){
 function hzSelectCell(m,r){
  const sel=(hzSel[m.id]||{})[r.key]===true;const st=hzSelectable(m,r);const pr=HZ_PRICES[r.key];
  const priceTxt=pr?money(pr.price):r.custom||r.url===null?'':'<span title="Not on your price list">no price</span>';
- return `<td class="hzselc"><input type="checkbox" data-hzsel="${esc(r.key)}" ${sel&&st.ok?'checked':''} ${st.ok?'':'disabled'} aria-label="Select ${esc(r.label)} to order" title="${esc(st.ok?'Select to order':st.why)}"><div class="hint" style="white-space:nowrap">${priceTxt}</div></td>`;
+ return `<td class="hzselc" data-label=""><input type="checkbox" data-hzsel="${esc(r.key)}" ${sel&&st.ok?'checked':''} ${st.ok?'':'disabled'} aria-label="Select ${esc(r.label)} to order" title="${esc(st.ok?'Select to order':st.why)}"><div class="hint" style="white-space:nowrap">${priceTxt}</div></td>`;
 }
 function hzReqLine(m,r){
  const it=hzActiveItem(m,r.key);const last=hzLastItem(m,r.key);const fmt=ms=>{try{return new Intl.DateTimeFormat('en-AU',{timeZone:SYD,day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(ms));}catch(e){return '';}};
@@ -10427,7 +10459,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.0-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.1-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';

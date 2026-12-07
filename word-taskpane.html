@@ -581,7 +581,39 @@ tr.fm-folder td{background:#f7f9fb}
 /* Keep the Searches checklist on a narrow screen (it scrolls sideways instead of stretching the page). */
 #tabBody,#hzChecklist,#hzPanel,.hzTableWrap{min-width:0;max-width:100%}
 .hzTableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-#hzTable td,#hzTable th{overflow-wrap:anywhere}
+/* AC-43 (2.10.1): searches never break a name mid-word. Wide card = normal table with a real name column;
+   narrow card (the middle column at 1024-1920px with the checklist panel open, and phones) = one stacked row per search. */
+#hzChecklist{container-type:inline-size;container-name:hzc}
+#hzTable td,#hzTable th{overflow-wrap:normal;word-break:normal;hyphens:manual}
+#hzTable td.hz-name{min-width:14em}
+#hzTable th{white-space:nowrap}
+@container hzc (max-width:1099px){
+ #hzTable,#hzTable tbody{display:block;width:100%;overflow:visible}
+ #hzTable thead{display:none}
+ #hzTable tr.hzrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:visible}
+ #hzTable tr.hzrow td{display:flex;align-items:center;gap:6px;padding:0;border:0;min-height:0;text-align:left;justify-content:flex-start;white-space:nowrap;max-width:100%}
+ #hzTable tr.hzrow td::before{content:none;flex:none;max-width:none;text-transform:none;letter-spacing:0;text-align:left}
+ #hzTable tr.hzrow td.hzselc{flex:0 0 auto;width:auto;order:1}
+ #hzTable tr.hzrow td.hzselc .hint{white-space:nowrap}
+ #hzTable tr.hzrow td.hz-name{display:block;order:2;flex:1 1 calc(100% - 130px);min-width:10em;white-space:normal}
+ #hzTable tr.hzrow td.hz-tick,#hzTable tr.hzrow td.hz-date,#hzTable tr.hzrow td.hz-cost,#hzTable tr.hzrow td.hz-ref{order:3}
+ #hzTable tr.hzrow td.hz-tick::before,#hzTable tr.hzrow td.hz-cost::before,#hzTable tr.hzrow td.hz-ref::before{content:attr(data-label);font-size:12px;color:var(--muted);font-weight:600}
+ #hzTable tr.hzrow td.hz-date::before{content:"on";font-size:12px;color:var(--muted)}
+ #hzTable tr.hzrow td.hz-date{margin-left:-10px}
+ #hzTable tr.hzrow td input[type=date]{min-width:0;width:auto;max-width:150px}
+ #hzTable tr.hzrow td .dwrap{flex:0 1 auto;min-width:0;max-width:210px}
+ #hzTable tr.hzrow td .dwrap .dtext{min-width:0;width:9.6em}
+ #hzTable tr.hzrow td.hz-cost input,#hzTable tr.hzrow td.hz-ref input{min-width:0;flex:0 1 auto;max-width:none}
+ #hzTable tr.hzrow td.hz-act{order:4;flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap;white-space:normal}
+ #hzTable tr.hzrow td.hz-act .btn{margin-left:0}
+ #hzTable tr.hzrow td.num.hz-act,#hzTable tr.hzrow td.hz-act .hint{white-space:normal;min-width:0}
+}
+@container hzc (max-width:699px){
+ #hzTable tr.hzrow td.hz-tick{flex:0 0 7.5em;justify-content:space-between}
+ #hzTable tr.hzrow td.hz-date{flex:1 0 calc(100% - 8.5em - 16px);margin-left:0}
+ #hzTable tr.hzrow td.hz-cost{flex:0 0 auto}
+ #hzTable tr.hzrow td.hz-ref{flex:1 1 auto}
+}
 @media (max-width:760px){
  .mcentre,.mmain,#tabBody{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
  .mmain .widgets,.mmain .widget{max-width:100%;min-width:0}
