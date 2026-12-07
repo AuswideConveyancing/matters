@@ -99,8 +99,9 @@ textarea{min-height:80px;resize:vertical}
 .progress{height:8px;background:#e6ebf2;border-radius:5px;overflow:hidden;margin:6px 0 10px}
 .progress div{height:100%;background:var(--green)}
 .note{border-left:3px solid var(--navy);padding:6px 12px;margin:10px 0;background:#f8fafc;border-radius:0 6px 6px 0}
-.note .meta{font-size:12px;color:var(--muted);display:flex;gap:10px}
+.note .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note .body{white-space:pre-wrap;margin-top:3px}
+.note textarea.file-note-edit{margin-top:6px;min-height:90px}
 .disclaimer{background:var(--amberbg);color:#6b4600;border:1px solid #f1d9a0;border-radius:8px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
 .errbox{background:var(--redbg);color:var(--red);border:1px solid #f3c1bb;border-radius:8px;padding:8px 12px;font-size:13.5px;margin:8px 0}
 .okbox{background:var(--greenbg);color:var(--green);border:1px solid #b9e0c9;border-radius:8px;padding:8px 12px;font-size:13.5px;margin:8px 0}
@@ -143,7 +144,7 @@ textarea{min-height:80px;resize:vertical}
 .dwrap .dnative{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 input.invalid{border-color:var(--red);background:var(--redbg)}
 /* ---- v2 additions ---- */
-nav a .count,#panelBtn .count,#phoneBadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#d92d20;color:#fff;font-size:11.5px;font-weight:700;text-align:center;margin-left:4px;line-height:18px}
+nav a .count,#panelBtn .count,#phoneBadge,#ptNavBadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#d92d20;color:#fff;font-size:11.5px;font-weight:700;text-align:center;margin-left:4px;line-height:18px}
 .syncbadge{font-size:12px;padding:3px 9px;border-radius:12px;background:#eef1f5;color:#3d4a5e;cursor:pointer;white-space:nowrap}
 .syncbadge.amber{background:#f5c04a;color:#3b2a00}.syncbadge.red{background:#d92d20;color:#fff}
 .modal.wide{max-width:980px}
@@ -348,7 +349,7 @@ nav a{position:relative}
  nav a.active{background:#fff;color:var(--blue);border-left-color:var(--accent)}
  nav a.navsub{padding:0 4px 8px;margin-top:-6px;font-size:10.5px!important;color:var(--blue);text-decoration:underline}
  nav a.navsub:hover{background:transparent}
- #phoneBadge{position:absolute;top:4px;right:10px;margin:0}
+ #phoneBadge,#ptNavBadge{position:absolute;top:4px;right:10px;margin:0}
  body.panel-open .topbar{margin-right:340px}
 }
 @media (min-width:761px) and (max-width:1000px){.brand .blogo,.brand .logo,.bsub{display:none}}
@@ -490,11 +491,11 @@ tr.fsrow{outline:3px dashed var(--blue);outline-offset:-3px;background:#eaf1fb}
 .sticky-notes-sec h2{margin:0 0 2px}
 .sticky-notes-head{margin-bottom:2px}
 .sticky-notes-board{display:flex;flex-wrap:wrap;gap:22px 26px;margin-top:6px;align-items:flex-start;padding:16px 10px 22px 6px;background:none;overflow:visible}
-.sticky-note{width:176px;height:176px;min-height:176px;padding:18px 14px 40px 16px;border:0;border-radius:1px 1px 0 1px;position:relative;font-size:14px;line-height:1.35;color:#3a3224;overflow:visible;box-shadow:1px 1px 1px rgba(70,50,15,.1),2px 8px 10px -2px rgba(60,40,10,.28),1px 16px 18px -10px rgba(60,40,10,.2)}
+.sticky-note{width:176px;height:192px;min-height:192px;padding:18px 14px 56px 16px;border:0;border-radius:1px 1px 0 1px;position:relative;font-size:14px;line-height:1.35;color:#3a3224;overflow:visible;box-shadow:1px 1px 1px rgba(70,50,15,.1),2px 8px 10px -2px rgba(60,40,10,.28),1px 16px 18px -10px rgba(60,40,10,.2)}
 .sticky-note .body{white-space:pre-wrap;word-wrap:break-word;max-height:96px;overflow:auto}
 .sticky-note .meta{font-size:10.5px;color:#6a5f4c;margin-top:8px}
 .sticky-note-colours{position:absolute;left:8px;bottom:8px;display:flex;gap:3px;align-items:center}
-.sticky-note-acts{position:absolute;right:6px;bottom:6px;display:flex;gap:1px;flex-wrap:nowrap;justify-content:flex-end;white-space:nowrap}
+.sticky-note-acts{position:absolute;right:6px;bottom:26px;display:flex;gap:1px;flex-wrap:nowrap;justify-content:flex-end;white-space:nowrap}
 .sticky-act{background:none;border:0;padding:3px 5px;font:inherit;font-size:11px;color:#5a5348;cursor:pointer;text-decoration:underline;text-underline-offset:2px;opacity:.8}
 .sticky-act:hover,.sticky-act:focus{opacity:1;color:#2c261c;outline:none}
 .sticky-note.lemon{background:#ffe566}
@@ -526,7 +527,7 @@ tr.fsrow{outline:3px dashed var(--blue);outline-offset:-3px;background:#eaf1fb}
 .sticky-swatch.lavender{background:#d7b8f4;border-color:#9a70c4}
 .sticky-swatch.on{box-shadow:0 0 0 2px #fff,0 0 0 3px #3a3224}
 @media (max-width:760px){
- .sticky-note{width:168px;height:168px;min-height:168px;max-width:none}
+ .sticky-note{width:168px;height:184px;min-height:184px;max-width:none}
  .sticky-act{min-height:28px;padding:5px 7px}
 }
 @media print{.sticky-note-composer,.sticky-note-acts,.sticky-note-colours{display:none!important}.sticky-note{transform:none!important;box-shadow:none}}
@@ -551,6 +552,429 @@ tr.fsrow{outline:3px dashed var(--blue);outline-offset:-3px;background:#eaf1fb}
 .fm-menu button:hover,.fm-menu button:focus{background:#eef2f8;color:var(--navy);outline:none}
 tr.fm-folder td{background:#f7f9fb}
 @media print{.fm-menu{display:none!important}}
+/* Hazletts order request (preview) */
+.hzselc{width:74px;text-align:center}.hzreq{margin-top:4px}.hzcancel{font-size:12.5px;margin-left:6px}
+#hzcItems td.num,#hzcItems th.num{white-space:nowrap}
+/* Matter contact cards (top of the matter page, compact for a Surface Pro) */
+#matterContactStrip{margin:0 0 10px}
+#matterContactStrip h2{font-size:13px;font-weight:650;margin:0 0 6px;color:var(--ink)}
+#matterContactStrip .mccards{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#matterContactStrip .mccard{flex:1 1 200px;max-width:280px;min-width:168px;background:#fff;border:1px solid #d3d9e2;border-radius:8px;padding:7px 9px;cursor:pointer;font-size:12.5px;line-height:1.35;box-sizing:border-box}
+#matterContactStrip .mccard:hover,#matterContactStrip .mccard:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px #dbe7f8}
+#matterContactStrip .mccard-role{font-size:11px;font-weight:650;color:#5a6577;margin:0 0 2px}
+#matterContactStrip .mccard-name{display:block;font-weight:700;color:var(--ink);font-size:13px}
+#matterContactStrip .mccard-co{font-size:12px;color:#4b5565}
+#matterContactStrip .mccard-addr,#matterContactStrip .mccard-phone{margin-top:2px}
+#matterContactStrip .mccard-pl{color:#5a6577}
+#matterContactStrip .mccard-tel{color:var(--ink);text-decoration:none}
+#matterContactStrip .mccard-tel:hover{text-decoration:underline}
+#matterContactStrip .mccard-empty{color:#6b7380;font-style:italic;font-size:12px}
+#matterContactStrip .mccard-missing{cursor:default;opacity:.85}
+#matterContactStrip #mccEmpty{margin:0}
+@media (max-width:1000px){#matterContactStrip .mccard{max-width:none;flex-basis:calc(50% - 8px)}}
+@media (max-width:760px){
+ #matterContactStrip .mccard{flex-basis:100%;max-width:none;min-width:0}
+ #matterContactStrip .mccard-phone{min-height:44px;display:flex;align-items:center}
+ #matterContactStrip .mccard-tel{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+}
+@media print{#matterContactStrip .mccard{break-inside:avoid;box-shadow:none}}
+/* Keep the Searches checklist on a narrow screen (it scrolls sideways instead of stretching the page). */
+#tabBody,#hzChecklist,#hzPanel,.hzTableWrap{min-width:0;max-width:100%}
+.hzTableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#hzTable td,#hzTable th{overflow-wrap:anywhere}
+@media (max-width:760px){
+ .mcentre,.mmain,#tabBody{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+ .mmain .widgets,.mmain .widget{max-width:100%;min-width:0}
+ #hzPanel,#hzChecklist,.hzTableWrap{width:100%;max-width:100%;box-sizing:border-box}
+ #hzDetails{overflow-x:auto;max-width:100%}
+}
+/* ---- Matter folders + PDFs (57-filemenu.js) ---- */
+.dfwrap .dftree{flex:0 0 200px}
+.dfwrap .dfmain{flex:1;min-width:0;overflow-x:auto}
+.dftree .dfhead{padding:2px 6px 4px;text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+.dftree .dfnode{min-height:28px;border-radius:4px}
+.dftree .dfnode .dfname{overflow:hidden;text-overflow:ellipsis}
+.dftree .dfnew{display:block;width:100%;margin-top:6px;border:1px dashed var(--line)!important;background:#fafbfd!important;color:var(--blue)!important;text-align:left;padding:4px 6px;border-radius:4px;cursor:pointer;font:inherit}
+.dftree .df-over,#spDocTable tr.fm-folder.df-over{background:#d8f0e0!important;outline:2px dashed #2e9d62;outline-offset:-2px}
+#dfMain.df-over{outline:2px dashed #2e9d62;outline-offset:2px;background:#f3fbf6}
+#dfMain tr[hidden]{display:none!important}
+#dfShowing{margin:0 0 6px}
+#dfMain tr[data-dfdoc]{cursor:grab}
+#dfMain tr.df-dragging{opacity:.45}
+#spDocTable tr.fm-folder{cursor:pointer}
+.fsoverlay.df-hide{display:none}
+.dfmovelist{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto;border:1px solid var(--line);padding:6px;border-radius:4px}
+.dfmoveopt{display:flex;gap:8px;align-items:center;padding:3px 4px;min-height:28px}
+.cplist{list-style:none;margin:6px 0;padding:0;border:1px solid var(--line);border-radius:4px;max-height:340px;overflow:auto}
+.cplist li{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid #eef1f5}
+.cplist li:last-child{border-bottom:0}
+.cplist li.on{background:#f1f6fd}
+.cplist .cpl{flex:1;min-width:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cplist .cpmv{display:flex;gap:4px;flex:0 0 auto}
+@media (max-width:760px){
+ .dfwrap .dftree{flex:none;width:100%}
+ .dftree .dfhead{width:100%}
+ .dftree .dfnode,.dftree .dfnew{min-height:44px;width:auto}
+ .dfmoveopt,.cplist li{min-height:44px}
+ .cplist .cpmv .btn{min-width:44px;min-height:44px}
+}
+
+/* Search costs / PEXA / LRS fee fields */
+#feeFields #btnClearSearchCosts{margin-top:2px}
+@media (max-width:760px){
+ #feeFields input,#btnClearSearchCosts,#btnCopyIntake,#lnkIntake{min-height:44px}
+ #feeFields,#itIntakeCard,#hzIntegrHost{width:100%;max-width:100%;box-sizing:border-box}
+}
+
+/* typed adjustment figures + contact name parts */
+#adjTyped .adj-banner{background:#fdf3ea;border:1px solid #f0cfae;border-radius:8px;padding:9px 12px;margin:8px 0 12px}
+#adjTyped .adj-src{display:inline-block;font-size:.88em}
+#adjTyped .adj-src.typed{color:#1d6b3a}
+#adjTyped .adj-src.calc{color:#8a5a00}
+#adjTyped .adj-src.warn{color:#b3261e}
+#adjTyped .adj-src.none{color:#666}
+#adjTyped .adj-items td{vertical-align:top}
+#adjTyped .adj-items input,#adjTyped .adj-items select{width:100%;min-height:44px}
+#adjTyped .tablewrap{overflow-x:auto}
+.nmgrid{display:grid;grid-template-columns:110px 1fr 1fr 1fr;gap:8px}
+.nmbox{border:1px solid #e3d9cf;border-radius:8px;padding:10px;background:#fffaf5}
+.nmbox .hint{margin-top:6px}
+@media (max-width:760px){.nmgrid{grid-template-columns:1fr 1fr}#adjTyped .fgrid{grid-template-columns:1fr!important}}
+.nmbox label.orgchk{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;cursor:pointer}
+.nmbox label.orgchk input{width:22px;height:22px;flex:none}
+
+/* open matters bar (tabs) */
+.ombar{margin:10px 12px 0;border-bottom:2px solid #d3d9e2;background:#f4f6f9}
+.ombar[hidden]{display:none}
+body.panel-open .ombar{margin-right:352px}
+@media (max-width:1100px){body.panel-open .ombar{margin-right:12px}}
+.ombar .om-scroll{display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.om-tab{display:flex;align-items:stretch;flex:0 0 auto;max-width:260px;background:#e6eaf0;border:1px solid #d3d9e2;border-bottom:0;border-radius:6px 6px 0 0}
+.om-tab.active{background:#fff;border-color:#b9c3d1;box-shadow:inset 0 3px 0 var(--accent,#e07b00)}
+.om-tab .om-main{display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 6px 4px 10px;background:none;border:0;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.om-tab .om-num{font-weight:600;white-space:nowrap}
+.om-tab .om-lab{color:#566174;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.om-tab .om-dot{color:#d97706;font-size:10px}
+.om-tab .om-x{background:none;border:0;font:inherit;font-size:18px;line-height:1;padding:0 10px;color:#566174;cursor:pointer;border-radius:0 6px 0 0}
+.om-tab .om-x:hover,.om-tab .om-x:focus{background:#d8dee8;color:#14284b;outline:none}
+@media (max-width:760px){
+ .ombar{margin:6px 6px 0}
+ .om-tab .om-main{min-height:44px}.om-tab .om-x{min-width:44px;min-height:44px}
+ .om-tab{max-width:210px}.om-tab .om-lab{max-width:100px}
+}
+.sticky-taskmark{margin-top:4px}
+.sticky-taskmark .sticky-act{font-weight:600;color:#1d6b3a;opacity:1}
+.sticky-note:has(.sticky-taskmark){height:210px;min-height:210px}
+@media (max-width:760px){.sticky-note:has(.sticky-taskmark){height:202px;min-height:202px}}
+
+/* ---- Open-matter layout (AC-32): dark band, ribbon + toolbar, stage bar, three columns ---- */
+.mx{margin:-4px 0 0}
+.mx-band{background:var(--navy);color:#fff;padding:12px 16px 10px;margin:0 0 0;border-bottom:3px solid var(--accent)}
+.mx-bandrow{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.mx-who{flex:1 1 360px;min-width:0}
+#mxSub{margin-top:2px}
+.mx-back{color:#b9c7df;font-size:12px;text-decoration:none}.mx-back:hover{text-decoration:underline;color:#fff}
+.mx-client{font-size:28px;line-height:1.15;font-weight:700;margin:2px 0 4px;overflow-wrap:anywhere}
+.mx-noclient{font-weight:500;color:#b9c7df;font-size:20px}
+.mx-line{margin:0 0 6px}
+.mx-band h1.mx-h1{font-size:14px;font-weight:500;color:#dfe7f5;margin:0;line-height:1.4;overflow-wrap:anywhere}
+.mx-band h1 .mx-num{font-weight:700;color:#fff}
+.mx-band .mx-dot{color:#8fa3c4}
+.mx-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mx-chip{display:inline-block;font-size:12px;font-weight:600;border-radius:12px;padding:2px 10px;background:#2c4672;color:#fff;border:1px solid #4a6494}
+.mx-chip.open{background:#1f7a4d;border-color:#35a06e}
+.mx-chip.closed{background:#5d6b80;border-color:#8795ab}
+.mx-chip.staff{min-width:26px;text-align:center;padding:2px 6px;background:#f0a832;color:var(--navy);border-color:#f0a832}
+.mx-edited{margin:6px 0 0;font-size:11.5px;color:#a9b9d4}
+.mx-bandbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.mx-band .btn{background:var(--accent);border-color:var(--accent);color:var(--navy);font-weight:700}
+.mx-band .btn:hover{background:#ffc15a}
+.mx-band .btn.sec{background:transparent;color:#fff;border-color:#8fa3c4;font-weight:500}
+.mx-band .btn.sec:hover{background:#2c4672}
+.mx-band .btn.danger{background:transparent;color:#ffc3bc;border-color:#ffc3bc;font-weight:500}
+.mx-band .btn.danger:hover{background:#5a2a2a}
+.mx-band .badge.demo{vertical-align:middle}
+.mx-ribbon{background:#f4f6f9;border:1px solid #d3d9e2;border-top:0}
+.mx-rtabs{display:flex;gap:0;border-bottom:1px solid #d3d9e2;overflow-x:auto}
+.mx-rtab{background:none;border:0;border-bottom:3px solid transparent;padding:7px 16px;font:inherit;font-weight:600;color:#3d4a5e;cursor:pointer;white-space:nowrap}
+.mx-rtab:hover{background:#e8edf5}
+.mx-rtab.active{border-bottom-color:var(--accent);color:var(--navy);background:#fff}
+.mx-tools{display:flex;gap:2px;padding:6px 8px;overflow-x:auto;background:#fff}
+.mx-tool{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:78px;padding:6px 8px;background:none;border:1px solid transparent;border-radius:4px;font:inherit;font-size:12px;color:#2a3850;cursor:pointer;white-space:nowrap}
+.mx-tool:hover,.mx-tool:focus-visible{background:#eef2f8;border-color:#c9d3e3;outline:none}
+.mx-tool .mx-ico{color:var(--navy2)}
+.mx-stages{display:flex;list-style:none;margin:10px 0 12px;padding:0;overflow-x:auto}
+.mx-stages li{flex:1 0 auto;min-width:128px;padding:8px 18px 8px 26px;margin-left:-10px;background:#e3e8f0;color:#4a5870;font-size:12.5px;font-weight:500;text-align:center;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%)}
+.mx-stages li:first-child{margin-left:0;padding-left:16px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
+.mx-stages li.done{background:#c9d6ea;color:#22406f}
+.mx-stages li.cur{background:var(--accent);color:var(--navy);font-weight:700}
+.mx-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;margin-top:0}
+.mx-grid>.mx-centre{order:1}.mx-grid>.mx-left{order:2}.mx-grid>.mx-right{order:3}
+@media (min-width:980px){.mx-grid{grid-template-columns:340px minmax(0,1fr)}.mx-grid>.mx-left{grid-column:1;grid-row:1}.mx-grid>.mx-centre{grid-column:2;grid-row:1/span 2}.mx-grid>.mx-right{grid-column:1;grid-row:2}}
+@media (min-width:1360px){.mx-grid{grid-template-columns:340px minmax(0,1fr) 330px}.mx-grid>.mx-left{grid-column:1;grid-row:1}.mx-grid>.mx-centre{grid-column:2;grid-row:1}.mx-grid>.mx-right{grid-column:3;grid-row:1}}
+@media (min-width:1300px){body.panel-open .mx-grid{grid-template-columns:340px minmax(0,1fr)}body.panel-open .mx-grid>.mx-left{grid-column:1;grid-row:1}body.panel-open .mx-grid>.mx-centre{grid-column:2;grid-row:1/span 2}body.panel-open .mx-grid>.mx-right{grid-column:1;grid-row:2}}
+@media (min-width:1700px){body.panel-open .mx-grid{grid-template-columns:340px minmax(0,1fr) 330px}body.panel-open .mx-grid>.mx-left{grid-column:1;grid-row:1}body.panel-open .mx-grid>.mx-centre{grid-column:2;grid-row:1}body.panel-open .mx-grid>.mx-right{grid-column:3;grid-row:1}}
+.mx-left,.mx-right{min-width:0;display:flex;flex-direction:column;gap:10px}
+.mx-grid>.mx-centre{min-width:0}
+.mx .mtabs{margin:0 0 10px}
+.mx .tabs.mtabs{flex:none;width:100%;flex-direction:row;flex-wrap:wrap;gap:0;border:1px solid var(--line);background:#fff;padding:0}
+.mx .tabs.mtabs button{border-left:0;border-bottom:3px solid transparent;padding:7px 11px;font-size:13px;text-align:center}
+.mx .tabs.mtabs button.active{background:#fff;border-bottom-color:var(--accent);color:var(--navy);font-weight:700}
+.mx-card{background:#fff;border:1px solid #d3d9e2;padding:10px 12px}
+main .mx-card h2{margin:-10px -12px 8px;padding:6px 12px;background:#f4f6f9;border-bottom:1px solid #d3d9e2;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#3d4a5e;font-weight:600}
+.mx-card h3{margin:0;font-size:13px;color:var(--navy)}
+.mx-clh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.mx-clh .hint{margin-left:auto}
+.mx-details{padding-bottom:4px}
+.mx-row{border-bottom:1px solid #e6ebf3}.mx-row:last-child{border-bottom:0}
+.mx-row>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 2px;min-height:38px}
+.mx-row>summary::-webkit-details-marker{display:none}
+.mx-row>summary::after{content:"";margin-left:auto;flex:none;width:7px;height:7px;border-right:2px solid #5d6b80;border-bottom:2px solid #5d6b80;transform:rotate(-45deg);transition:transform .12s}
+.mx-row[open]>summary::after{transform:rotate(45deg)}
+.mx-row>summary:hover{background:#f4f6f9}
+.mx-rl{font-weight:600;color:var(--navy);flex:none}
+.mx-rp{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right}
+.mx-rb{padding:2px 4px 10px 4px;font-size:13px}
+.mx-kv{display:flex;gap:8px;padding:2px 0;align-items:baseline}.mx-kv .k{flex:0 0 40%;color:var(--muted);font-size:12.5px}.mx-kv .v{flex:1;min-width:0;overflow-wrap:anywhere}
+.mx-edit{margin-top:6px;font-size:12.5px}
+.mx-fhead{display:flex;gap:6px;align-items:center;margin:-10px -12px 8px;padding:4px 12px;background:#f4f6f9;border-bottom:1px solid #d3d9e2}
+main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
+.mx-fchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.mx-fchip{border:1px solid #c9d3e3;background:#fff;border-radius:12px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer;color:#2a3850}
+.mx-fchip .n{color:var(--muted);font-weight:600}
+.mx-fchip.empty{color:#7b8799;border-style:dashed}
+.mx-fchip.active{background:var(--navy);border-color:var(--navy);color:#fff}.mx-fchip.active .n{color:#d6e0f2}
+.mx-fchip.df-over{outline:2px dashed var(--accent);background:#fff6e3}
+.mx-ftwrap{overflow-x:auto;max-height:340px;overflow-y:auto}
+.mx-ftable{width:100%;font-size:12px;border-collapse:collapse}
+.mx-ftable th{font-size:11px;text-align:left;color:var(--muted);padding:3px 4px;border-bottom:1px solid #d3d9e2;position:sticky;top:0;background:#fff}
+.mx-ftable td{padding:4px;border-bottom:1px solid #eef1f6;vertical-align:top}
+.mx-ftable td.nm{max-width:130px;overflow-wrap:anywhere}
+.mx-ftable .num{text-align:right;white-space:nowrap}
+.mx-fstat{display:inline-block;font-size:11px;background:#eef2f8;border-radius:8px;padding:0 6px;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.mx-ptabs{display:flex;border-bottom:1px solid #d3d9e2;background:#f4f6f9}
+.mx-ptab{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:8px;font:inherit;font-weight:600;color:#3d4a5e;cursor:pointer}
+.mx-ptab.active{background:#fff;border-bottom-color:var(--accent);color:var(--navy)}
+#mxWidgetsPane,#mxTimelinePane{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+#mxWidgetsPane[hidden],#mxTimelinePane[hidden]{display:none}
+.mx-right .widgets{grid-template-columns:minmax(0,1fr);margin:0;gap:10px}
+.mx-right .matter-contacts{margin:0;padding:0}
+.mx-right .matter-contacts h2{margin:0 0 6px}
+.mx-right .mccards{display:flex;flex-direction:column;gap:6px}
+.mx-right .mccard{width:auto;max-width:none;flex:none}
+.mx-nt{font-weight:600;font-size:14px;text-align:left}
+.mx-cllist{list-style:none;margin:0;padding:0;max-height:230px;overflow-y:auto}
+.mx-cllist li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:2px 6px;padding:4px 0;border-bottom:1px solid #eef1f6}
+.mx-cllist li label{display:flex;gap:7px;align-items:flex-start;flex:1 1 0;min-width:0;cursor:pointer;font-size:13px}
+.mx-cllist li input{margin-top:3px;flex:none}
+.mx-cllist li.done .t{text-decoration:line-through;color:#7b8799}
+.mx-cllist li.pinned{background:#fff9e8}
+.mx-pin{flex:none;background:none;border:0;cursor:pointer;font-size:16px;line-height:1;color:#9aa5b8;padding:2px 4px;min-width:28px;min-height:28px}
+.mx-pin.on{color:#c98a0b}.mx-pin:hover{color:#c98a0b}
+.mx-who{}
+.mx-cllist .mx-who{flex:0 0 100%;padding-left:24px;font-size:11px}
+.mx-sep{border-top:1px solid #e6ebf3;margin:6px 0}
+.mx-tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid #d3d9e2}
+.mx-tl li{position:relative;padding:0 0 12px 10px}
+.mx-tl li::before{content:"";position:absolute;left:-19px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--navy2);border:2px solid #fff}
+.mx-tl li.k-tick::before{background:#1f7a4d}.mx-tl li.k-task::before{background:var(--accent)}.mx-tl li.k-doc::before{background:#6a4c93}.mx-tl li.k-mail::before{background:#2a7f9e}
+.mx-tl .tt{font-size:13px;overflow-wrap:anywhere}
+@media (max-width:760px){
+ .mx-back{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+ .mx-edit{min-width:44px;justify-content:center}
+ .mx-fchips{flex-wrap:nowrap;overflow-x:auto}
+ .mx-fchip{min-height:44px;min-width:44px;flex:none}
+ .mx-ptab{min-height:44px}
+ .mx-band{padding:10px}
+ .mx-client{font-size:22px}
+ .mx-tool{min-width:72px;min-height:56px}
+ .mx-rtab{min-height:44px}
+ .mx-row>summary{min-height:44px}
+ .mx-pin{min-width:44px;min-height:44px}
+ .mx-cllist li input{width:20px;height:20px}
+}
+@media print{.mx-ribbon,.mx-stages,.mx-right,.mx-bandbtns{display:none!important}.mx-band{background:#fff;color:#000;border-bottom:2px solid #000}.mx-band h1.mx-h1,.mx-client{color:#000}.mx-grid{display:block}}
+.mx-centre .fgrid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.mx-centre .fgrid .span2,.mx-centre .fgrid .span3{grid-column:1/-1}
+.mx-centre .card,.mx-centre .mwrap{min-width:0}
+.mx-right #matterContactStrip .mccards{flex-direction:column;flex-wrap:nowrap;gap:6px}
+.mx-right #matterContactStrip .mccard{flex:none;flex-basis:auto;max-width:none;min-width:0;width:auto}
+.mx-ftable .w-open{text-align:left}
+.mx-stages li{white-space:nowrap}
+
+/* ---- Precedent library (path bar, one table, drag and drop) ---- */
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.pl-card{padding-top:12px}
+.pl-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.pl-addgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl-addlab{margin-right:2px}
+.pl-pathbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f4f6f9;border:1px solid #d3d9e2;padding:6px 8px;margin-bottom:10px;scroll-margin-top:72px}
+.pl-nav:disabled{opacity:.4;cursor:default}
+.pl-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;flex:1 1 auto;min-width:8em;position:static;width:auto;height:auto;overflow:visible;background:transparent;border:0;padding:0;z-index:auto}
+.pl-crumb{background:none;border:0;border-radius:4px;padding:4px 8px;font:inherit;font-weight:600;color:var(--navy);cursor:pointer}
+.pl-crumb:hover,.pl-crumb:focus-visible{background:#e8edf5;outline:none}
+.pl-crumb.current{background:#fff;border:1px solid #d3d9e2;cursor:default}
+.pl-sep{color:var(--muted);padding:0 2px}
+.pl-search{flex:0 1 260px;max-width:360px;min-width:140px;margin-left:auto;position:relative}
+.pl-search input{width:100%}
+.pl-tablewrap{overflow-x:auto;min-height:120px}
+.pl-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.pl-table th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid #d3d9e2;padding:6px 8px;background:#f4f6f9;white-space:nowrap}
+.pl-table td{padding:7px 8px;border-bottom:1px solid #eef1f6;vertical-align:middle}
+.pl-table tr{cursor:default}
+.pl-table tr.pl-folder,.pl-table tr.precrow{cursor:pointer}
+.pl-table tr:hover{background:#f7f9fb}
+.pl-table tr.pl-dragging{opacity:.5}
+.pl-name{min-width:160px}
+.pl-name b{font-weight:650}
+.pl-ico-wrap{display:inline-flex;align-items:center;margin-right:6px;vertical-align:middle;color:var(--navy2)}
+.pl-ico.word{color:#2b579a}.pl-ico.mail{color:#0f6e8c}.pl-ico.text{color:#5d6b80}
+.pl-folder.pf-unfiled .pl-ico{color:#c98a0b}
+.pl-over,.pl-table tr.pl-folder.pl-over,.pl-crumb.pl-over,#precTable.pl-over{background:#fff6e3;outline:2px dashed var(--accent);outline-offset:-2px}
+.pl-empty{margin:8px 0}
+#plMenu{z-index:80}
+@media (max-width:760px){
+ .pl-nav,.pl-crumb,#btnNewFolder,#btnUploadPrec,.pl-addgroup .btn{min-height:44px}
+ .pl-table tr.pl-folder td,.pl-table tr.precrow td{padding-top:10px;padding-bottom:10px}
+ .pl-pathbar{padding:8px}
+}
+@media print{.pl-toolbar,.pl-pathbar #plBack,.pl-pathbar #plUp,#plDropHint{display:none!important}}
+
+/* ---- Matter detail pop-ups (Property, Conveyancing, Settlement) ---- */
+.mc-title{margin-bottom:2px}
+.mc-sub{margin:0 0 10px}
+.mc-tabs{display:flex;gap:2px;border-bottom:2px solid #d3d9e2;margin:6px 0 12px;flex-wrap:wrap}
+.mc-tab{border:1px solid #d3d9e2;border-bottom:0;background:#f4f6f9;font:inherit;font-weight:600;color:#3d4a5e;padding:7px 16px;border-radius:4px 4px 0 0;cursor:pointer;margin-bottom:-2px}
+.mc-tab.active{background:#fff;color:var(--navy);border-bottom:2px solid #fff}
+.mc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mc-grid .span2{grid-column:span 2}
+.mc-chk{display:flex;gap:8px;align-items:center;padding-top:22px}
+.mc-foot{margin-top:14px;gap:8px}
+.mx-pop{margin:4px 0 8px}
+.mc-res{width:100%;border-collapse:collapse;margin:6px 0}
+.mc-res td,.mc-res th{padding:5px 8px;border-bottom:1px solid #eef1f6;text-align:left}
+.mc-res td.num,.mc-res th.num{text-align:right;white-space:nowrap}
+.mc-res tr.total td{font-weight:700;border-top:2px solid #d3d9e2}
+.mc-src{font-size:12px;color:var(--muted);margin-top:8px}
+.mc-src a{color:var(--blue)}
+@media (max-width:760px){.mc-grid{grid-template-columns:1fr}.mc-grid .span2{grid-column:auto}.mc-tab{min-height:44px}.mc-chk{padding-top:4px;min-height:44px}.mx-pop{min-height:44px}}
+
+/* AC-36 Settlement financials */
+.mc-ro{padding:8px 0;font-weight:600}
+.mc-h{font-size:15px;margin:16px 0 6px}
+.st-row,.st-pay{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.3fr 1.4fr auto;gap:8px 10px;align-items:end;padding:8px 0;border-bottom:1px solid #e3e7ee}
+.st-pay{grid-template-columns:2fr 2fr 1.4fr 1.2fr auto}
+.st-adj{font-size:12.5px;color:var(--muted);min-height:16px}
+.st-rm .btn{margin-bottom:2px}
+@media (max-width:760px){.st-row,.st-pay{grid-template-columns:1fr}.st-rm .btn{min-height:44px;width:100%}}
+
+/* MyAuswide (preview) */
+.pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.pt-pane{border:1px solid #d3d9e2;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pt-list{max-height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;position:relative}
+.pt-msg{border:1px solid #e3e7ee;border-radius:10px;padding:8px 10px;background:#fff}
+.pt-msg.firm{background:#eef3fb;margin-left:28px}.pt-msg.client{margin-right:28px;border-color:#c9d3e3}
+.pt-msg.staff{background:#f5f6f8}.pt-msg.system{background:#fff7e6;border-left:4px solid #e0a100}
+.pt-msg.unread{box-shadow:inset 3px 0 0 #d92d20}
+.pt-msg.pt-hl{outline:3px solid var(--blue);outline-offset:1px}
+.pt-meta{display:flex;gap:6px;align-items:center;font-size:13px}.pt-text{white-space:pre-wrap;word-break:break-word;margin-top:3px}
+.pt textarea{width:100%;min-height:70px}
+.pt-docs{margin:6px 0;padding-left:18px}.pt-docs li{margin:4px 0}
+.pt-client-view{margin-top:10px;font-size:13px;background:#f5f6f8;padding:8px 10px;border-radius:8px}
+.pt-inbox{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pt-item{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid #d3d9e2;border-radius:10px;background:#fff;padding:10px 12px;cursor:pointer;font:inherit;color:inherit;width:100%}
+.pt-item:hover,.pt-item:focus{border-color:var(--blue)}.pt-item.unread{border-left:4px solid #d92d20;font-weight:600}
+.pt-item.system{background:#fffbf2}.pt-item-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pt-item-text{font-weight:400;color:#334}
+.pt-filters{gap:12px;align-items:center}.pt-filters input[type=search]{max-width:320px}
+.pt-invite{border:1px solid #d3d9e2;border-radius:8px;padding:8px 12px;margin:8px 0}
+@media (max-width:760px){.pt-grid{grid-template-columns:1fr}.pt .btn,.pt-item{min-height:44px}.pt-msg.firm{margin-left:10px}.pt-msg.client{margin-right:10px}}
+.badge.blue{background:#e6eefb;color:#1d4ed8}
+/* MyAuswide: stack the two panes when the matter's centre column is narrow (container query – Chrome/Edge 105+) */
+.pt{container-type:inline-size}
+.pt-meta{flex-wrap:wrap}
+@container (max-width:760px){.pt-grid{grid-template-columns:1fr}.pt-list{max-height:340px}}
+
+/* Print to matter (AC-20) */
+.ptm-choices{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.ptm-big{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 14px;min-height:56px;white-space:normal}
+.ptm-big span{font-weight:400;font-size:13px;opacity:.9}
+.ptm-drop{border:2px dashed #9fb0c8;border-radius:10px;padding:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#f8fafc;margin:8px 0}
+.ptm-drop.over{border-color:var(--blue);background:#eaf1fb}
+.ptm-files .ptm-file{margin:6px 0}.ptm-files input[type=text]{flex:1;min-width:0}
+#ptmMatter{width:100%;margin-top:4px}
+.ptm-ok{margin-top:6px}
+@media (max-width:760px){.ptm .btn{min-height:44px}#ptmMatter{font-size:16px}}
+
+/* AC-21 letter / email chooser and invoice logo */
+.inv-logo{height:48px;width:auto;max-width:180px;object-fit:contain;margin-right:12px;background:#fff;flex:0 0 auto}
+#leChoose .ptm-choices{margin-top:12px}
+@media (max-width:760px){
+ #leLetterBtn,#leEmailBtn,#leCancel{min-height:44px}
+ .inv-logo{height:40px;max-width:140px}
+}
+
+/* ---- SEO tab (preview) ---- */
+.seo-top{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+.seo-score{display:grid;gap:10px}
+.seo-big{display:flex;align-items:baseline;gap:6px;font-size:54px;font-weight:700;line-height:1}
+.seo-big small{font-size:20px;font-weight:600;color:var(--muted)}
+.seo-big.red{color:var(--red)}.seo-big.amber{color:var(--amber)}.seo-big.green{color:var(--green)}
+.seo-k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin-bottom:2px}
+.seo-bars{display:grid;gap:5px}
+.seo-bar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:13px}
+.seo-bt{display:block;height:8px;background:#e4e8ef;border-radius:6px;overflow:hidden}
+.seo-bt i,.seo-pbar i{display:block;height:100%;background:var(--navy);border-radius:6px}
+.seo-pbar{height:8px;background:#e4e8ef;border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.seo-btns{gap:8px;flex-wrap:wrap}
+.seo-nap{font-size:14.5px;line-height:1.5;margin-bottom:8px}
+.seo-rem{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:4px;margin-bottom:8px}
+.seo-rem.due{border-left-color:var(--amber);background:#fffaf0}
+.seo-rem .btn{flex:0 0 auto}
+.seo-rs{font-weight:600;margin-top:4px}
+.seo-req{list-style:none;margin:8px 0 0;padding:0}
+.seo-chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.seo-chk input{width:20px;height:20px;margin:1px 0 0;flex:0 0 auto;accent-color:var(--navy)}
+.seo-chk.sm{align-items:center;font-size:13.5px;padding:2px 0}
+.seo-tabs{display:flex;gap:6px;margin:6px 0 4px}
+.seo-tabs .btn.on{background:var(--navy);color:#fff}
+.seo-gh{border-bottom:1px solid var(--line);padding-bottom:4px}
+.seo-ul{list-style:none;margin:0;padding:0}
+.seo-item{padding:9px 4px;border-bottom:1px solid #eef0f4}
+.seo-item.urgent{border-left:3px solid var(--red);padding-left:9px}
+.seo-item.done .seo-it b{text-decoration:line-through;color:var(--muted)}
+.seo-why,.seo-fix{margin:4px 0 0 30px;font-size:13.5px}
+.seo-list{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:10px}
+.seo-list.main{border-left:4px solid var(--navy)}
+.seo-lh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.seo-ls{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}
+.seo-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13.5px}
+.seo-regt td{vertical-align:top}.seo-rn{width:28px;color:var(--muted)}
+.seo-path{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+.seo-sub td{padding-top:0;border-top:0}
+.seo-sub details summary{cursor:pointer;font-size:12.5px;color:var(--navy)}
+.seo-subs{font-size:12.5px;margin:6px 0;color:#445}
+.seo-find{margin:6px 0}.seo-find input{max-width:420px;width:100%}
+.seo-hit{padding:4px 0;font-size:13.5px}
+.seo-paid{margin:0;padding-left:18px}.seo-paid li{margin-bottom:6px}
+.seo-lim ul{margin:8px 0 0;padding-left:18px;font-size:13.5px}
+@media (max-width:900px){.seo-top{grid-template-columns:1fr}}
+@media (max-width:760px){
+ .seo-big{font-size:46px}
+ .seo-bar{grid-template-columns:112px 1fr 44px;font-size:12.5px}
+ .seo-rem{flex-direction:column}.seo-rem .btn{width:100%;min-height:44px}
+ .seo-two{grid-template-columns:1fr;gap:8px}
+ .seo-chk input{width:24px;height:24px}
+ .seo-item{padding:12px 2px}.seo-why,.seo-fix{margin-left:34px}
+ .seo-tabs .btn,.seo-btns .btn{min-height:44px}
+ .seo-ls select{min-height:40px}
+ .seo-regt thead{display:none}
+ .seo-regt,.seo-regt tbody,.seo-regt tr,.seo-regt td{display:block;width:100%}
+ .seo-regt tr[data-seoreg]{border:1px solid var(--line);border-radius:4px;margin-top:8px;padding:6px 8px 2px}
+ table.mt.seo-regt td{border:0;padding:3px 0}.seo-rn{display:none!important}
+ .seo-sub td:first-child{display:none}
+ .seo-regt tr.seo-sub{border:1px solid var(--line);border-top:0;border-radius:0 0 4px 4px;margin-top:-2px;padding:0 8px 6px}
+}
+
+.seo-item,.seo-list,.seo-rem,.seo-paid li,.seo-hit,.seo-nap{overflow-wrap:anywhere}
 
 body{background:#fff}
 #wpApp{padding:12px 14px;max-width:520px}
@@ -719,8 +1143,29 @@ function blankPexa(){return {workspaceId:'',role:'',status:'',opened:'',settleTi
 function pexaOf(m){return Object.assign(blankPexa(),(m&&m.pexa)||{});}
 const PEXA_ROLES=['Purchaser','Vendor','Incoming proprietor','Incoming mortgagee','Discharging mortgagee','Other'];
 const PEXA_STATUSES=['Not started','Created','Joined','Invitation sent','Ready for settlement','Settled','Cancelled'];
-function blankMatter(){return {id:null,number:'',type:'Purchase',status:'Enquiry',residential:true,clients:[],address:'',lotDp:'',titleRef:'',titleType:'',propertyArea:'',councilName:'',councilRatesAnnual:null,waterRatesQuarterly:null,price:null,deposit:null,depositBalance:null,depositBalanceDue:'',dutyAmount:null,otherParty:'',otherSide:'',otherSideRef:'',otherSidePostal:'',agent:'',lender:'',notes:'',dates:{exchange:'',finance:'',buildingPest:'',settlement:'',settlementAuto:true,coolingOffWaived:false,coolingOffOverride:''},dateDone:{},customDates:[],checklist:[],fileNotes:[],adjustments:[],documents:[],correspondence:[],orders:[],signing:[],pepChecks:blankPepChecks(),pexa:blankPexa(),created:null,updated:null};}
+function blankMatter(){return {id:null,number:'',type:'Purchase',status:'Enquiry',residential:true,clients:[],address:'',lotDp:'',titleRef:'',titleType:'',propertyArea:'',councilName:'',councilRatesAnnual:null,waterRatesQuarterly:null,price:null,deposit:null,depositBalance:null,depositBalanceDue:'',dutyAmount:null,searchCosts:null,pexaFees:null,lrsLodgmentFees:null,otherParty:'',otherSide:'',otherSideRef:'',otherSidePostal:'',agent:'',lender:'',notes:'',dates:{exchange:'',finance:'',buildingPest:'',settlement:'',settlementAuto:true,coolingOffWaived:false,coolingOffOverride:''},dateDone:{},customDates:[],checklist:[],fileNotes:[],adjustments:[],documents:[],correspondence:[],orders:[],signing:[],pepChecks:blankPepChecks(),pexa:blankPexa(),created:null,updated:null};}
 
+
+/* Search costs, PEXA fees and NSW LRS lodgment fees (matter fields, A$).
+   search_costs defaults to the Searches tab "Cost recorded so far" (typed row cost, else the price of an ordered request, never both).
+   A figure typed on the file is never overwritten when the tab total changes. */
+function searchCostsManual(m){return !!(m&&m.searchCosts!=null&&m.searchCosts!=='');}
+function searchCostsFromTab(m){
+ const searches=(m&&m.searches)||[];
+ const reqs=(m&&m.searchRequests)||[];
+ const keys=new Set(searches.map(s=>s.key));
+ reqs.forEach(r=>{if(!r||r.status==='cancelled')return;(r.items||[]).forEach(it=>{if(it&&it.status==='ordered'&&it.key)keys.add(it.key);});});
+ let t=0;
+ keys.forEach(k=>{
+  const s=searches.find(x=>x.key===k);
+  if(s&&s.cost!=null&&s.cost!==''&&!isNaN(+s.cost)){t+=+s.cost;return;}
+  let last=null;
+  reqs.forEach(r=>{if(!r||r.status==='cancelled')return;(r.items||[]).forEach(it=>{if(it&&it.key===k&&it.status==='ordered')last=it;});});
+  if(last&&last.price!=null&&!isNaN(+last.price))t+=+last.price;
+ });
+ return Math.round(t*100)/100;
+}
+function searchCostsValue(m){return searchCostsManual(m)?+m.searchCosts:searchCostsFromTab(m);}
 /* ================= Date logic per matter ================= */
 function coolingOffApplies(m){return m.type!=='Property Transfer'&&m.residential!==false;}
 function coolingOffDays(m){return m.type==='Off-the-Plan Purchase'?10:5;}
@@ -728,6 +1173,9 @@ function coolingOff(m){
  const d=m.dates||{};const ex=d.exchange;
  if(!coolingOffApplies(m)||!isISO(ex))return null;
  if(d.coolingOffWaived)return {waived:true};
+ /* Conveyancing Act 1919 (NSW) s66T: no cooling-off if sold by public auction, or the contract is made the same day the property was
+    passed in at auction (s66T(b),(c)). Recorded as the Sale method on Conveyancing details. s66W waiver is dates.coolingOffWaived above. */
+ if(m.conv&&(m.conv.saleMethod==='Auction'||m.conv.saleMethod==='Passed in at auction'))return {none:true,auction:true,passedIn:m.conv.saleMethod==='Passed in at auction'};
  if(isISO(d.coolingOffOverride))return {date:d.coolingOffOverride,override:true};
  const n=coolingOffDays(m);const date=addBusinessDays(ex,n);
  const warn=[ex.slice(0,4),date.slice(0,4)].filter(y=>!yearCovered(y));
@@ -1223,12 +1671,17 @@ function updateSyncBadge(){const el=$('#syncBadge');if(!el)return;el.classList.r
    Every other company has its own SharePoint folder (matters, contacts, precedents, tasks, notes, phone messages, files).
    Company details, staff membership and matter-number counters live in the shared settings file. */
 function defaultCompanies(){return [
- {id:'c1',name:'Auswide Conveyancing',abn:'',licence:'',phone:'02 9629 6685',email:'',prefix:'AW',folder:'',logo:window.AW_DEFAULT_LOGO||null},
- {id:'c2',name:'',abn:'',licence:'',phone:'',email:'',prefix:'',folder:'',logo:null}];}
+ {id:'c1',name:'Auswide Conveyancing',abn:'',licence:'',phone:'02 9629 6685',email:'',address:'PO Box 3231, Rouse Hill NSW 2155',prefix:'AW',folder:'',logo:window.AW_DEFAULT_LOGO||null},
+ {id:'c2',name:'',abn:'',licence:'',phone:'',email:'',address:'',prefix:'',folder:'',logo:null}];}
 function companies(){const l=state.settings&&state.settings.companies;return l&&l.length?l:defaultCompanies();}
 function companyById(id){return companies().find(c=>c.id===id);}
 function activeCompany(){return companyById(state.company)||companies()[0];}
 function companyReady(c){return !!(c&&c.name&&c.prefix);}
+const AUSWIDE_POSTAL='PO Box 3231, Rouse Hill NSW 2155';
+/* Postal address for letters and invoices. Uses the company's Settings address if set.
+   Auswide (company 1) defaults to the PO Box. 30 Tickle Drive is never used on letters. */
+function companyAddress(c){c=c||activeCompany();const a=String(c&&c.address||'').trim();if(a&&!/tickle\s*drive/i.test(a))return a;if(c&&c.id==='c1')return AUSWIDE_POSTAL;return '';}
+
 function companyLabel(c){return c.name||('Company '+c.id.slice(1)+' (not set up yet)');}
 function companyPrefix(c){return String(c.prefix||'M').toUpperCase().replace(/[^A-Z0-9]/g,'')||'M';}
 function companyRoot(c){const base=cloudConfig().rootFolder||'MatterManager';if(c.id==='c1')return base;return c.folder||(base+' - '+c.id);}
@@ -1289,18 +1742,88 @@ function salutationOf(m){
 }
 function latestAdj(m){const l=(m.adjustments||[]).slice().sort((a,b)=>(a.savedAt||0)-(b.savedAt||0));return l[l.length-1]||null;}
 function latestWater(m){const a=latestAdj(m);return a?(a.water||(a.rows||[]).find(r=>r.water)||null):null;}
+
+/* ---- Typed adjustment figures (Adjustments & settlement tab) ----
+   m.adjTyped={net,favours,balance,items:{council,water,strata,landTax,other:{amount,favours}}}.
+   A typed figure wins; an empty box falls back to the latest saved calculator result. Nothing here ever writes to the
+   record, and the calculator never touches typed figures. Guide only – no statutory amounts. */
+const ADJ_ITEMS=[['council','Council rates','adjustment_council'],['water','Water usage','water_usage_amount'],['strata','Strata levies','adjustment_strata'],['landTax','Land tax','adjustment_land_tax'],['other','Other','adjustment_other']];
+function adjHas(v){return v!=null&&v!==''&&!isNaN(+v);}
+function adjTypedOf(m){return (m&&m.adjTyped)||{};}
+function adjDirText(f){return f==='vendor'?'payable by the purchaser to the vendor':f==='purchaser'?'allowed to the purchaser':'';}
+/* Each returns {v: text for letters, src: 'typed' | 'calc' | 'none' | 'incomplete'} */
+function adjNetInfo(m){const t=adjTypedOf(m);if(adjHas(t.net))return {v:letterMoney(Math.abs(+t.net)),src:'typed'};const a=latestAdj(m);return a?{v:letterMoney(Math.abs(a.net)),src:'calc'}:{v:'',src:'none'};}
+function adjDirInfo(m){const t=adjTypedOf(m);if(t.favours==='vendor'||t.favours==='purchaser')return {v:adjDirText(t.favours),src:'typed'};
+ if(adjHas(t.net))return {v:'',src:'incomplete'};const a=latestAdj(m);return a?{v:a.net>=0?adjDirText('vendor'):adjDirText('purchaser'),src:'calc'}:{v:'',src:'none'};}
+function adjBalanceInfo(m){const t=adjTypedOf(m);if(adjHas(t.balance))return {v:letterMoney(+t.balance),src:'typed'};const a=latestAdj(m);return a&&a.balance!=null?{v:letterMoney(a.balance),src:'calc'}:{v:'',src:'none'};}
+function adjItemInfo(m,key){const it=((adjTypedOf(m).items)||{})[key]||{};
+ if(adjHas(it.amount))return {amount:letterMoney(Math.abs(+it.amount)),dir:adjDirText(it.favours),src:'typed'};
+ if(key==='water'){const w=latestWater(m);if(w)return {amount:letterMoney(Math.abs(w.adj)),dir:w.adj<=0?adjDirText('purchaser'):adjDirText('vendor'),src:'calc'};}
+ return {amount:'',dir:'',src:'none'};}
+
+/* ---- Client names: title / first / middle / last and salutations ----
+   Contacts keep the full name (c.name) exactly as before. Optional parts: c.title, c.firstName, c.middleName, c.lastName,
+   c.nameMode ('single' = company/organisation, 'person'), and editable overrides c.salutationFormal / c.salutationInformal.
+   A contact without saved parts is split from its full name for DISPLAY/MERGE only – nothing is written until Nicole edits
+   and saves it (and confirms). A name that does not look like one simple person's name is never split. */
+const NAME_TITLES=['Mr','Mrs','Ms','Miss','Dr','Mx'];
+const NAME_TITLE_RE=/^(mr|mrs|ms|miss|dr|mx|prof|professor|sir|dame|rev|hon)\.?$/i;
+function nameCap(t){return t.length<=3&&/^[a-z]+$/i.test(t)?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():t;}
+function nameSplit(full){
+ const out={title:'',first:'',middle:'',last:'',ok:false};const n=String(full||'').trim().replace(/\s+/g,' ');
+ if(!n||/[()\d&@\/,;]|\band\b|\bor\b/i.test(n)||!/^[\p{L}][\p{L}'’.\- ]*$/u.test(n))return out;
+ let t=n.split(' ');
+ if(t.length>1&&NAME_TITLE_RE.test(t[0])){out.title=nameCap(t[0].replace(/\.$/,''));t=t.slice(1);}
+ if(!t.length)return out;
+ if(t.length===1){out.first=t[0];out.ok=true;return out;}
+ out.first=t[0];out.last=t[t.length-1];out.middle=t.slice(1,-1).join(' ');out.ok=true;return out;
+}
+function nameLooksOrg(c){
+ if(!c)return false;if(c.nameMode==='single')return true;if(c.nameMode==='person')return false;
+ const ty=c.aml&&c.aml.customerType;if(ty&&ty!=='individual')return true;
+ if(c.category==='Lender')return true;
+ return /\b(pty|ltd|limited|bank|inc|incorporated|realty|solicitors|lawyers|conveyancing|group|trust|council|holdings|partners|services|real estate)\b/i.test(c.name||'');
+}
+function namePartsStored(c){return !!(c&&(c.title||c.firstName||c.middleName||c.lastName));}
+function contactParts(c){
+ if(!c)return {title:'',first:'',middle:'',last:'',single:false,derived:false,name:''};
+ const name=(c.name||'').trim();
+ if(nameLooksOrg(c)&&!namePartsStored(c))return {title:'',first:'',middle:'',last:'',single:true,derived:false,name};
+ if(c.nameMode==='single')return {title:'',first:'',middle:'',last:'',single:true,derived:false,name};
+ if(namePartsStored(c))return {title:c.title||'',first:c.firstName||'',middle:c.middleName||'',last:c.lastName||'',single:false,derived:false,name};
+ const sp=nameSplit(name);return {title:sp.title,first:sp.first,middle:sp.middle,last:sp.last,single:false,derived:sp.ok,name};
+}
+function nameBuild(p){return [p.first,p.middle,p.last].map(x=>(x||'').trim()).filter(Boolean).join(' ');}
+function formalFromParts(p,name){
+ if(p.single)return name||'';
+ if(p.title&&p.last)return p.title+' '+p.last;
+ return nameBuild(p)||name||'';
+}
+function informalFromParts(p,name){if(p.single)return name||'';return (p.first||'').trim()||name||'';}
+function contactFormal(c){const o=(c.salutationFormal||'').trim();return o||formalFromParts(contactParts(c),(c.name||'').trim());}
+function contactInformal(c){const o=(c.salutationInformal||'').trim();return o||informalFromParts(contactParts(c),(c.name||'').trim());}
+function clientContacts(m){return clientIds(m).map(id=>getContact(id));}
+function clientNamePart(m,k){return clientContacts(m).map(c=>contactParts(c)[k]||'').filter(Boolean);}
+function clientFormalSalutation(m){
+ const cs=clientContacts(m);if(!cs.length)return '';
+ const ps=cs.map(c=>({c,p:contactParts(c)}));
+ const plain=ps.every(x=>!(x.c.salutationFormal||'').trim()&&!x.p.single&&x.p.title&&x.p.last);
+ if(plain&&ps.length>1){const lasts=[...new Set(ps.map(x=>x.p.last.toLowerCase()))];if(lasts.length===1)return joinNames(ps.map(x=>x.p.title))+' '+ps[0].p.last;}
+ return joinNames(cs.map(contactFormal));
+}
+function clientInformalSalutation(m){return joinNames(clientContacts(m).map(contactInformal));}
 function isSale(m){return m.type==='Sale';}
 function transactionWord(m){return ({'Purchase':'purchase','Sale':'sale','Off-the-Plan Purchase':'off-the-plan purchase','Property Transfer':'transfer'})[m.type]||'';}
 const FIELD_GROUPS=[
  ['Matter',[['matter_number','Matter number',m=>m.number],['matter_type','Matter type',m=>m.type],['transaction','Transaction in words (e.g. purchase, sale)',m=>transactionWord(m)],['matter_status','Matter status',m=>m.status],['today','Today (DD/MM/YYYY)',()=>fmtDate(todayISO())],['today_long','Today (e.g. 1 December 2026)',()=>longDate(todayISO())]]],
- ['Client',[['client_names','Client name(s)',m=>clientNamesJoined(m)],['client_salutation','Client salutation (e.g. Dear Jane and John)',m=>salutationOf(m)],['client_address','Client postal address',m=>cField(clientIds(m)[0],'address')],['client_email','Client email(s)',m=>clientIds(m).map(id=>cField(id,'email')).filter(Boolean).join('; ')],['client_phone','Client phone',m=>clientIds(m).map(id=>cField(id,'phone')||cField(id,'mobile')).filter(Boolean).join('; ')],['client_mobile','Client mobile',m=>clientIds(m).map(id=>cField(id,'mobile')).filter(Boolean).join('; ')],['client_dob','Client date(s) of birth',m=>clientIds(m).map(id=>fmtDate(cField(id,'dob'))).filter(Boolean).join('; ')],['client_voi_date','Client ID verified (VOI) date',m=>clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?fmtDate(c.aml.date):'';}).filter(Boolean).join('; ')],['client_voi_method','Client VOI method',m=>[...new Set(clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?c.aml.method:'';}).filter(Boolean))].join('; ')]]],
+ ['Client',[['client_names','Client name(s)',m=>clientNamesJoined(m)],['client_salutation','Client salutation (e.g. Dear Jane and John)',m=>salutationOf(m)],['client_title','Client title (e.g. Mr and Mrs)',m=>joinNames(clientNamePart(m,'title'))],['client_first_name','Client first name(s) (e.g. John and Jane)',m=>joinNames(clientNamePart(m,'first'))],['client_middle_name','Client middle name(s)',m=>joinNames(clientNamePart(m,'middle'))],['client_last_name','Client last name(s) (e.g. Smith)',m=>joinNames([...new Map(clientNamePart(m,'last').map(x=>[x.toLowerCase(),x])).values()])],['client_salutation_formal','Client formal salutation, no “Dear” (e.g. Mr and Mrs Smith)',m=>clientFormalSalutation(m)],['client_salutation_informal','Client informal salutation, no “Dear” (e.g. John and Jane)',m=>clientInformalSalutation(m)],['client_address','Client postal address',m=>cField(clientIds(m)[0],'address')],['client_email','Client email(s)',m=>clientIds(m).map(id=>cField(id,'email')).filter(Boolean).join('; ')],['client_phone','Client phone',m=>clientIds(m).map(id=>cField(id,'phone')||cField(id,'mobile')).filter(Boolean).join('; ')],['client_mobile','Client mobile',m=>clientIds(m).map(id=>cField(id,'mobile')).filter(Boolean).join('; ')],['client_dob','Client date(s) of birth',m=>clientIds(m).map(id=>fmtDate(cField(id,'dob'))).filter(Boolean).join('; ')],['client_voi_date','Client ID verified (VOI) date',m=>clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?fmtDate(c.aml.date):'';}).filter(Boolean).join('; ')],['client_voi_method','Client VOI method',m=>[...new Set(clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?c.aml.method:'';}).filter(Boolean))].join('; ')]]],
  ['Parties',[['vendor_names','Vendor name(s) (client on a sale, other party on a purchase)',m=>isSale(m)?clientNamesJoined(m):(m.otherParty||'')],['purchaser_names','Purchaser name(s) (client on a purchase, other party on a sale)',m=>isSale(m)?(m.otherParty||''):clientNamesJoined(m)],['other_party_names','Other party (vendor / purchaser) name(s)',m=>m.otherParty]]],
- ['Property and money',[['property_address','Property address',m=>m.address],['lot_dp','Lot / DP (lot and plan)',m=>m.lotDp],['title_ref','Title reference (folio identifier)',m=>m.titleRef],['title_type','Title type (e.g. Torrens, Strata, Old System)',m=>m.titleType||''],['property_area','Land / unit area',m=>m.propertyArea||''],['council_name','Council name',m=>m.councilName||''],['council_rates_annual','Annual council rates',m=>m.councilRatesAnnual!=null&&m.councilRatesAnnual!==''?letterMoney(m.councilRatesAnnual):''],['water_rates_quarterly','Quarterly water rates',m=>m.waterRatesQuarterly!=null&&m.waterRatesQuarterly!==''?letterMoney(m.waterRatesQuarterly):''],['price','Price (e.g. $850,000.00)',m=>m.price!=null&&m.price!==''?letterMoney(m.price):''],['deposit','Deposit',m=>m.deposit!=null&&m.deposit!==''?letterMoney(m.deposit):''],['deposit_balance','Balance of deposit still to be paid',m=>m.depositBalance!=null&&m.depositBalance!==''?letterMoney(m.depositBalance):''],['deposit_balance_due','Balance of deposit due date',m=>fmtDate(m.depositBalanceDue)],['deposit_balance_due_long','Balance of deposit due date (long)',m=>longDate(m.depositBalanceDue)],['duty_amount','Transfer duty',m=>m.dutyAmount!=null&&m.dutyAmount!==''?letterMoney(m.dutyAmount):''],['balance','Balance (price less deposit)',m=>(m.price!=null&&m.price!==''&&m.deposit!=null&&m.deposit!=='')?letterMoney(m.price-m.deposit):'']]],
- ['Key dates',[['exchange_date','Exchange date (DD/MM/YYYY)',m=>fmtDate(m.dates&&m.dates.exchange)],['exchange_date_long','Exchange date (long)',m=>longDate(m.dates&&m.dates.exchange)],['contract_date','Date of contract (= exchange date, long)',m=>longDate(m.dates&&m.dates.exchange)],['cooling_off_end','Cooling-off ends (e.g. 5:00pm on Tuesday 8 December 2026)',m=>{const c=coolingOff(m);return c&&c.date?'5:00pm on '+weekdayLong(c.date):(c&&c.waived?'not applicable (waived)':'');}],['finance_date','Finance approval due',m=>fmtDate(m.dates&&m.dates.finance)],['finance_date_long','Finance approval due (long)',m=>longDate(m.dates&&m.dates.finance)],['building_pest_date','Building and pest due',m=>fmtDate(m.dates&&m.dates.buildingPest)],['building_pest_date_long','Building and pest due (long)',m=>longDate(m.dates&&m.dates.buildingPest)],['settlement_date','Settlement date',m=>fmtDate(m.dates&&m.dates.settlement)],['settlement_date_long','Settlement date (long)',m=>longDate(m.dates&&m.dates.settlement)],['duty_due_date','Duty due date',m=>fmtDate(dutyDue(m))],['duty_due_date_long','Duty due date (long)',m=>longDate(dutyDue(m))]]],
+ ['Property and money',[['property_address','Property address',m=>m.address],['lot_dp','Lot / DP (lot and plan)',m=>m.lotDp],['title_ref','Title reference (folio identifier)',m=>m.titleRef],['title_type','Title type (e.g. Torrens, Strata, Old System)',m=>m.titleType||''],['property_area','Land / unit area',m=>m.propertyArea||''],['council_name','Council name',m=>m.councilName||''],['council_rates_annual','Annual council rates',m=>m.councilRatesAnnual!=null&&m.councilRatesAnnual!==''?letterMoney(m.councilRatesAnnual):''],['water_rates_quarterly','Quarterly water rates',m=>m.waterRatesQuarterly!=null&&m.waterRatesQuarterly!==''?letterMoney(m.waterRatesQuarterly):''],['price','Price (e.g. $850,000.00)',m=>m.price!=null&&m.price!==''?letterMoney(m.price):''],['deposit','Deposit',m=>m.deposit!=null&&m.deposit!==''?letterMoney(m.deposit):''],['deposit_balance','Balance of deposit still to be paid',m=>m.depositBalance!=null&&m.depositBalance!==''?letterMoney(m.depositBalance):''],['deposit_balance_due','Balance of deposit due date',m=>fmtDate(m.depositBalanceDue)],['deposit_balance_due_long','Balance of deposit due date (long)',m=>longDate(m.depositBalanceDue)],['duty_amount','Transfer duty',m=>m.dutyAmount!=null&&m.dutyAmount!==''?letterMoney(m.dutyAmount):''],['balance','Balance (price less deposit)',m=>(m.price!=null&&m.price!==''&&m.deposit!=null&&m.deposit!=='')?letterMoney(m.price-m.deposit):''],['search_costs','Search costs (typed figure, or the Searches tab total if none is typed)',m=>{const v=searchCostsValue(m);return v!=null&&v!==''?letterMoney(v):'';}],['pexa_fees','PEXA fees',m=>m.pexaFees!=null&&m.pexaFees!==''?letterMoney(m.pexaFees):''],['lrs_lodgment_fees','NSW LRS lodgment fees',m=>m.lrsLodgmentFees!=null&&m.lrsLodgmentFees!==''?letterMoney(m.lrsLodgmentFees):'']]],
+ ['Key dates',[['exchange_date','Exchange date (DD/MM/YYYY)',m=>fmtDate(m.dates&&m.dates.exchange)],['exchange_date_long','Exchange date (long)',m=>longDate(m.dates&&m.dates.exchange)],['contract_date','Date of contract (= exchange date, long)',m=>longDate(m.dates&&m.dates.exchange)],['cooling_off_end','Cooling-off ends (e.g. 5:00pm on Tuesday 8 December 2026)',m=>{const c=coolingOff(m);return c&&c.date?'5:00pm on '+weekdayLong(c.date):(c&&c.waived?'not applicable (waived)':(c&&c.auction?'not applicable (auction)':''));}],['finance_date','Finance approval due',m=>fmtDate(m.dates&&m.dates.finance)],['finance_date_long','Finance approval due (long)',m=>longDate(m.dates&&m.dates.finance)],['building_pest_date','Building and pest due',m=>fmtDate(m.dates&&m.dates.buildingPest)],['building_pest_date_long','Building and pest due (long)',m=>longDate(m.dates&&m.dates.buildingPest)],['settlement_date','Settlement date',m=>fmtDate(m.dates&&m.dates.settlement)],['settlement_date_long','Settlement date (long)',m=>longDate(m.dates&&m.dates.settlement)],['duty_due_date','Duty due date',m=>fmtDate(dutyDue(m))],['duty_due_date_long','Duty due date (long)',m=>longDate(dutyDue(m))]]],
  ['Other side, agent and lender',[['other_side_name',"Other side's conveyancer / solicitor",m=>cField(m.otherSide,'name')],['other_side_firm',"Other side's firm",m=>cField(m.otherSide,'company')||cField(m.otherSide,'name')],['other_side_email',"Other side's email",m=>cField(m.otherSide,'email')],['other_side_phone',"Other side's phone",m=>cField(m.otherSide,'phone')],['other_side_address',"Other side's postal address",m=>(m.otherSidePostal||'').trim()||cField(m.otherSide,'address')],['other_side_ref',"Other side's reference (Your ref)",m=>m.otherSideRef||''],['agent_name','Agent name',m=>cField(m.agent,'name')],['agent_firm','Agency',m=>cField(m.agent,'company')],['agent_email','Agent email',m=>cField(m.agent,'email')],['agent_phone','Agent phone',m=>cField(m.agent,'phone')],['lender','Lender',m=>cField(m.lender,'company')||cField(m.lender,'name')]]],
- ['Adjustments (latest saved in the matter)',[['adjustment_net','Net settlement adjustment (amount)',m=>{const a=latestAdj(m);return a?letterMoney(Math.abs(a.net)):'';}],['adjustment_net_direction','Who the net adjustment favours',m=>{const a=latestAdj(m);return a?(a.net>=0?'payable by the purchaser to the vendor':'allowed to the purchaser'):'';}],['settlement_balance','Balance payable at settlement (after adjustments)',m=>{const a=latestAdj(m);return a&&a.balance!=null?letterMoney(a.balance):'';}],
-  ['water_usage_supplier','Water usage – supplier',m=>{const w=latestWater(m);return w?w.supplier:'';}],['water_usage_kl','Water usage – kL (measured or estimated)',m=>{const w=latestWater(m);return w?String(w.kl):'';}],['water_usage_days','Water usage – days since last reading',m=>{const w=latestWater(m);return w?String(w.days):'';}],['water_usage_rate','Water usage – rate per kL',m=>{const w=latestWater(m);return w?'$'+w.rate+' per kL'+(w.sewerRate?' plus sewerage $'+w.sewerRate+' per kL':''):'';}],['water_usage_reading_date','Water usage – last meter reading date',m=>{const w=latestWater(m);return w?longDate(w.from):'';}],['water_usage_amount','Water usage adjustment (amount)',m=>{const w=latestWater(m);return w?letterMoney(Math.abs(w.adj)):'';}],['water_usage_credit_to','Water usage – who is credited',m=>{const w=latestWater(m);return w?(w.adj<=0?'the purchaser':'the vendor'):'';}],['water_usage_workings','Water usage – workings',m=>{const w=latestWater(m);return w?w.workings:'';}]]],
- ['Firm (selected company)',[['conveyancer_name','Conveyancer name',()=>state.settings.conveyancerName||state.me.name],['conveyancer_email','Conveyancer email',()=>state.me.email||activeCompany().email||state.settings.firmEmail],['firm_name','Company name',()=>activeCompany().name],['firm_abn','Company ABN',()=>activeCompany().abn],['firm_licence','Company licence number',()=>activeCompany().licence],['firm_phone','Company phone',()=>activeCompany().phone||(activeCompany().id==='c1'?FIRM.phone:'')],['firm_email','Company email',()=>activeCompany().email||state.settings.firmEmail],['firm_logo','Company logo (Word documents only)',()=>activeCompany().logo&&activeCompany().logo.b64?LOGO_MARK:'']]]
+ ['Adjustments (typed figures, else latest saved calculator result)',[['adjustment_net','Net settlement adjustment (amount)',m=>adjNetInfo(m).v],['adjustment_net_direction','Who the net adjustment favours',m=>adjDirInfo(m).v],['settlement_balance','Balance payable at settlement (after adjustments)',m=>adjBalanceInfo(m).v],
+  ['water_usage_supplier','Water usage – supplier',m=>{const w=latestWater(m);return w?w.supplier:'';}],['water_usage_kl','Water usage – kL (measured or estimated)',m=>{const w=latestWater(m);return w?String(w.kl):'';}],['water_usage_days','Water usage – days since last reading',m=>{const w=latestWater(m);return w?String(w.days):'';}],['water_usage_rate','Water usage – rate per kL',m=>{const w=latestWater(m);return w?'$'+w.rate+' per kL'+(w.sewerRate?' plus sewerage $'+w.sewerRate+' per kL':''):'';}],['water_usage_reading_date','Water usage – last meter reading date',m=>{const w=latestWater(m);return w?longDate(w.from):'';}],['water_usage_amount','Water usage adjustment (amount)',m=>adjItemInfo(m,'water').amount],['water_usage_credit_to','Water usage – who is credited',m=>{const i=adjItemInfo(m,'water');return i.dir?(i.dir===adjDirText('purchaser')?'the purchaser':'the vendor'):'';}],['water_usage_workings','Water usage – workings',m=>{const w=latestWater(m);return w?w.workings:'';}],['adjustment_council','Council rates adjustment (amount) – typed on the Adjustments tab',m=>adjItemInfo(m,'council').amount],['adjustment_council_direction','Council rates adjustment – who it favours',m=>adjItemInfo(m,'council').dir],['adjustment_strata','Strata levies adjustment (amount) – typed',m=>adjItemInfo(m,'strata').amount],['adjustment_strata_direction','Strata levies adjustment – who it favours',m=>adjItemInfo(m,'strata').dir],['adjustment_land_tax','Land tax adjustment (amount) – typed',m=>adjItemInfo(m,'landTax').amount],['adjustment_land_tax_direction','Land tax adjustment – who it favours',m=>adjItemInfo(m,'landTax').dir],['adjustment_other','Other adjustment (amount) – typed',m=>adjItemInfo(m,'other').amount],['adjustment_other_direction','Other adjustment – who it favours',m=>adjItemInfo(m,'other').dir]]],
+ ['Firm (selected company)',[['conveyancer_name','Conveyancer name',()=>state.settings.conveyancerName||state.me.name],['conveyancer_email','Conveyancer email',()=>state.me.email||activeCompany().email||state.settings.firmEmail],['firm_name','Company name',()=>activeCompany().name],['firm_abn','Company ABN',()=>activeCompany().abn],['firm_licence','Company licence number',()=>activeCompany().licence],['firm_phone','Company phone',()=>activeCompany().phone||(activeCompany().id==='c1'?FIRM.phone:'')],['firm_email','Company email',()=>activeCompany().email||state.settings.firmEmail],['firm_logo','Company logo (Word documents only)',()=>activeCompany().logo&&activeCompany().logo.b64?LOGO_MARK:''],['firm_address','Company postal address (letters and invoices)',()=>companyAddress(activeCompany())]]]
 ];
 const FIELDS=[];FIELD_GROUPS.forEach(([g,list])=>list.forEach(([k,l,f])=>FIELDS.push({key:k,label:l,get:f,group:g})));
 const FIELD_KEYS=new Set(FIELDS.map(f=>f.key));
@@ -1358,14 +1881,52 @@ function convertSmokeball(buf){
 }
 function xmlEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function textToDocx(text,title){
+ /* Australian letterhead (A4, 20 mm margins). Uses the active company's Settings
+    details, including the postal address ({{firm_address}}; Auswide defaults to the PO Box).
+    30 Tickle Drive is never put on a letter. The logo is the {{firm_logo}} merge field – if
+    Settings has no logo the field is left out and the text heading is kept. A logo is never invented. */
  const zip=new PizZip();
  zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
  zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
  const rpr='<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr>';
- const head='<w:p><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="14284B"/><w:sz w:val="32"/></w:rPr><w:t>'+xmlEsc(FIRM.name)+'</w:t></w:r></w:p><w:p><w:r>'+rpr+'<w:t xml:space="preserve">Phone '+xmlEsc(FIRM.phone)+'</w:t></w:r></w:p><w:p/>';
+ const bpr='<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="14284B"/><w:sz w:val="32"/></w:rPr>';
+ const spr='<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="20"/><w:color w:val="444444"/></w:rPr>';
+ const p=(t,pr)=>'<w:p><w:r>'+(pr||rpr)+'<w:t xml:space="preserve">'+xmlEsc(t)+'</w:t></w:r></w:p>';
+ const c=activeCompany()||{};
+ const name=c.name||FIRM.name||'';
+ const phone=c.phone||FIRM.phone||'';
+ const email=(typeof companyEmail==='function'?companyEmail(c):c.email)||'';
+ const abn=(typeof companyAbn==='function'?companyAbn(c):c.abn)||'';
+ const lic=c.licence||'';
+ const addr=(typeof companyAddress==='function'?companyAddress(c):'');
+ let head='';
+ if(c.logo&&c.logo.b64)head+=p('{{firm_logo}}');
+ if(name)head+=p(name,bpr);
+ if(addr)head+=p(addr,spr);
+ const contact=[phone&&('Phone '+phone),email&&email].filter(Boolean).join('  \u00b7  '.replace('\u00b7','·'));
+ if(contact)head+=p(contact,spr);
+ const ids=[abn&&('ABN '+abn),lic&&('Licence '+lic)].filter(Boolean).join('  ·  ');
+ if(ids)head+=p(ids,spr);
+ head+=p('{{today_long}}',spr)+p('');
  const paras=String(text).split(/\r?\n/).map(l=>'<w:p><w:r>'+rpr+'<w:t xml:space="preserve">'+xmlEsc(l)+'</w:t></w:r></w:p>').join('');
  zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+head+paras+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>');
  return zip.generate({type:'arraybuffer'});
+}
+async function mergedPrecBody(p,m){
+ m=m||draft;const vals=fieldValues(m);
+ if(!p)return {subject:defaultEmailSubject(m),body:'',missing:[]};
+ if(p.kind!=='docx'){
+  const sub=mergeText(p.subject||defaultEmailSubject(m),vals);
+  const body=mergeText(p.body||'',vals);
+  return {subject:sub.text,body:body.text,missing:[...new Set(sub.missing.concat(body.missing))]};
+ }
+ const buf=await precedentBuffer(p);const r=mergeDocx(buf,vals);
+ const zip=new PizZip(await r.blob.arrayBuffer());
+ const xml=(zip.file('word/document.xml')||{asText:()=>''}).asText();
+ let t=xml.replace(/<w:tab\/>/g,'\t').replace(/<w:br[^\/]*\/>/g,'\n').replace(/<w:p[ >]/g,'\n$&').replace(/<[^>]+>/g,'');
+ t=t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+ t=t.replace(/\u00abMISSING: [A-Za-z0-9_]+\u00bb/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+ return {subject:p.subject||defaultEmailSubject(m),body:t,missing:r.missing||[]};
 }
 function safeName(s){return String(s||'').replace(/[\\/:*?"<>|#%]+/g,'-').replace(/\s+/g,' ').trim().slice(0,120);}
 function defaultMatterFolder(m){return 'Matter Files/'+safeName(m.number+(m.address?' - '+m.address.split(',')[0]:''));}
@@ -1375,7 +1936,10 @@ function seedB64(id){const s=(window.STARTER_PRECEDENTS||[]).find(x=>x.id===id);
 
 /* ================= Precedents view ================= */
 const pFilter={type:'',q:''};
-function filterPrecRows(){precFilterTree('#precTable',pFilter.q,{count:'pqCount',none:'pqNone',clear:'pqClear'});}
+function filterPrecRows(){
+ if(current&&current.view==='precedents'&&document.getElementById('plLib')){const pq=$('#pq');if(pq)pFilter.q=pq.value;plApply();return;}
+ precFilterTree('#precTable',pFilter.q,{count:'pqCount',none:'pqNone',clear:'pqClear'});
+}
 function precKind(p){return p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email template';}
 function precMatches(p,q){if(!q)return true;const hay=[p.name,p.description,precKind(p),p.kind,(p.matterTypes||[]).join(' ')||'all matter types',(p.fields||[]).join(' '),(p.fields||[]).map(f=>'{{'+f+'}}').join(' '),p.subject,precFolderOf(p)||'unfiled'].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
 function seedOutdated(){const seeds=window.STARTER_PRECEDENTS||[];return state.precedents.some(p=>{if(!p.seed)return false;const s=seeds.find(x=>x.id===p.seed);return s&&(p.seedVersion||1)<(s.version||1);})||seeds.some(s=>state.precedents.some(p=>p.seed)&&!state.precedents.some(p=>p.seed===s.id));}
@@ -1383,7 +1947,7 @@ function seedOutdated(){const seeds=window.STARTER_PRECEDENTS||[];return state.p
    A precedent may have a "folder" (a path such as "Sale/Contract/Agent Correspondence"). Records with no folder show under "Unfiled",
    so older precedents keep working. The list of folders (including empty ones) is kept in the shared settings as precFolders, so it works
    the same in local mode and in shared (SharePoint) storage. triConvey partial-copy info, if loaded, is kept in settings.triconvey. */
-let pOpen=null;let precSearching=false;let pAddFolder='';
+let pOpen=null;let precSearching=false;let pAddFolder='';let plPath='',plHist=[],plHistAt=-1;
 function cleanFolderPath(s){return String(s==null?'':s).split('/').map(x=>x.replace(/[\u0000-\u001f\\]/g,'').trim()).filter(Boolean).join('/');}
 function precFolderOf(p){return cleanFolderPath(p&&p.folder);}
 function folderPaths(){const set=new Set();const add=f=>{f=cleanFolderPath(f);if(!f)return;const parts=f.split('/');for(let i=1;i<=parts.length;i++)set.add(parts.slice(0,i).join('/'));};
@@ -1401,7 +1965,7 @@ async function addPrecFolderPaths(paths){paths=(paths||[]).map(cleanFolderPath).
 function precRowHtml(p,mode,m,q){
  const kind=p.kind==='docx'?'Word':p.kind==='email'?'Email':'Text / email';const types=(p.matterTypes||[]).map(esc).join(', ')||'All';const hid=precMatches(p,q||'')?'':'hidden';
  if(mode==='gen'){const match=!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);const email=isEmailPrec(p);
-  return `<tr class="precrow click" ${hid} data-act="genMatterPrec" data-id="${p.id}" title="${email?'Create an Outlook draft from this email template':'Create letter from this precedent'}"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email'}</td><td>${types}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">${email?'Create email':'Create letter'}</button></td></tr>`;}
+  return `<tr class="precrow click" ${hid} data-act="genMatterPrec" data-id="${p.id}" title="Open as a letter or as an Outlook draft"><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}${match?'':'<div class="hint">Usually used for '+(p.matterTypes||[]).map(esc).join(', ')+'</div>'}</td><td>${p.kind==='docx'?'Word letter':p.kind==='email'?'Email template':'Text / email'}</td><td>${types}</td><td class="num"><button class="btn sm" data-act="genMatterPrec" data-id="${p.id}">Letter or Email</button></td></tr>`;}
  return `<tr class="precrow" data-id="${p.id}" ${hid}><td><b>${esc(p.name)}</b>${p.description?'<div class="hint">'+esc(p.description)+'</div>':''}<div class="hint">${(p.fields||[]).map(f=>`<span class="${FIELD_KEYS.has(f)?'':'badge red'}">{{${esc(f)}}}</span>`).join(' ')}${p._meta?' &middot; '+esc(p._meta.by)+' '+esc(fmtStamp(p._meta.at)):''}</div></td><td>${kind}</td><td>${types}</td>
  <td class="num"><button class="btn sec sm" data-act="dlPrec" data-id="${p.id}">Download</button> <button class="btn sec sm" data-act="editPrec" data-id="${p.id}">Edit</button> <button class="btn sec sm" data-act="movePrec" data-id="${p.id}">Move to folder</button> <button class="btn danger sm" data-act="delPrec" data-id="${p.id}">Delete</button></td></tr>`;
 }
@@ -1436,27 +2000,27 @@ function newFolderModal(parent){
  $('#modalWrap').hidden=false;setTimeout(()=>{const i=$('#nfName');if(i)i.focus();},30);}
 async function saveNewFolder(){const name=cleanFolderPath($('#nfName').value).replace(/\//g,'-');if(!name){$('#nfErr').innerHTML='<div class="errbox">Enter a folder name.</div>';return;}
  const path=cleanFolderPath(($('#nfParent').value||'')+'/'+name);if(folderPaths().includes(path)){$('#nfErr').innerHTML='<div class="errbox">That folder already exists.</div>';return;}
- await addPrecFolderPaths([path]);if(!pOpen)pOpen=new Set();pOpen.add(path);let a=path.split('/');for(let i=1;i<a.length;i++)pOpen.add(a.slice(0,i).join('/'));
+ await addPrecFolderPaths([path]);await plSetFolderInfo(path,plNewFolderInfo());if(!pOpen)pOpen=new Set();pOpen.add(path);let a=path.split('/');for(let i=1;i<a.length;i++)pOpen.add(a.slice(0,i).join('/'));
  closeModal();toast('Folder created');if(current.view==='precedents')viewPrecedents();}
 function movePrecModal(id){const p=getRec('precedents',id);if(!p)return;
  $('#modal').innerHTML=`<h2>Move to folder</h2><p><b>${esc(p.name)}</b></p><div class="fgrid" style="grid-template-columns:1fr"><div><label class="f">Folder</label>${precFolderSelect('mvFolder',precFolderOf(p))}</div><div><label class="f">Or create a new subfolder in that folder</label><input type="text" id="mvNew" placeholder="New folder name (optional)" autocomplete="off"></div></div><div id="mvErr"></div>
  <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="saveMove" data-id="${esc(id)}">Move</button></div>`;
  $('#modalWrap').hidden=false;}
 async function saveMovePrec(id){let f=$('#mvFolder').value;const nf=cleanFolderPath($('#mvNew').value).replace(/\//g,'-');if(nf)f=cleanFolderPath(f+'/'+nf);
- if(f)await addPrecFolderPaths([f]);await mutateRec('precedents',id,x=>{if(f)x.folder=f;else delete x.folder;});
+ if(f)await addPrecFolderPaths([f]);await mutateRec('precedents',id,x=>{if(f)x.folder=f;else delete x.folder;plTouch(x,false);});
  if(f){if(!pOpen)pOpen=new Set();const a=f.split('/');for(let i=1;i<=a.length;i++)pOpen.add(a.slice(0,i).join('/'));}
  closeModal();toast('Moved to '+(f||'Unfiled'));if(current.view==='precedents')viewPrecedents();else if(current.view==='matter'&&typeof renderTab==='function')renderTab();}
 async function renameFolder(path){const parts=path.split('/');const old=parts[parts.length-1];const nn=prompt('New name for this folder:',old);if(nn==null)return;const name=cleanFolderPath(nn).replace(/\//g,'-');if(!name||name===old)return;
  const np=cleanFolderPath(parts.slice(0,-1).concat(name).join('/'));if(folderPaths().includes(np)){alert('A folder with that name already exists there.');return;}
  const re=f=>f===path?np:(f.startsWith(path+'/')?np+f.slice(path.length):f);
- await saveSettingsMut(s=>{s.precFolders=[...new Set((s.precFolders||[]).map(cleanFolderPath).map(re))];if(s.triconvey&&s.triconvey.pending){const o={};Object.keys(s.triconvey.pending).forEach(k=>{o[re(k)]=s.triconvey.pending[k];});s.triconvey.pending=o;}});
+ await saveSettingsMut(s=>{s.precFolders=[...new Set((s.precFolders||[]).map(cleanFolderPath).map(re))];if(s.triconvey&&s.triconvey.pending){const o={};Object.keys(s.triconvey.pending).forEach(k=>{o[re(k)]=s.triconvey.pending[k];});s.triconvey.pending=o;}if(s.precFolderInfo){const o={};Object.keys(s.precFolderInfo).forEach(k=>{o[re(k)]=s.precFolderInfo[k];});s.precFolderInfo=o;}});
  for(const p of state.precedents.filter(x=>{const f=precFolderOf(x);return f===path||f.startsWith(path+'/');}))await mutateRec('precedents',p.id,x=>{x.folder=re(precFolderOf(x));});
  if(pOpen){const o=new Set();pOpen.forEach(k=>o.add(re(k)));pOpen=o;}
  toast('Folder renamed');viewPrecedents();}
 async function deleteFolder(path){const inside=state.precedents.filter(x=>{const f=precFolderOf(x);return f===path||f.startsWith(path+'/');});
  if(inside.length){alert('This folder still has '+inside.length+' precedent(s) in it or in its subfolders. Move them to another folder first (use Move to folder). Precedents are never deleted by deleting a folder.');return;}
  if(!confirm('Delete the empty folder "'+path+'" (and any empty subfolders)?'))return;
- await saveSettingsMut(s=>{s.precFolders=(s.precFolders||[]).map(cleanFolderPath).filter(f=>f!==path&&!f.startsWith(path+'/'));});toast('Folder deleted');viewPrecedents();}
+ await saveSettingsMut(s=>{s.precFolders=(s.precFolders||[]).map(cleanFolderPath).filter(f=>f!==path&&!f.startsWith(path+'/'));if(s.precFolderInfo){Object.keys(s.precFolderInfo).forEach(k=>{if(k===path||k.startsWith(path+'/'))delete s.precFolderInfo[k];});}});toast('Folder deleted');viewPrecedents();}
 /* ---- local, unpublished partial copy of the triConvey Auswide Precedents folders ---- */
 async function importTcPartial(file){
  let pack;try{pack=JSON.parse(await file.text());}catch(e){alert('That file is not a triConvey partial-copy file.');return;}
@@ -1469,7 +2033,7 @@ async function importTcPartial(file){
   if(it.id&&state.precedents.some(x=>x.tcId===it.id)){skipped++;continue;}
   let buf=Uint8Array.from(atob(it.b64),c=>c.charCodeAt(0)).buffer;let info=docxFields(buf);
   if(info.smokeball.length){try{buf=convertSmokeball(buf).buf;info=docxFields(buf);}catch(e){}}
-  const rec={id:uid(),tcId:it.id||'',name:String(it.name).trim(),kind:'docx',matterTypes:it.matterTypes||[],description:'Partial copy from triConvey: '+(it.folder||''),folder:cleanFolderPath(it.folder),created:Date.now(),fields:info.fields};
+  const rec={id:uid(),tcId:it.id||'',name:String(it.name).trim(),kind:'docx',matterTypes:it.matterTypes||[],description:'Partial copy from triConvey: '+(it.folder||''),folder:cleanFolderPath(it.folder),created:Date.now(),fields:info.fields};plTouch(rec,true);
   rec.filePath='precedent-files/'+rec.id+'.docx';rec.fileName=safeName(rec.name)+'.docx';
   await STORE.putFile(rec.filePath,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
   await saveRec('precedents',rec,{isNew:true});added++;
@@ -1480,22 +2044,39 @@ function viewPrecedents(){
  current={view:'precedents'};
  const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type));
  const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();const tc=(state.settings&&state.settings.triconvey)||null;
- app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}, kept in folders like triConvey. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div></div>
- <div class="card"><h2 style="margin-top:0">Add precedents</h2><div class="row"><button class="btn" data-act="uploadPrec" id="btnUploadPrec">+ Upload Word template</button><button class="btn sec" data-act="newEmailPrec">+ Email template</button><button class="btn sec" data-act="newTextPrec">+ Text template</button><button class="btn sec" data-act="newFolder" data-path="" id="btnNewFolder">+ New folder</button></div>
- <p class="hint" style="margin-top:6px">Or open a folder below and use <b>Add to this folder</b>. Put an existing precedent into a folder with its <b>Move to folder</b> button. Older precedents with no folder are under <b>Unfiled</b>.</p>
- <div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="precExpand">Expand all folders</button><button class="btn sec sm" data-act="precCollapse">Collapse all</button><span class="spacer"></span>
- <button class="btn sec sm" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn sm ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec sm" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec sm" data-act="importFirmPrec" id="btnImportFirmPrec">Import firm precedents</button><label class="btn sec sm" style="cursor:pointer" title="Local file only: adds triConvey's Auswide folder layout and the Word files copied so far. Not the full library.">triConvey folders (partial copy)\u2026<input type="file" id="tcPartialFile" accept=".json,application/json" hidden></label></div></div>
- ${tc&&tc.partial?`<div class="card" style="border-left:4px solid var(--amber,#d89a00)"><b>triConvey copy is partial.</b> The folder layout is loaded, but only ${tc.copied||0} of ${tc.total||'about 737'} triConvey items have been copied into the Matter Manager so far. The rest are still in triConvey and show as "not copied yet" on their folders.</div>`:''}
- ${findRow(`<div class="searchbox"><input type="search" id="pq" placeholder="Search folders and precedents – folder, name, type, description or field…" value="${esc(pFilter.q||'')}" aria-label="Search precedents and folders" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div>`,'pSearch','pClear','pClearFilters')}
+ app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}, kept in folders. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div></div>
+ <div class="card pl-card" id="plLib">
+ <div class="pl-toolbar no-print" id="plToolbar">
+  <button type="button" class="btn" data-act="newFolder" data-path="" id="btnNewFolder">Add a folder</button>
+  <span class="pl-addgroup" id="plAddGroup"><span class="hint pl-addlab">Add a precedent</span>
+   <button type="button" class="btn" data-act="uploadPrec" id="btnUploadPrec" title="Upload a Word .docx template into this folder">Word template</button>
+   <button type="button" class="btn sec" data-act="newEmailPrec">Email template</button>
+   <button type="button" class="btn sec" data-act="newTextPrec">Text template</button></span>
+  <span class="spacer"></span>
+  <button class="btn sec sm" data-act="fieldList">Field list (print)</button>${hasSeeds?`<button class="btn sm ${outdated?'':'sec'}" data-act="refreshSeeds" id="btnRefreshSeeds" title="Replace the built-in starter precedents with the latest version (no duplicates)">${outdated?'Update starter precedents (new version)':'Refresh starter precedents'}</button>`:'<button class="btn sec sm" data-act="loadSeeds" id="btnSeeds">Add starter precedents</button>'}<button class="btn sec sm" data-act="importFirmPrec" id="btnImportFirmPrec">Import firm precedents</button><label class="btn sec sm" style="cursor:pointer" title="Local file only: adds the Auswide folder layout and the Word files copied so far. Not the full library.">Folder pack (partial copy)…<input type="file" id="tcPartialFile" accept=".json,application/json" hidden></label>
+ </div>
+ <div class="pl-pathbar" id="plPathbar">
+  <button type="button" class="btn sec sm pl-nav" data-pl="back" id="plBack" title="Back" aria-label="Back">← Back</button>
+  <button type="button" class="btn sec sm pl-nav" data-pl="up" id="plUp" title="Up one folder" aria-label="Up">↑ Up</button>
+  <div class="pl-crumbs" id="plCrumbs" role="navigation" aria-label="Folder path"></div>
+  <div class="searchbox pl-search" id="pSearch"><input type="search" id="pq" placeholder="Search all folders" value="${esc(pFilter.q||'')}" aria-label="Search all folders" autocomplete="off"><button class="clearx" data-act="clearPq" id="pqClear" title="Clear search" aria-label="Clear search" ${pFilter.q?'':'hidden'}>&times;</button></div>
+ </div>
+ ${findRow('','pSearch','pClear','pClearFilters')}
  <div class="rtabs" id="pTabs" role="tablist" aria-label="Matter type">${tabBtns([['','All',state.precedents.length]].concat(TYPES.map(t=>[t,t,state.precedents.filter(p=>!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(t)).length])),pFilter.type||'','pTab','type')}</div>
  <div class="mhead"><span class="mh" id="pHead">${pFilter.type?esc(pFilter.type)+' precedents':'All precedents'} (${list.length})</span><span class="spacer"></span><label hidden>Matter type <select id="pType">${opts(TYPES,pFilter.type,'All matter types')}</select></label></div>
- ${state.precedents.length||folderPaths().length?`<div class="mwrap"><div class="mtree" id="pTree" aria-label="Precedent folders"></div><div class="mbody"><div id="precTable" class="ptree">${precTreeHtml(list,'manage',{q:pFilter.q||'',hideEmpty:!!pFilter.type})}</div><div class="empty" id="pqNone" hidden>No folders or precedents match your search.</div><p class="hint" id="pqCount"></p></div></div>`:'<div class="empty">No precedents yet. Add the starter precedents, upload your own Word templates, or create a folder.</div>'}
+ <div id="precTable" class="pl-tablewrap">${/* filled by plApply */''}</div>
+ <div class="empty" id="pqNone" hidden>No folders or precedents match your search.</div>
+ <p class="hint" id="pqCount"></p>
+ <p class="hint" id="plDropHint">Drop a Word .docx file onto this list (or onto a folder) to add it as a precedent in that folder. A name already in use is never overwritten. Older precedents with no folder are under Unfiled. Right-click a row for more actions.</p>
+ </div>
+ ${tc&&tc.partial?`<div class="card" style="border-left:4px solid var(--amber,#d89a00)"><b>triConvey copy is partial.</b> The folder layout is loaded, but only ${tc.copied||0} of ${tc.total||'about 737'} triConvey items have been copied into the Matter Manager so far. The rest are still in triConvey and show as "not copied yet" on their folders.</div>`:''}
  <div class="card"><h2>How merge fields work</h2><p>Type a field in your Word document exactly as <b>{{client_names}}</b>. Word sometimes splits text into pieces behind the scenes; that is handled automatically. Fields with no value in the matter are inserted as <mark class="miss">«MISSING: field_name»</mark> with yellow highlighting so they cannot be missed.</p>
  <p>Smokeball codes such as <b>[[Client/Full Name(s) (All Parties)]]</b> can be converted automatically when you upload. ${smokeballTable()}</p>
  ${fieldPicker(false)}</div>`;
  $('#pType').addEventListener('change',e=>{pFilter.type=e.target.value;viewPrecedents();});
- const pq=$('#pq');pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});precTreeWire('#precTable');filterPrecRows();precJumpTree();
+ const pq=$('#pq');if(pq)pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});
  const tf=$('#tcPartialFile');if(tf)tf.addEventListener('change',async()=>{const f=tf.files[0];tf.value='';if(f)await importTcPartial(f);});
+ plApply();
 }
 /* left folder list: one entry per top-level folder (and Unfiled); choosing one opens it and scrolls to it */
 function precJumpTree(){
@@ -1553,14 +2134,14 @@ async function savePrecFromModal(el){
    const path='precedent-files/'+mine.id+'.docx';await STORE.putFile(path,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
    mine.filePath=path;mine.fileName=file.name;mine.fields=info.fields;delete mine.seed;}
  }else{mine.subject=$('#pSubject').value;mine.body=$('#pBody').value;const f=new Set();((mine.subject+' '+mine.body).match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));mine.fields=[...f];}
- const saved=id?await saveWithMerge('precedents',base,mine):await saveRec('precedents',mine,{isNew:true});if(!saved)return;
+ plTouch(mine,!id);const saved=id?await saveWithMerge('precedents',base,mine):await saveRec('precedents',mine,{isNew:true});if(!saved)return;
  if(folder){await addPrecFolderPaths([folder]);if(!pOpen)pOpen=new Set();const fa=folder.split('/');for(let i=1;i<=fa.length;i++)pOpen.add(fa.slice(0,i).join('/'));}
  closeModal();toast('Precedent saved');if(note)alert(note);if(current.view==='precedents')viewPrecedents();
 }
 async function loadSeeds(){
  const seeds=window.STARTER_PRECEDENTS||[];let n=0;
  for(const s of seeds){if(state.precedents.some(p=>p.seed===s.id))continue;
-  const rec={id:uid(),seed:s.id,seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,created:Date.now()};
+  const rec={id:uid(),seed:s.id,seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,created:Date.now()};plTouch(rec,true);
   if(s.kind==='docx'){const path='precedent-files/'+rec.id+'.docx';await STORE.putFile(path,b64ToBlob(s.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document'));rec.filePath=path;rec.fileName=safeName(s.name)+'.docx';rec.fields=docxFields(b64ToBlob(s.b64)&&Uint8Array.from(atob(s.b64),c=>c.charCodeAt(0)).buffer).fields;}
   else{rec.subject=s.subject;rec.body=s.body;const f=new Set();((s.subject+' '+s.body).match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));rec.fields=[...f];}
   await saveRec('precedents',rec,{isNew:true});n++;}
@@ -1579,12 +2160,12 @@ async function refreshSeeds(opts){
   const mine=state.precedents.filter(p=>p.seed===s.id).sort((a,b)=>(a.created||0)-(b.created||0));
   for(const dup of mine.slice(1)){await deleteRec('precedents',dup.id);removed++;}
   const cur=mine[0];const fields=seedFields(s);
-  if(!cur){const rec={id:uid(),seed:s.id,seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,created:Date.now(),fields};
+  if(!cur){const rec={id:uid(),seed:s.id,seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,created:Date.now(),fields};plTouch(rec,true);
    if(s.kind==='docx'){rec.filePath='precedent-files/'+rec.id+'.docx';await STORE.putFile(rec.filePath,b64ToBlob(s.b64,DOCX_MIME));rec.fileName=safeName(s.name)+'.docx';}else{rec.subject=s.subject;rec.body=s.body;}
    await saveRec('precedents',rec,{isNew:true});added++;continue;}
   let filePath=cur.filePath;
   if(s.kind==='docx'){filePath=filePath||('precedent-files/'+cur.id+'.docx');await STORE.putFile(filePath,b64ToBlob(s.b64,DOCX_MIME));}
-  await mutateRec('precedents',cur.id,x=>{Object.assign(x,{seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,fields});if(s.kind==='docx'){x.filePath=filePath;x.fileName=safeName(s.name)+'.docx';delete x.subject;delete x.body;}else{x.subject=s.subject;x.body=s.body;}});
+  await mutateRec('precedents',cur.id,x=>{Object.assign(x,{seedVersion:s.version||1,name:s.name,kind:s.kind,matterTypes:s.matterTypes,description:s.description,fields});plTouch(x,false);if(s.kind==='docx'){x.filePath=filePath;x.fileName=safeName(s.name)+'.docx';delete x.subject;delete x.body;}else{x.subject=s.subject;x.body=s.body;}});
   updated++;
  }
  toast('Starter precedents: '+updated+' updated'+(added?', '+added+' added':'')+(removed?', '+removed+' duplicate(s) removed':''));
@@ -1730,12 +2311,291 @@ function tabMatterPrec(b){
  if(!m||!m.id){b.innerHTML='<div class="card"><p class="hint">Create the matter first, then you can generate letters from precedents.</p></div>';return;}
  const list=state.precedents.slice();
  b.innerHTML=`<div class="card"><h2>Precedents</h2>
- <p class="sub">${cloud?'Open a folder and click a precedent to create a letter for this matter. The letter is saved in this matter\'s SharePoint Letters folder and opens in Word. Edits save straight back to SharePoint \u2013 nothing is downloaded to this computer.':'Open a folder and click a precedent to generate a letter. In local mode the file is downloaded; use shared mode to save it to SharePoint and open it in Word.'}</p>
+ <p class="sub">${cloud?'Open a folder and click a precedent, then choose Letter or Email. A letter is a Word document on the company\'s Australian letterhead (logo from Settings) and is saved in this matter\'s SharePoint Letters folder. An email opens as an Outlook draft only \u2013 nothing is sent until you press Send in Outlook. Tax invoices stay in Accounting.':'Open a folder and click a precedent, then choose Letter or Email. A letter is a Word document on the company\'s Australian letterhead (logo from Settings). An email opens as an Outlook draft only \u2013 nothing is sent. In local mode the letter is downloaded; use shared mode to save it to SharePoint. Tax invoices stay in Accounting.'}</p>
  <div class="row"><div class="searchbox" style="max-width:420px;flex:1"><input type="search" id="mpq" placeholder="Search folders and precedents\u2026" aria-label="Search folders and precedents" autocomplete="off"><button class="clearx" data-act="clearMpq" id="mpqClear" hidden>&times;</button></div><button class="btn sec sm" data-act="mPrecExpand">Expand all</button><button class="btn sec sm" data-act="mPrecCollapse">Collapse all</button><span class="spacer"></span><a class="btn sec sm" href="#/precedents">Add precedents / folders</a></div>
  <div id="mPrecInfo" style="margin-top:10px"></div>
  ${list.length||folderPaths().length?`<div id="mPrecTable" class="ptree" style="margin-top:10px">${precTreeHtml(list,'gen',{m})}</div><p class="hint" id="mpqCount"></p><div class="empty" id="mpqNone" hidden>No folders or precedents match.</div>`:'<div class="empty">No precedents yet. <a href="#/precedents">Add precedents</a>.</div>'}</div>`;
  const inp=$('#mpq');if(inp){precTreeWire('#mPrecTable');inp.addEventListener('input',()=>precFilterTree('#mPrecTable',inp.value,{count:'mpqCount',none:'mpqNone',clear:'mpqClear'}));}
 }
+window.AWMM_NAMES={nameSplit,contactParts,contactFormal,contactInformal,formalFromParts,informalFromParts,nameBuild,adjNetInfo,adjDirInfo,adjBalanceInfo,adjItemInfo};
+window.AWMM_FEES={searchCostsValue,searchCostsManual,searchCostsFromTab,fieldValues,letterMoney};
+
+/* ================= Precedent library (layout: path bar, one table, drag and drop) =================
+   Same folder storage (precFolders) and Unfiled handling as the tree. The matter Precedents tab still
+   uses the folder tree. This page is a folder-by-folder library: open a folder, drop Word files onto
+   the list or a folder row, drag a precedent onto a folder or breadcrumb to move it. A name already
+   in the folder is never overwritten. */
+const PL_PREC_TYPE='application/x-awmm-prec';
+function plWho(){return (state.me&&(state.me.name||state.me.email))||'Unknown user';}
+function plTouch(rec,isNew){
+ if(!rec)return rec;
+ const who=plWho(),now=Date.now();
+ if(isNew||!rec.created)rec.created=rec.created||now;
+ if(isNew||!rec.createdBy)rec.createdBy=rec.createdBy||who;
+ rec.modifiedBy=who;rec.modifiedAt=now;return rec;
+}
+function plCreatedBy(p){return (p&&(p.createdBy||(p._meta&&p._meta.by)))||'';}
+function plCreatedAt(p){return (p&&(p.created||(p._meta&&p._meta.at)))||0;}
+function plModifiedBy(p){return (p&&(p.modifiedBy||(p._meta&&p._meta.by)||p.createdBy))||'';}
+function plModifiedAt(p){return (p&&(p.modifiedAt||p.updated||(p._meta&&p._meta.at)||p.created))||0;}
+function plNewFolderInfo(){const now=Date.now(),who=plWho();return {created:now,createdBy:who,modifiedBy:who,modifiedAt:now};}
+function plFolderInfo(path){const m=((state.settings||{}).precFolderInfo)||{};return m[cleanFolderPath(path)]||null;}
+async function plSetFolderInfo(path,patch){
+ path=cleanFolderPath(path);if(!path)return;
+ await saveSettingsMut(s=>{s.precFolderInfo=s.precFolderInfo||{};s.precFolderInfo[path]=Object.assign({},s.precFolderInfo[path]||{},patch||{});});
+}
+function plParts(path){return cleanFolderPath(path).split('/').filter(Boolean);}
+function plParent(path){const a=plParts(path);return a.slice(0,-1).join('/');}
+function plChildFolders(path){
+ const prefix=path?path+'/':'';
+ return folderPaths().filter(f=>path?(f.startsWith(prefix)&&f.slice(prefix.length).indexOf('/')<0&&f!==path):(f.indexOf('/')<0)).sort((a,b)=>a.localeCompare(b,'en-AU',{numeric:true,sensitivity:'base'}));
+}
+function plPending(path){const pend=((state.settings&&state.settings.triconvey)||{}).pending||{};if(!path)return Object.keys(pend).reduce((n,k)=>n+(+pend[k]||0),0);let n=+pend[path]||0;Object.keys(pend).forEach(k=>{if(k.startsWith(path+'/'))n+=+pend[k]||0;});return n;}
+function plList(){return (state.precedents||[]).filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type));}
+function plItemsIn(path,list){const f=cleanFolderPath(path);return (list||plList()).filter(p=>precFolderOf(p)===f).slice().sort((a,b)=>a.name.localeCompare(b.name,'en-AU',{numeric:true,sensitivity:'base'}));}
+function plNameTaken(folder,name,exceptId){
+ const n=String(name||'').trim().toLowerCase();if(!n)return false;
+ return (state.precedents||[]).some(p=>p.id!==exceptId&&precFolderOf(p)===cleanFolderPath(folder)&&String(p.name||'').trim().toLowerCase()===n);
+}
+function plAskName(name,folder,exceptId){
+ let n=String(name||'').trim()||'Precedent';
+ for(let i=0;i<8;i++){
+  if(!plNameTaken(folder,n,exceptId))return n;
+  const next=prompt('A precedent called "'+n+'" is already in '+(folder||'Unfiled')+'. That file is not overwritten. Type another name, or Cancel to skip.',n+' (2)');
+  if(next==null)return '';
+  n=String(next).trim();if(!n)return '';
+ }
+ return '';
+}
+function plIco(kind){
+ if(kind==='folder')return '<svg class="pl-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7V5h5l2 2"/></svg>';
+ if(kind==='docx')return '<svg class="pl-ico word" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M8 12l2.5 6 2-4 2 4 2.5-6"/></svg>';
+ if(kind==='email')return '<svg class="pl-ico mail" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 6l9 7 9-7"/></svg>';
+ return '<svg class="pl-ico text" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/><path d="M8 11h8M8 15h6"/></svg>';
+}
+function plWhen(ts){return ts?esc(fmtStamp(ts)):'<span class="hint">—</span>';}
+function plPerson(n){return n?esc(n):'<span class="hint">—</span>';}
+function plGo(path,opts){
+ opts=opts||{};path=cleanFolderPath(path);
+ if(!opts.replace){plHist=plHist.slice(0,plHistAt+1);if(plHist[plHistAt]!==path){plHist.push(path);plHistAt=plHist.length-1;}}
+ plPath=path;pAddFolder=path;if($('#btnNewFolder'))$('#btnNewFolder').dataset.path=path||'';
+ if(opts.clearSearch){pFilter.q='';const pq=$('#pq');if(pq)pq.value='';const c=$('#pqClear');if(c)c.hidden=true;}
+ plApply();
+}
+function plBack(){if(plHistAt<=0)return;plHistAt--;plPath=plHist[plHistAt]||'';pAddFolder=plPath;plApply();}
+function plUp(){if(!plPath)return;plGo(plParent(plPath));}
+function plCrumbsHtml(){
+ const q=(pFilter.q||'').trim();
+ const parts=plParts(plPath);
+ let acc='',html=`<button type="button" class="pl-crumb${plPath||q?'':' current'}" data-pl="crumb" data-path="" data-pldrop="">All folders</button>`;
+ parts.forEach((part,i)=>{acc=acc?acc+'/'+part:part;html+=`<span class="pl-sep" aria-hidden="true">/</span><button type="button" class="pl-crumb${i===parts.length-1&&!q?' current':''}" data-pl="crumb" data-path="${esc(acc)}" data-pldrop="${esc(acc)}">${esc(part)}</button>`;});
+ if(q)html+=`<span class="pl-sep" aria-hidden="true">/</span><span class="pl-crumb current">Search results</span>`;
+ return html;
+}
+function plFolderRow(path,label,extra){
+ const info=plFolderInfo(path);const pend=plPending(path);
+ const hint=pend?` <span class="hint"> · ${pend} more in triConvey, not copied yet</span>`:'';
+ return `<tr class="pl-folder${extra||''}" data-path="${esc(path)}" data-pldrop="${esc(path)}" tabindex="0" title="Double-click to open">
+  <td class="pl-name"><span class="pl-ico-wrap">${plIco('folder')}</span> <b>${esc(label)}</b>${hint}</td>
+  <td>${plPerson(info&&info.createdBy)}</td>
+  <td>${plPerson(info&&info.modifiedBy)}</td>
+  <td class="hint">${info?plWhen(info.modifiedAt||info.created):'<span class="hint">—</span>'}</td>
+ </tr>`;
+}
+function plPrecRow(p,showPath){
+ const path=precFolderOf(p);
+ return `<tr class="precrow" data-id="${esc(p.id)}" draggable="true" tabindex="0" title="Drag onto a folder or breadcrumb to move">
+  <td class="pl-name"><span class="pl-ico-wrap">${plIco(p.kind)}</span> <b>${esc(p.name)}</b>${showPath?`<div class="hint">${esc(path||'Unfiled')}</div>`:''}</td>
+  <td>${plPerson(plCreatedBy(p))}</td>
+  <td>${plPerson(plModifiedBy(p))}</td>
+  <td class="hint">${plWhen(plModifiedAt(p))}</td>
+ </tr>`;
+}
+function plApply(){
+ const host=$('#precTable');if(!host)return;
+ const q=(pFilter.q||'').trim();
+ const list=plList();
+ const crumbs=$('#plCrumbs');if(crumbs)crumbs.innerHTML=plCrumbsHtml();
+ const back=$('#plBack'),up=$('#plUp');
+ if(back)back.disabled=plHistAt<=0;
+ if(up)up.disabled=!plPath||!!q;
+ if($('#btnNewFolder'))$('#btnNewFolder').dataset.path=q?'':(plPath||'');
+ pAddFolder=plPath||'';
+ const pqClear=$('#pqClear');if(pqClear)pqClear.hidden=!q;
+ let folders=[],items=[],folderHits=0;
+ if(q){
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  folders=folderPaths().filter(f=>words.every(w=>f.toLowerCase().includes(w))).sort((a,b)=>a.localeCompare(b,'en-AU',{numeric:true,sensitivity:'base'}));
+  if(words.every(w=>'unfiled'.includes(w)))folders=[''].concat(folders);
+  items=list.filter(p=>precMatches(p,q)).sort((a,b)=>a.name.localeCompare(b.name,'en-AU',{numeric:true,sensitivity:'base'}));
+  folderHits=folders.length;
+ }else{
+  folders=plChildFolders(plPath);
+  items=plItemsIn(plPath,list);
+ }
+ const unfiled=!q&&!plPath;
+ const pendHere=plPending(plPath);
+ let body='';
+ folders.forEach(f=>{const label=plParts(f).pop();body+=plFolderRow(f,label);});
+ if(unfiled)body+=plFolderRow('','Unfiled',' pf-unfiled');
+ items.forEach(p=>{body+=plPrecRow(p,!!q);});
+ const shown=items.length;
+ const empty=!folders.length&&!items.length&&!unfiled;
+ const emptyMsg=q?'':'This folder is empty. Drop a Word .docx file here, or use Add a precedent.';
+ const head='<thead><tr><th>Name</th><th>Created by</th><th>Last modified by</th><th>Modified date</th></tr></thead>';
+ const pendNote=(!q&&pendHere)?`<div class="hint" id="plPending">${pendHere} more in triConvey, not copied yet</div>`:'';
+ host.innerHTML=`${pendNote}<table class="pl-table" id="plTable" data-pldrop="${esc(plPath)}"><caption class="visually-hidden">Precedents in ${esc(plPath||'All folders')}</caption>${head}<tbody>${body||''}</tbody></table>${empty?`<div class="empty pl-empty">${emptyMsg}</div>`:''}`;
+ const ph=$('#pHead');if(ph){ph.textContent=(!q&&plPath)?(plParts(plPath).pop()+(pFilter.type?' – '+pFilter.type:'')+' ('+items.length+')'):((pFilter.type?pFilter.type+' precedents':'All precedents')+' ('+list.length+')');ph.title=(!q&&plPath)?plPath:'';}
+ const none=$('#pqNone');if(none)none.hidden=!(q&&!shown&&!folderHits);
+ const cnt=$('#pqCount');if(cnt)cnt.textContent=q?(shown+' of '+list.length+' precedent(s) match'+(folderHits?' (and '+folderHits+' matching folder'+(folderHits===1?'':'s')+')':'')+'.'):'';
+}
+function plMenuEl(){let m=document.getElementById('plMenu');if(!m){m=document.createElement('div');m.id='plMenu';m.className='fm-menu';m.hidden=true;document.body.appendChild(m);}return m;}
+function plMenuClose(){const m=document.getElementById('plMenu');if(m){m.hidden=true;m.innerHTML='';}}
+let plMenuGuard=0;
+function plMenuOpen(x,y,html){
+ const m=plMenuEl();m.innerHTML=html;m.hidden=false;
+ const r=m.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
+ let left=x,top=y;if(left+r.width>vw-8)left=Math.max(8,vw-r.width-8);if(top+r.height>vh-8)top=Math.max(8,vh-r.height-8);
+ m.style.left=left+'px';m.style.top=top+'px';
+ plMenuGuard=Date.now();
+}
+function plFolderMenu(path,x,y){
+ const unfiled=!path;
+ const a=`data-path="${esc(path)}"`;
+ plMenuOpen(x,y,`<button type="button" data-pl="openFolder" ${a}>Open</button>
+  ${unfiled?'':`<button type="button" data-act="newFolder" ${a}>New subfolder</button>
+  <button type="button" data-act="renameFolder" ${a}>Rename</button>
+  <button type="button" data-act="delFolder" ${a}>Delete</button>`}`);
+}
+function plPrecMenu(id,x,y){
+ const a=`data-id="${esc(id)}"`;
+ plMenuOpen(x,y,`<button type="button" data-act="editPrec" ${a}>Open/Edit</button>
+  <button type="button" data-act="dlPrec" ${a}>Download</button>
+  <button type="button" data-act="movePrec" ${a}>Move to folder</button>
+  <button type="button" data-pl="renamePrec" ${a}>Rename</button>
+  <button type="button" data-act="delPrec" ${a}>Delete</button>`);
+}
+async function plRenamePrec(id){
+ const p=getRec('precedents',id);if(!p)return;
+ const nn=prompt('New name for this precedent:',p.name);if(nn==null)return;
+ const name=String(nn).trim();if(!name||name===p.name)return;
+ if(plNameTaken(precFolderOf(p),name,id)){alert('A precedent called "'+name+'" is already in '+(precFolderOf(p)||'Unfiled')+'. Nothing was overwritten.');return;}
+ await mutateRec('precedents',id,x=>{x.name=name;if(x.kind==='docx'&&x.fileName){const ext=(x.fileName.match(/\.[A-Za-z0-9]+$/)||['.docx'])[0];x.fileName=safeName(name)+ext;}plTouch(x,false);});
+ toast('Renamed');if(current.view==='precedents')viewPrecedents();
+}
+async function plMoveTo(id,folder){
+ const p=getRec('precedents',id);if(!p)return false;
+ folder=cleanFolderPath(folder);
+ if(precFolderOf(p)===folder){toast('Already in '+(folder||'Unfiled'));return false;}
+ let name=p.name;
+ if(plNameTaken(folder,name,id)){name=plAskName(name,folder,id);if(!name)return false;}
+ if(folder)await addPrecFolderPaths([folder]);
+ await mutateRec('precedents',id,x=>{if(folder)x.folder=folder;else delete x.folder;if(name!==p.name)x.name=name;plTouch(x,false);});
+ if(folder){const a=folder.split('/');if(!pOpen)pOpen=new Set();for(let i=1;i<=a.length;i++)pOpen.add(a.slice(0,i).join('/'));}
+ toast('Moved to '+(folder||'Unfiled')+(name!==p.name?' as "'+name+'"':''));
+ if(current.view==='precedents')plApply();
+ else if(current.view==='matter'&&typeof renderTab==='function')renderTab();
+ return true;
+}
+async function plAddDocx(file,folder,givenName){
+ const raw=String((file&&file.name)||'Precedent.docx');
+ if(!/\.docx$/i.test(raw)){alert('Only a Word .docx file can be dropped in as a precedent. "'+raw+'" was not added.');return null;}
+ let buf;try{buf=await file.arrayBuffer();}catch(e){alert('Could not read "'+raw+'".');return null;}
+ let info;try{info=docxFields(buf);}catch(e){alert('"'+raw+'" is not a Word .docx document. Nothing was added.');return null;}
+ let note='';
+ if(info.smokeball&&info.smokeball.length){try{const r=convertSmokeball(buf);buf=r.buf;note='Converted '+r.mapped.length+' Smokeball code(s).'+(r.unmapped.length?' Not recognised (left as is): '+r.unmapped.map(c=>'[['+c+']]').join(', '):'');info=docxFields(buf);}catch(e){note='Smokeball codes could not be converted automatically: '+e.message;}}
+ let name=String(givenName||raw.replace(/\.docx$/i,'')).trim()||'Precedent';
+ name=plAskName(name,folder,null);if(!name)return null;
+ const rec={id:uid(),name,kind:'docx',matterTypes:[],description:'',folder:cleanFolderPath(folder)||undefined,fields:info.fields};
+ if(!rec.folder)delete rec.folder;
+ plTouch(rec,true);
+ rec.filePath='precedent-files/'+rec.id+'.docx';rec.fileName=file.name||(safeName(name)+'.docx');
+ await STORE.putFile(rec.filePath,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+ await saveRec('precedents',rec,{isNew:true});
+ if(rec.folder)await addPrecFolderPaths([rec.folder]);
+ toast('Precedent added: '+name);if(note)alert(note);
+ if(current.view==='precedents')plApply();
+ return rec;
+}
+function plDropTarget(t){
+ if(!t||!t.closest||!document.getElementById('plLib'))return null;
+ const crumb=t.closest('#plCrumbs [data-pldrop]');if(crumb)return {el:crumb,folder:crumb.getAttribute('data-pldrop')||''};
+ const row=t.closest('#precTable tr.pl-folder[data-pldrop]');if(row)return {el:row,folder:row.getAttribute('data-pldrop')||''};
+ const table=t.closest('#precTable, #plTable, .pl-empty, #plDropHint');if(table)return {el:document.getElementById('precTable'),folder:plPath||''};
+ return null;
+}
+function plIsPrecDrag(e){const ty=e.dataTransfer&&e.dataTransfer.types;return !!ty&&(Array.prototype.indexOf.call(ty,PL_PREC_TYPE)>=0||Array.prototype.indexOf.call(ty,'text/plain')>=0);}
+function plClearOver(){document.querySelectorAll('.pl-over').forEach(x=>x.classList.remove('pl-over'));}
+
+document.addEventListener('click',function(e){
+ const inMenu=e.target.closest&&e.target.closest('#plMenu');
+ if(!inMenu && Date.now()-plMenuGuard<400)return;
+ const el=e.target.closest&&e.target.closest('[data-pl]');
+ if(inMenu)setTimeout(plMenuClose,0);
+ else if(!el){plMenuClose();return;}
+ if(!el)return;
+ const a=el.dataset.pl;
+ if(a==='back'){plBack();return;}
+ if(a==='up'){plUp();return;}
+ if(a==='crumb'){pFilter.q='';const pq=$('#pq');if(pq)pq.value='';plGo(el.dataset.path||'',{clearSearch:true});return;}
+ if(a==='openFolder'){plMenuClose();pFilter.q='';const pq=$('#pq');if(pq)pq.value='';plGo(el.dataset.path||'',{clearSearch:true});return;}
+ if(a==='renamePrec'){plMenuClose();Promise.resolve(plRenamePrec(el.dataset.id)).catch(err=>{console.error(err);alert('Something went wrong: '+(err&&err.message||err));});return;}
+});
+document.addEventListener('dblclick',function(e){
+ if(!document.getElementById('plLib'))return;
+ const f=e.target.closest&&e.target.closest('#precTable tr.pl-folder');
+ if(f){e.preventDefault();pFilter.q='';const pq=$('#pq');if(pq)pq.value='';plGo(f.getAttribute('data-path')||'',{clearSearch:true});return;}
+ const r=e.target.closest&&e.target.closest('#precTable tr.precrow');
+ if(r&&r.dataset.id){e.preventDefault();const p=getRec('precedents',r.dataset.id);if(p)precModal(p,p.kind);}
+});
+document.addEventListener('keydown',function(e){
+ if(!document.getElementById('plLib'))return;
+ if(e.key==='Escape'){plMenuClose();return;}
+ const tr=e.target.closest&&e.target.closest('#precTable tr');
+ if(!tr)return;
+ if(e.key==='Enter'){
+  if(tr.classList.contains('pl-folder')){e.preventDefault();plGo(tr.getAttribute('data-path')||'',{clearSearch:true});}
+  else if(tr.classList.contains('precrow')&&tr.dataset.id){e.preventDefault();const p=getRec('precedents',tr.dataset.id);if(p)precModal(p,p.kind);}
+ }
+});
+document.addEventListener('contextmenu',function(e){
+ if(!document.getElementById('plLib'))return;
+ const f=e.target.closest&&e.target.closest('#precTable tr.pl-folder');
+ if(f){e.preventDefault();plFolderMenu(f.getAttribute('data-path')||'',e.clientX,e.clientY);return;}
+ const r=e.target.closest&&e.target.closest('#precTable tr.precrow');
+ if(r&&r.dataset.id){e.preventDefault();plPrecMenu(r.dataset.id,e.clientX,e.clientY);}
+});
+document.addEventListener('dragstart',function(e){
+ const tr=e.target.closest&&e.target.closest('#precTable tr.precrow[data-id]');
+ if(!tr)return;
+ try{e.dataTransfer.setData(PL_PREC_TYPE,tr.dataset.id);e.dataTransfer.setData('text/plain',tr.dataset.id);e.dataTransfer.effectAllowed='move';}catch(x){}
+ tr.classList.add('pl-dragging');
+});
+document.addEventListener('dragend',function(){document.querySelectorAll('.pl-dragging,.pl-over').forEach(x=>x.classList.remove('pl-dragging','pl-over'));});
+document.addEventListener('dragover',function(e){
+ const tg=plDropTarget(e.target);if(!tg){plClearOver();return;}
+ e.preventDefault();e.stopPropagation();
+ try{e.dataTransfer.dropEffect=plIsPrecDrag(e)?'move':'copy';}catch(x){}
+ plClearOver();tg.el.classList.add('pl-over');
+},true);
+document.addEventListener('drop',function(e){
+ const tg=plDropTarget(e.target);if(!tg)return;
+ e.preventDefault();e.stopPropagation();plClearOver();
+ const run=p=>Promise.resolve(p).catch(err=>{console.error(err);alert('Something went wrong: '+(err&&err.message||err));});
+ let id='';try{id=e.dataTransfer.getData(PL_PREC_TYPE)||e.dataTransfer.getData('text/plain')||'';}catch(x){}
+ if(id&&getRec('precedents',id)){run(plMoveTo(id,tg.folder));return;}
+ const files=Array.prototype.slice.call((e.dataTransfer&&e.dataTransfer.files)||[]);
+ if(!files.length){alert('Nothing was added. Drop a Word .docx file, or drag a precedent onto a folder.');return;}
+ run((async()=>{for(const f of files)await plAddDocx(f,tg.folder);})());
+},true);
+
+document.addEventListener('click',function(e){
+ /* set the current folder as the add destination just before the existing Add actions run */
+ const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!document.getElementById('plLib'))return;
+ if(/^(uploadPrec|newEmailPrec|newTextPrec)$/.test(el.dataset.act))pAddFolder=plPath||'';
+},true);
+
+window.AWMM_PL={plGo,plApply,plPath:()=>plPath,plAddDocx,plMoveTo,plAskName,plNameTaken,plTouch,plCreatedBy,plModifiedBy};
 /* ================= Auto-fill the file from a contract or an email (guide only) =================
    When a contract (PDF or Word) is put on a matter, or an email is filed to it, the text is read IN THIS BROWSER
    (nothing is uploaded anywhere; no AI service) and agent / client / property details are copied into the matching
@@ -2249,7 +3109,7 @@ function afAfterAddFile(mid,doc,blob,extra){
  try{
   if(!doc||!blob||!afReadableName(doc.name))return Promise.resolve();
   const src=String(doc.source||'');
-  if(/^Precedent:/.test(src)||/^Hazletts search email/.test(src)||/^InfoTrack/.test(src)||/^PleaseSign/.test(src)||(extra&&(extra.searchEmail||extra.precedentId||extra.subfolder==='Searches')))return Promise.resolve();
+  if(/^Precedent:/.test(src)||/^Hazletts search email/.test(src)||/^InfoTrack/.test(src)||/^PleaseSign/.test(src)||/^Easy AML/.test(src)||(extra&&(extra.searchEmail||extra.precedentId||extra.subfolder==='Searches')))return Promise.resolve();
   return afQueueRun(()=>afScanDocument(mid,{id:doc.id,name:doc.name,source:src,blob})).catch(e=>{console.warn('autofill (document)',e);});
  }catch(e){return Promise.resolve();}
 }
@@ -2300,7 +3160,7 @@ function viewCorr(id){
  $('#modal').innerHTML=`<h2>${esc(c.subject||'(no subject)')}</h2><table class="kv"><tbody><tr><td>${c.dir==='draft'?'Draft':c.dir==='out'?'Sent':'Received'}</td><td>${esc(fmtStamp(Date.parse(c.date)))}</td></tr><tr><td>From</td><td>${esc(c.from)}</td></tr><tr><td>To</td><td>${esc(c.to)}</td></tr>${c.cc?`<tr><td>Cc</td><td>${esc(c.cc)}</td></tr>`:''}<tr><td>Attachments</td><td>${(c.attachments||[]).map(esc).join(', ')||'none'}</td></tr><tr><td>Saved</td><td>${esc(c.savedBy||'')} · ${esc(fmtStamp(c.savedAt))}</td></tr></tbody></table>
  ${state.mode==='cloud'&&c.path&&!/\.json$/i.test(c.path)?`<iframe id="mailFrame" sandbox="" title="Email" style="width:100%;height:46vh;border:1px solid #ccd;background:#fff" srcdoc="<p style='font-family:sans-serif'>Loading from SharePoint…</p>"></iframe>`:`<pre class="mailbody">${esc(c.bodyText||'')}</pre>`}
  <div id="mailAtts" class="row" style="margin-top:6px">${state.mode==='cloud'?(c.attachments||[]).map(a=>`<button class="btn sec sm" data-act="spPreview" data-path="${esc(GraphStore.root+'/'+c.path.replace(/[^/]+$/,'')+a)}" data-name="${esc(a)}" data-url="">Preview ${esc(a)}</button>`).join(' '):''}</div>
- <div class="row"><span class="spacer"></span>${state.mode==='cloud'&&emailItemWebUrl(c)?`<a class="btn sec" id="mailSp" target="_blank" rel="noopener" href="${esc(emailItemWebUrl(c))}">Open in SharePoint</a>`:''}${c.dir==='draft'&&c.webLink?`<a class="btn sec" id="mailDraft" target="_blank" rel="noopener" href="${esc(c.webLink)}">Open draft in Outlook</a>`:''}${c.path&&state.mode!=='cloud'?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':c.path.endsWith('.json')?'.json':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
+ ${c.dir==='draft'?`<p class="hint" id="mailDraftHint">Open draft in Outlook opens the Outlook app on this computer. If nothing opens, find it in Drafts in Outlook. Nothing has been sent.</p>`:''}<div class="row"><span class="spacer"></span>${state.mode==='cloud'&&emailItemWebUrl(c)?`<a class="btn sec" id="mailSp" target="_blank" rel="noopener" href="${esc(emailItemWebUrl(c))}">Open in SharePoint</a>`:''}${c.dir==='draft'&&state.mode==='cloud'&&(c.entryHex||c.graphId)?`<button type="button" class="btn" id="mailDraft" data-mail-draft="${esc(c.id)}" title="Opens the Outlook app on this computer">Open draft in Outlook</button>`:''}${c.dir==='draft'&&c.webLink?`<a class="btn light sm" id="mailDraftWeb" target="_blank" rel="noopener" href="${esc(c.webLink)}" title="Opens Outlook on the web in your browser">Outlook on the web instead</a>`:''}${c.path&&state.mode!=='cloud'?`<button class="btn sec" data-act="dlPath" data-path="${esc(c.path)}" data-name="${esc(safeName(c.subject||'email')+(c.path.endsWith('.eml')?'.eml':c.path.endsWith('.json')?'.json':'.html'))}">Download copy</button>`:''}<button class="btn" data-act="closeModal">Close</button></div>`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
  if(state.mode==='cloud'&&c.path&&!/\.json$/i.test(c.path))viewStoredEmail(c);
 }
@@ -2411,6 +3271,8 @@ function mailCompose(pre){
  const applyTpl=()=>{const p=getRec('precedents',$('#cmpTpl').value);if(!p)return;if(p.subject)$('#cmpSubject').value=p.subject;$('#cmpBody').value=p.body||'';};
  $('#cmpTpl').addEventListener('change',applyTpl);
  if(compose.templateId)applyTpl();
+ if(pre&&pre.subject)$('#cmpSubject').value=pre.subject;
+ if(pre&&pre.body!=null)$('#cmpBody').value=pre.body;
  $('#cmpFile').addEventListener('change',e=>{compose.uploads.push(...e.target.files);$('#cmpUploads').textContent=compose.uploads.map(f=>f.name).join(', ');});
 }
 function splitAddrs(s){return String(s||'').split(/[;,]\s*/).map(x=>x.trim()).filter(Boolean);}
@@ -2436,25 +3298,63 @@ async function mailPreview(){
  <div class="mailbody" id="mailPreviewBody">${bodyHtml.text.replace(/\n/g,'<br>')}</div>
  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="mailBack">&larr; Back to edit</button><span class="spacer"></span><button class="btn" data-act="mailCreateDraft" id="btnMailOpen">Open draft in Outlook</button></div>`;
 }
-function outlookDraftLinks(msg){
- const id=msg&&msg.id||'';
- const web=(msg&&msg.webLink)||(id?'https://outlook.office.com/mail/deeplink/compose/'+encodeURIComponent(id):'');
- /* Best-effort desktop protocol. If Outlook desktop is not the handler, the webLink still opens Outlook on the web. */
- const desktop=id?'ms-outlook://emails/compose?itemid='+encodeURIComponent(id):(web?'ms-outlook://emails?url='+encodeURIComponent(web):'');
- return {desktop,web};
+/* ---- Opening a draft in the Outlook app on this computer (classic Outlook) ----
+   Microsoft documents the outlook:<EntryID> protocol for classic Outlook (Outlook 2013 developer docs, "Protocol handlers") and the
+   Graph /translateExchangeIds call (Learn: user: translateExchangeIds) to turn a Graph message id into the MAPI EntryID Outlook uses.
+   The URI is  outlook:<HexEntryId>  (EntryID as upper-case hex).  Microsoft does not register outlook: for use outside Outlook (KB 929590),
+   so a PC needs the outlook: handler to be registered for a link in the browser to open the app. There is NO documented Windows desktop
+   link for opening a Graph draft in New Outlook, so none is used (the old ms-outlook://emails/compose?itemid= link was not documented anywhere).
+   Nothing here opens Outlook on the web by itself; the web link is only a secondary button the user presses. */
+function urlSafeB64ToHex(s){
+ s=String(s||'');const m=/^([A-Za-z0-9_-]+)([0-2])$/.exec(s);if(!m)return '';
+ const b64=m[1].replace(/-/g,'+').replace(/_/g,'/')+'='.repeat(+m[2]);
+ let bin;try{bin=atob(b64);}catch(e){return '';}
+ let h='';for(let i=0;i<bin.length;i++)h+=('0'+bin.charCodeAt(i).toString(16)).slice(-2);
+ return h.toUpperCase();
+}
+async function outlookEntryHex(restId){
+ if(!restId||state.mode!=='cloud')return '';
+ try{
+  const r=await (await graph('POST','/me/translateExchangeIds',{body:{inputIds:[restId],sourceIdType:'restId',targetIdType:'entryId'}})).json();
+  return urlSafeB64ToHex(((r&&r.value)||[])[0]&&r.value[0].targetId);
+ }catch(e){console.warn('translateExchangeIds',e);return '';}
+}
+function outlookDraftLinks(msg,entryHex){
+ const hex=entryHex||(msg&&msg.entryHex)||'';
+ return {desktop:hex?'outlook:'+hex:'',web:(msg&&msg.webLink)||''};
+}
+function openOutlookApp(href){
+ if(!href)return;
+ const a=document.createElement('a');a.href=href;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
+function outlookHelpHtml(subject){
+ return `<div class="infobox" id="mailOutlookHelp"><b>Nothing opened?</b> The button opens the Outlook app on this computer. Edge or Windows may first ask which app to use or whether to allow it. If it does not open, this PC is not set up to open Outlook links from the browser. Open Outlook yourself and look in <b>Drafts</b> for <b>${esc(subject||'this subject')}</b>. Nothing has been sent. The Matter Manager does not change anything on your PC.</div>`;
 }
 function showOutlookDraftResult(msg,rec){
- const l=outlookDraftLinks(msg);
+ const l=outlookDraftLinks(msg,rec&&rec.entryHex);
+ const subj=(msg&&msg.subject)||(rec&&rec.subject)||'';
  $('#modal').innerHTML=`<h2>Draft ready in Outlook</h2>
  <div class="okbox" id="mailDraftReady">A draft has been saved in your mailbox${rec&&rec.to?' to <b>'+esc(rec.to)+'</b>':''}. Nothing has been sent. Open it and press <b>Send</b> yourself in Outlook.</div>
- <p class="hint">Subject: <b>${esc((msg&&msg.subject)||(rec&&rec.subject)||'')}</b></p>
- <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${l.desktop?`<a class="btn" id="mailOutlookDesktop" href="${esc(l.desktop)}">Open in Outlook (desktop)</a>`:''}${l.web?`<a class="btn sec" id="mailOutlookWeb" href="${esc(l.web)}" target="_blank" rel="noopener">Open in Outlook on the web</a>`:''}<span class="spacer"></span><button class="btn sec" data-act="closeModal">Close</button></div>`;
+ <p class="hint">Subject: <b>${esc(subj)}</b></p>
+ ${l.desktop?'':`<div class="errbox" id="mailNoDesktop">A link to the Outlook app could not be made for this draft. It is saved in <b>Drafts</b> in Outlook.</div>`}
+ <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${l.desktop?`<a class="btn" id="mailOutlookDesktop" href="${esc(l.desktop)}">Open in Outlook on this computer</a>`:''}${l.web?`<a class="btn light sm" id="mailOutlookWeb" href="${esc(l.web)}" target="_blank" rel="noopener" title="Opens Outlook on the web in your browser">Outlook on the web instead</a>`:''}<span class="spacer"></span><button class="btn sec" data-act="closeModal">Close</button></div>
+ ${outlookHelpHtml(subj)}`;
  $('#modalWrap').hidden=false;$('.modal').classList.add('wide');
- if(!window.__AW_TEST_AUTH){
-  const href=l.desktop||l.web;
-  if(href){const a=document.createElement('a');a.href=href;if(href===l.web){a.target='_blank';a.rel='noopener';}document.body.appendChild(a);a.click();a.remove();}
- }
+ /* Only ever try the Outlook app automatically; never the website. */
+ if(!window.__AW_TEST_AUTH&&l.desktop)openOutlookApp(l.desktop);
 }
+/* A saved draft's "Open draft in Outlook" button: uses the stored EntryID, or asks Graph for it, then opens the Outlook app. */
+document.addEventListener('click',function(e){
+ const el=e.target.closest&&e.target.closest('[data-mail-draft]');if(!el||typeof draft==='undefined'||!draft)return;
+ const c=(draft.correspondence||[]).find(x=>x.id===el.dataset.mailDraft);if(!c)return;
+ e.preventDefault();
+ Promise.resolve((async()=>{
+  const hex=c.entryHex||await outlookEntryHex(c.graphId);
+  if(!hex){toast('A link to the Outlook app could not be made. Open Outlook and look in Drafts for: '+(c.subject||'this draft'));return;}
+  openOutlookApp('outlook:'+hex);
+  toast('Opening in Outlook on this computer. If nothing opens, look in Drafts in Outlook.');
+ })()).catch(err=>{console.error(err);alert('Something went wrong: '+(err&&err.message||err));});
+});
 async function mailCreateDraft(){
  const r=compose&&compose.ready;if(!r)return;
  const btn=$('#btnMailOpen');if(btn){btn.disabled=true;btn.textContent='Creating draft…';}
@@ -2473,20 +3373,21 @@ async function mailCreateDraft(){
   const payload={subject:r.subject,body:{contentType:'HTML',content:html},toRecipients:r.to.map(x=>({emailAddress:{address:x.email,name:x.name||undefined}})),ccRecipients:r.cc.map(x=>({emailAddress:{address:x.email}}))};
   if(attachments.length)payload.attachments=attachments;
   const created=await (await graph('POST','/me/messages',{body:payload})).json();
-  const m=getMatter(draft.id);const rec={id:uid(),dir:'draft',subject:r.subject,from:state.me.name+' <'+state.me.email+'>',to:r.to.map(x=>x.email).join('; '),cc:r.cc.map(x=>x.email).join('; '),date:new Date().toISOString(),preview:r.bodyText.slice(0,200),bodyText:r.bodyText,attachments:r.atts.map(a=>a.name),graphId:created.id||null,webLink:(created.webLink||outlookDraftLinks(created).web),savedBy:state.me.name,savedAt:Date.now()};
+  const entryHex=await outlookEntryHex(created.id); /* for the Outlook app link; '' if Graph could not translate it */
+  const m=getMatter(draft.id);const rec={id:uid(),dir:'draft',subject:r.subject,from:state.me.name+' <'+state.me.email+'>',to:r.to.map(x=>x.email).join('; '),cc:r.cc.map(x=>x.email).join('; '),date:new Date().toISOString(),preview:r.bodyText.slice(0,200),bodyText:r.bodyText,attachments:r.atts.map(a=>a.name),graphId:created.id||null,entryHex:entryHex||'',webLink:(created.webLink||''),savedBy:state.me.name,savedAt:Date.now()};
   const base=emailsFolder(m)+'/'+safeName(todayISO()+' DRAFT '+r.subject).slice(0,100)+' '+uid().slice(-4);
   try{
    let mime=null;
    if(created.id){try{mime=await (await graph('GET','/me/messages/'+encodeURIComponent(created.id)+'/$value')).blob();}catch(e){}}
    const up=await STORE.putFile(base+(mime?'.eml':'.html'),mime||new Blob(['<html><body><p><b>From:</b> '+esc(rec.from)+'<br><b>To:</b> '+esc(rec.to)+(rec.cc?'<br><b>Cc:</b> '+esc(rec.cc):'')+'<br><b>Draft:</b> '+esc(fmtStamp(Date.now()))+'<br><b>Subject:</b> '+esc(rec.subject)+'<br><b>Attachments:</b> '+esc(rec.attachments.join(', '))+'</p><hr>'+html+'</body></html>'],{type:mime?'message/rfc822':'text/html'}));
    rec.path=up.path;rec.webUrl=up.webUrl;
-   await STORE.putFile(base+'.json',new Blob([JSON.stringify({id:rec.id,dir:'draft',subject:rec.subject,from:rec.from,to:rec.to,cc:rec.cc,date:rec.date,attachments:rec.attachments,graphId:rec.graphId,webLink:rec.webLink,savedBy:rec.savedBy,savedAt:rec.savedAt,path:rec.path},null,2)],{type:'application/json'}));
+   await STORE.putFile(base+'.json',new Blob([JSON.stringify({id:rec.id,dir:'draft',subject:rec.subject,from:rec.from,to:rec.to,cc:rec.cc,date:rec.date,attachments:rec.attachments,graphId:rec.graphId,entryHex:rec.entryHex,webLink:rec.webLink,savedBy:rec.savedBy,savedAt:rec.savedAt,path:rec.path},null,2)],{type:'application/json'}));
   }catch(err){console.warn('draft file',err);}
   const saved=await mutateRec('matters',m.id,x=>{x.correspondence=x.correspondence||[];x.correspondence.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Outlook draft created: "'+rec.subject+'" to '+rec.to+(rec.attachments.length?' with '+rec.attachments.join(', '):'')+'. Press Send in Outlook – nothing was sent from the Matter Manager.'});});
   draft.correspondence=clone(saved.correspondence);draft.fileNotes=clone(saved.fileNotes);
   if(typeof afAfterEmail==='function')afAfterEmail(m.id,rec); /* suggestions only; no change to how drafts are made */
   showOutlookDraftResult(created,rec);
-  toast('Draft opened in Outlook. Press Send there – nothing has been sent from the Matter Manager.');
+  toast('Draft saved in your Outlook Drafts. Press Send there – nothing has been sent from the Matter Manager.');
   /* Keep the result modal open; refresh the Emails list behind it. */
   if(activeTab==='mail'){const box=$('#tabBody');if(box)tabMail(box);}
  }catch(e){if(btn){btn.disabled=false;btn.textContent='Open draft in Outlook';}alert('The Outlook draft was not created: '+e.message);}
