@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.3-pwa">
+<meta name="awmm-version" content="2.10.2-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1971,7 +1971,12 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     if (status === 404) return null;
     var item = typeof res.json === 'function' ? await res.json() : res.body || res;
     var etag = item.eTag || item.etag;
-    /* Read the content through Microsoft Graph itself (no SharePoint download link, which fails with ERR_FAILED when throttled). */
+    var download = item['@microsoft.graph.downloadUrl'];
+    if (download && typeof fetch === 'function') {
+      var contentRes = await fetch(download);
+      var rec = await contentRes.json();
+      return { rec: rec, etag: etag, item: item };
+    }
     var c = await graph('GET', '/drives/' + driveId + '/items/' + item.id + '/content');
     var rec2 = typeof c.json === 'function' ? await c.json() : c.body;
     return { rec: rec2, etag: etag, item: item };
@@ -2020,132 +2025,20 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return n.replace(/\.json$/i, '');
   }
 
-  /* ---------------- patient reader for contact files (2.10.3) ----------------
-     Reads contact files through Microsoft Graph itself: GET /drives/{drive}/items/{id}/content, up to 20 files per Graph $batch call,
-     a few batches at a time. It never uses the SharePoint download link (downloadUrl), which failed with ERR_FAILED when throttled.
-     Throttling (429 / 503 / 504) is honoured with Retry-After on the whole batch and on single responses inside a batch; network errors
-     (ERR_FAILED and the like) are retried with back-off. Files are only reported as unreadable after several attempts. */
-  function headerOf(h, name) {
-    if (!h) return '';
-    if (typeof h.get === 'function') return trim(h.get(name) || h.get(name.toLowerCase()) || '');
-    var k = Object.keys(h).filter(function (x) { return x.toLowerCase() === name.toLowerCase(); })[0];
-    return k ? trim(h[k]) : '';
-  }
-  function retryAfterMs(h, attempt) {
-    var v = headerOf(h, 'Retry-After'), s = null;
-    if (/^\d+(\.\d+)?$/.test(v)) s = +v;
-    else if (v) { var t = Date.parse(v); if (!isNaN(t)) s = Math.max(0, (t - Date.now()) / 1000); }
-    if (s == null) s = Math.min(60, 2 * Math.pow(2, attempt)) + Math.random();
-    return Math.min(s * 1000, 300000);          /* honour Retry-After up to 5 minutes */
-  }
-  function parseContactBody(b) {
-    if (b == null) return null;
-    if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { return null; } }
-    if (typeof b !== 'object' || Array.isArray(b)) return null;
-    return b;
-  }
-  function createReader(graph, driveId, o) {
-    o = o || {};
-    var R = {
-      batchSize: Math.max(1, Math.min(o.batchSize || 20, 20)),
-      parallel: Math.max(1, Math.min(o.parallel || 2, 4)),
-      pauseMs: o.pauseMs == null ? 250 : o.pauseMs,
-      maxAttempts: o.maxAttempts || 8,
-      pausedUntil: 0, waits: 0, waitedMs: 0, batches: 0, retries: 0
-    };
-    R.sleep = o.sleep || sleep;
-    R.now = o.now || function () { return Date.now(); };
-    async function gate() { var w = R.pausedUntil - R.now(); if (w > 0) { R.waitedMs += w; await R.sleep(w); } }
-    function pause(ms) { var until = R.now() + ms; if (until > R.pausedUntil) R.pausedUntil = until; R.waits++; if (o.onWait) o.onWait(ms); }
-    function isThrottle(st) { return st === 429 || st === 503 || st === 504; }
-
-    /* One Graph $batch of up to 20 content reads. Returns {ok:{key:record}, retry:[{item,wait}], dead:[keys]} */
-    async function runBatch(items, attempt) {
-      var out = { ok: {}, retry: [], dead: [] };
-      var requests = items.map(function (it, i) { return { id: String(i + 1), method: 'GET', url: '/drives/' + driveId + '/items/' + encodeURIComponent(it.item.id) + '/content' }; });
-      var responses;
-      R.batches++;
-      try { responses = await sendBatch(graph, requests); }
-      catch (err) {
-        var st = err && err.status;
-        if (!st || isThrottle(st)) {          /* whole batch throttled (the app helper already waited), or a network error / ERR_FAILED */
-          items.forEach(function (it) { out.retry.push({ item: it, wait: Math.min(30000, 1000 * Math.pow(2, attempt)) }); });
-          return out;
-        }
-        if (st === 400 || st === 404 || st === 405) {   /* $batch refused: read one by one */
-          for (var q = 0; q < items.length; q++) await readSingle(items[q], attempt, out);
-          return out;
-        }
-        items.forEach(function (it) { out.retry.push({ item: it, wait: Math.min(30000, 1000 * Math.pow(2, attempt)) }); });
-        return out;
-      }
-      var byId = {};
-      (responses || []).forEach(function (r) { byId[String(r.id)] = r; });
-      var loc = [];
-      for (var i = 0; i < items.length; i++) {
-        var it = items[i], r = byId[String(i + 1)], status = r ? r.status : 0;
-        if (status === 200) {
-          var rec = parseContactBody(r.body);
-          if (rec) out.ok[it.id] = rec; else out.dead.push(it);
-        } else if (status === 302 || status === 301 || status === 303 || status === 307) {
-          loc.push(it);                                    /* Graph answered with a redirect: fetch the content directly */
-        } else if (isThrottle(status)) {
-          var w2 = retryAfterMs(r.headers, attempt); pause(w2); out.retry.push({ item: it, wait: 0 });
-        } else if (status === 404) {
-          out.dead.push(it);
-        } else {
-          out.retry.push({ item: it, wait: Math.min(20000, 1000 * Math.pow(2, attempt)) });
-        }
-      }
-      for (var k = 0; k < loc.length; k++) await readSingle(loc[k], attempt, out);
-      return out;
+  /* Reads one contact file: by its download link when Graph gave one, otherwise by path. */
+  async function readContactFile(graph, driveId, folder, item) {
+    if (item.downloadUrl && typeof fetch === 'function') {
+      var r = await fetch(item.downloadUrl);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
     }
-    async function readSingle(it, attempt, out) {
-      try {
-        var res = await graph('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(it.item.id) + '/content');
-        var txt = await res.text();
-        var rec = parseContactBody(txt);
-        if (rec) out.ok[it.id] = rec; else out.dead.push(it);
-      } catch (err) {
-        var st = err && err.status;
-        if (st === 404) { out.dead.push(it); return; }
-        if (isThrottle(st)) { pause(retryAfterMs(err.res || err, attempt)); out.retry.push({ item: it, wait: 0 }); return; }
-        out.retry.push({ item: it, wait: Math.min(30000, 1000 * Math.pow(2, attempt)) });
-      }
-    }
-    /* Reads all items ({id,item}); calls onRecord(id, record) as records arrive. Returns {failed:[ids], unreadable:[ids]} */
-    R.read = async function (items, onRecord) {
-      var pending = items.map(function (x) { return { item: x, tries: 0 }; }), failed = [], unreadable = [];
-      while (pending.length) {
-        await gate();
-        var wave = pending.splice(0, R.batchSize * R.parallel);
-        var groups = chunk(wave, R.batchSize);
-        var results = await Promise.all(groups.map(function (g) { return runBatch(g.map(function (x) { return { id: x.item.id, item: x.item.item, tries: x.tries }; }), Math.max.apply(null, g.map(function (x) { return x.tries; }))); }));
-        var again = [];
-        results.forEach(function (res, gi) {
-          var g = groups[gi];
-          Object.keys(res.ok).forEach(function (id) { onRecord(id, res.ok[id]); });
-          var tries = {}; g.forEach(function (x) { tries[x.item.id] = x.tries; });
-          res.retry.forEach(function (r) {
-            var t = (tries[r.item.id] || 0) + 1; R.retries++;
-            if (t >= R.maxAttempts) failed.push(r.item.id);
-            else again.push({ item: { id: r.item.id, item: r.item.item }, tries: t, wait: r.wait });
-          });
-          res.dead.forEach(function (d) { unreadable.push(d.id); });
-        });
-        var extra = 0; again.forEach(function (a) { if (a.wait > extra) extra = a.wait; });
-        if (extra) pause(extra);
-        pending = again.concat(pending);
-        if (R.pauseMs && pending.length) await R.sleep(R.pauseMs);
-      }
-      return { failed: failed, unreadable: unreadable };
-    };
-    return R;
+    var g = await getJson(graph, driveId, folder + '/' + item.name, true);
+    if (!g) throw new Error('not found');
+    return g.rec;
   }
 
-  /* Adds an index entry for every contact file that has none yet. Reads only the files that are missing.
-     Writes nothing itself; o.onChunk(addedSoFar) is called after every chunk of files so the caller can save progress.
-     Returns { added, fromMapped, downloaded, failed:[ids], unreadable:[ids], missing } */
+  /* Adds an index entry for every contact file that has none yet. Reads only the files that are missing (in small parallel groups).
+     Writes nothing. Returns { added, fromMapped, downloaded, failed:[ids], missing } */
   async function completeIndex(o) {
     var folder = o.folder, indexContacts = o.indexContacts, mappedById = o.mappedById || {};
     var missing = [];
@@ -2153,30 +2046,31 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       var id = contactFileId(it.name);
       if (id && !indexContacts[id]) missing.push({ id: id, item: it });
     });
-    var res = { added: 0, fromMapped: 0, downloaded: 0, failed: [], unreadable: [], missing: missing.length };
+    var res = { added: 0, fromMapped: 0, downloaded: 0, failed: [], missing: missing.length };
     var toRead = [];
     missing.forEach(function (m) {
       var c = mappedById[m.id];
       if (c && c.name != null) { indexContacts[m.id] = indexEntry(Object.assign({}, c, { id: m.id })); res.added++; res.fromMapped++; }
       else toRead.push(m);
     });
-    var total = toRead.length, done = 0;
+    var conc = Math.max(1, Math.min(o.concurrency || 8, 20));
+    var done = 0, next = 0, total = toRead.length;
     if (o.onProgress) o.onProgress({ done: 0, total: total });
-    var reader = o.reader || createReader(o.graph, o.driveId, o.readerOptions || {});
-    var chunkSize = o.chunkSize || 300;
-    for (var start = 0; start < toRead.length; start += chunkSize) {
-      var part = toRead.slice(start, start + chunkSize);
-      var r = await reader.read(part, function (id, rec) {
-        indexContacts[id] = indexEntry(Object.assign({}, rec, { id: id }));
-        res.added++; res.downloaded++; done++;
-        if (o.onProgress && (done % 20 === 0)) o.onProgress({ done: done, total: total });
-      });
-      res.failed = res.failed.concat(r.failed); res.unreadable = res.unreadable.concat(r.unreadable);
-      done += r.failed.length + r.unreadable.length;
-      if (o.onProgress) o.onProgress({ done: done, total: total });
-      if (o.onChunk) await o.onChunk(res);
+    async function worker() {
+      while (next < toRead.length) {
+        var m = toRead[next++];
+        try {
+          var rec = await readContactFile(o.graph, o.driveId, folder, m.item);
+          if (!rec || typeof rec !== 'object' || Array.isArray(rec)) throw new Error('not a contact');
+          indexContacts[m.id] = indexEntry(Object.assign({}, rec, { id: m.id }));
+          res.added++; res.downloaded++;
+        } catch (e) { res.failed.push(m.id); }
+        done++;
+        if (o.onProgress && (done % 25 === 0 || done === total)) o.onProgress({ done: done, total: total });
+      }
     }
-    res.reader = reader;
+    var ws = []; for (var w = 0; w < conc; w++) ws.push(worker());
+    await Promise.all(ws);
     return res;
   }
 
@@ -2203,9 +2097,8 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
   /* Rebuild contacts/_index.json from the contact files. Safe:
      - reads the contact files but never writes, changes or deletes one;
      - keeps every entry already in the index, adds an entry for each file that has none;
-     - saves a copy of the ORIGINAL index as _index.backup-<date>.json before the first save of the run only (an existing same-day copy is never overwritten);
-     - saves progress to _index.json every few hundred contacts, and never writes an index smaller than the one on disk;
-     - writes only _index.json (and that one backup). opts.dryRun = report only, nothing written. */
+     - first saves a copy of the current index as _index.backup-<date>.json (a same-day copy is never overwritten);
+     - writes only _index.json (and that backup). opts.dryRun = report only, nothing written. */
   async function rebuildIndex(opts) {
     if (!opts || !opts.graph || !opts.driveId) throw new Error('rebuildIndex needs graph and driveId');
     var root = opts.rootFolder || 'MatterManager', folder = root + '/contacts';
@@ -2214,69 +2107,34 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     var progress = { phase: 'list', done: 0, total: 0 };
     onProgress(progress);
     var st = await indexStatus(opts), ex = st.existing;
-    if (ex.indexError) throw new Error('Could not read the current contact index (' + (ex.indexError.message || ex.indexError) + '). Nothing was changed. Try again in a few minutes.');
-    if (ex.listError) throw new Error('Could not list the contacts folder (' + (ex.listError.message || ex.listError) + '). Nothing was changed. Try again in a few minutes.');
-    var out = { files: st.files, indexedBefore: st.indexed, missing: st.missing, indexOnly: st.indexOnly, added: 0, failedFiles: [], unreadableFiles: [], backup: null, indexFailed: false, wrote: false, indexCount: st.indexed, index: null, saves: 0 };
+    var out = { files: st.files, indexedBefore: st.indexed, missing: st.missing, indexOnly: st.indexOnly, added: 0, failedFiles: [], backup: null, indexFailed: false, wrote: false, indexCount: st.indexed, index: null };
     if (opts.dryRun || !st.missing) return out;
     var indexContacts = {};
     ((ex.index && ex.index.contacts) || []).forEach(function (c) { if (c && c.id && c.id !== '_index') indexContacts[c.id] = c; });
-
-    var diskCount = st.indexed, diskEtag = ex.indexEtag, backedUp = false, savedAdded = 0;
-    async function backupOnce() {
-      if (backedUp || !ex.index) { backedUp = true; return; }
-      var base = '_index.backup-' + sydneyDate(now), name = base + '.json';
-      var bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
-      if (bk.skipped) {
-        var t = new Date(now), hh = ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2) + ('0' + t.getSeconds()).slice(-2);
-        name = base + '-' + hh + '.json';
-        bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
-        if (bk.skipped) { name = base + '-' + hh + '-' + String(now % 1000) + '.json'; bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 }); }
-      }
-      if (bk.failed.length || !bk.written) throw new Error('Could not save the backup copy of the index, so nothing was changed.');
-      out.backup = name; backedUp = true;
-    }
-    /* Saves the merged index. Reads the index on disk first and keeps anything another user added meanwhile. Never shrinks. */
-    async function saveIndex() {
-      await backupOnce();
-      var cur = null, readOk = false;
-      for (var tries = 0; tries < 4 && !readOk; tries++) {
-        try { cur = await getJson(opts.graph, opts.driveId, folder + '/' + INDEX_NAME, true); readOk = true; }
-        catch (e) { cur = null; await sleep(Math.min(15000, 1000 * Math.pow(2, tries))); }
-      }
-      if (!readOk) { out.saveSkipped = (out.saveSkipped || 0) + 1; return false; }   /* cannot see what is on disk: do not risk overwriting it */
-      var merged = {};
-      Object.keys(indexContacts).forEach(function (k) { merged[k] = indexContacts[k]; });
-      if (cur && cur.rec && Array.isArray(cur.rec.contacts)) {
-        cur.rec.contacts.forEach(function (c) { if (c && c.id && c.id !== '_index' && !merged[c.id]) merged[c.id] = c; });
-        diskEtag = cur.etag;
-      }
-      var index = buildIndex(Object.keys(merged).map(function (k) { return merged[k]; }), { updated: Date.now() });
-      if (index.count < diskCount) throw new Error('Refusing to write a smaller index than the current one.');
-      Object.keys(merged).forEach(function (k) { indexContacts[k] = merged[k]; });
-      var put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false, etag: diskEtag }], batchSize: 1 });
-      if (put.failed.length || put.skipped) put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false }], batchSize: 1 });
-      if (put.failed.length) { out.indexFailed = true; return false; }
-      diskCount = index.count; out.indexCount = index.count; out.index = index; out.wrote = true; out.saves++;
-      return true;
-    }
-
     progress.phase = 'read'; progress.total = st.missing; onProgress(progress);
     var fill = await completeIndex({
       graph: opts.graph, driveId: opts.driveId, folder: folder, indexContacts: indexContacts, fileItems: ex.fileItems, concurrency: opts.concurrency,
-      readerOptions: opts.readerOptions, chunkSize: opts.chunkSize,
-      onProgress: function (p) { progress.done = p.done; progress.total = p.total; progress.saved = out.indexCount; onProgress(progress); },
-      onChunk: async function (res) {
-        if (res.added > savedAdded) {           /* something new was read: keep it safe */
-          progress.phase = 'save'; onProgress(progress);
-          await saveIndex();
-          savedAdded = res.added;
-          progress.phase = 'read'; onProgress(progress);
-        }
-      }
+      onProgress: function (p) { progress.done = p.done; progress.total = p.total; onProgress(progress); }
     });
-    out.added = fill.added; out.failedFiles = fill.failed.concat(fill.unreadable); out.unreadableFiles = fill.unreadable;
-    out.waits = fill.reader ? fill.reader.waits : 0; out.waitedMs = fill.reader ? fill.reader.waitedMs : 0;
-    if (fill.added > savedAdded) { progress.phase = 'write'; onProgress(progress); await saveIndex(); }
+    out.added = fill.added; out.failedFiles = fill.failed;
+    if (!fill.added) return out;                       /* nothing readable: leave the index as it is */
+    var index = buildIndex(Object.keys(indexContacts).map(function (k) { return indexContacts[k]; }), { updated: now });
+    if (index.count < st.indexed) throw new Error('Refusing to write a smaller index than the current one.');
+    progress.phase = 'write'; onProgress(progress);
+    if (ex.index) {
+      var base = '_index.backup-' + sydneyDate(now), name = base + '.json';
+      var bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+      if (bk.skipped) {                                /* a copy from earlier today exists: keep it, make another */
+        var t = new Date(now), hh = ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2) + ('0' + t.getSeconds()).slice(-2);
+        name = base + '-' + hh + '.json';
+        bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+      }
+      if (bk.failed.length || !bk.written) throw new Error('Could not save the backup copy of the index, so nothing was changed.');
+      out.backup = name;
+    }
+    var put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false, etag: ex.indexEtag }], batchSize: 1 });
+    if (put.failed.length) put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false }], batchSize: 1 });
+    out.indexFailed = put.failed.length > 0; out.wrote = !out.indexFailed; out.indexCount = index.count; out.index = index;
     progress.phase = 'done'; onProgress(progress);
     return out;
   }
@@ -2414,25 +2272,17 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
 
   async function loadExisting(graph, driveId, folder) {
     var out = { index: null, indexEtag: null, contacts: [], fileNames: [], fileItems: [] };
-    for (var t1 = 0; t1 < 4; t1++) {
-      try {
-        var idx = await getJson(graph, driveId, folder + '/' + INDEX_NAME, true);
-        if (idx && idx.rec && Array.isArray(idx.rec.contacts)) {
-          out.index = idx.rec;
-          out.indexEtag = idx.etag;
-        }
-        out.indexError = null;
-        break;
-      } catch (e) { out.indexError = e; await sleep(Math.min(8000, 800 * Math.pow(2, t1))); }   /* a read error is not "no index" */
-    }
-    for (var t2 = 0; t2 < 4; t2++) {
-      try {
-        out.fileItems = await listChildItems(graph, driveId, folder);
-        out.fileNames = out.fileItems.map(function (i) { return i.name; });
-        out.listError = null;
-        break;
-      } catch (e) { out.fileItems = []; out.fileNames = []; out.listError = e; await sleep(Math.min(8000, 800 * Math.pow(2, t2))); }
-    }
+    try {
+      var idx = await getJson(graph, driveId, folder + '/' + INDEX_NAME, true);
+      if (idx && idx.rec && Array.isArray(idx.rec.contacts)) {
+        out.index = idx.rec;
+        out.indexEtag = idx.etag;
+      }
+    } catch (e) { /* no index yet */ }
+    try {
+      out.fileItems = await listChildItems(graph, driveId, folder);
+      out.fileNames = out.fileItems.map(function (i) { return i.name; });
+    } catch (e) { out.fileItems = []; out.fileNames = []; }
     return out;
   }
 
@@ -2551,7 +2401,6 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     previewFromRows: previewFromRows,
     runImport: runImport,
     rebuildIndex: rebuildIndex,
-    createReader: createReader,
     indexStatus: indexStatus,
     completeIndex: completeIndex,
     listChildItems: listChildItems,
@@ -2966,10 +2815,7 @@ const GraphStore={
   while(url){const r=await graph('GET',url,{allow404:true});if(r.status===404)return out;const j=await r.json();out.push(...(j.value||[]));url=j['@odata.nextLink']||null;}
   return out;
  },
- async download(item){const u=item['@microsoft.graph.downloadUrl'];
-  /* 2.10.3: small JSON records (contacts index etc.) are read through Microsoft Graph itself; the SharePoint download link fails with ERR_FAILED when Microsoft throttles. */
-  if(/\.json$/i.test(item.name||'')&&item.id){try{return await graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');}catch(e){if(!u)throw e;}}
-  if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');},
+ async download(item){const u=item['@microsoft.graph.downloadUrl'];if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');},
  isIndexName(name){return String(name||'').toLowerCase()==='_index.json';},
  async contactsIndexItem(){
   const r=await graph('GET',this.itemUrl('contacts/_index.json')+'?$select=id,name,eTag,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl',{allow404:true});
@@ -5699,13 +5545,7 @@ async function rebuildContactIndexUi(){
   const st=await Imp.rebuildIndex(Object.assign({dryRun:true},base));
   if(!st.missing){say('The index is complete: '+st.indexedBefore+' contacts, '+st.files+' contact files.');return;}
   if(!confirm('The contact index lists '+st.indexedBefore+' contacts, but the folder holds '+st.files+' contact files ('+st.missing+' missing from the index).\n\nRebuild the index? This reads the '+st.missing+' missing files (a few minutes; keep this tab open), saves a backup copy of the current index first, and then writes only the index file. No contact file is changed or deleted.')){say('Cancelled. Nothing was changed.');return;}
-  const fmt=n=>Number(n||0).toLocaleString('en-AU');
-  const r=await Imp.rebuildIndex(Object.assign({onProgress:p=>{
-    const prog='Read '+fmt(p.done)+' of '+fmt(p.total||st.missing)+' contact files';
-    if(p.phase==='read')say(prog+(p.saved?' · index saved with '+fmt(p.saved)+' contacts':'')+' · you can leave this running (keep this tab open).');
-    else if(p.phase==='save')say(prog+' · saving progress to the index…');
-    else if(p.phase==='write')say('Saving the index…');else say('Checking…');
-  }},base));
+  const r=await Imp.rebuildIndex(Object.assign({onProgress:p=>{say(p.phase==='read'?'Reading contact files… '+(p.done||0)+' of '+(p.total||st.missing):p.phase==='write'?'Saving the index…':'Checking…');}},base));
   if(r.indexFailed){say('WARNING: the index could not be saved. Nothing was changed except the backup copy'+(r.backup?' ('+r.backup+')':'')+'. Try again.');alert('The contact index could not be saved. Your contact files are untouched. Try again, or tell Nicole.');return;}
   if(r.index)applyImportedContactsIndex(r.index);
   if(typeof GraphStore!=='undefined'){GraphStore.contactsIndexCount=r.indexCount;}
@@ -10824,7 +10664,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.3-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.2-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
