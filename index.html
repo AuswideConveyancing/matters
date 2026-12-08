@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.4-pwa">
+<meta name="awmm-version" content="2.10.5-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1866,6 +1866,21 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return Math.min(ms, 60000);
   }
   function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  /* 2.10.5: fetch with a time limit (AbortController). A request that is never answered (SharePoint download.aspx ERR_TIMED_OUT) must not
+     hang the rebuild. A timeout rejects with an Error whose .timeout is true. */
+  function fetchT(url, init, ms) {
+    if (!ms) return fetch(url, init);
+    var ac = typeof AbortController === 'function' ? new AbortController() : null, timer;
+    var limit = new Promise(function (_, rej) { timer = setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} var er = new Error('no answer after ' + Math.round(ms / 1000) + ' seconds'); er.timeout = true; rej(er); }, ms); });
+    var f = fetch(url, Object.assign({}, init || {}, ac ? { signal: ac.signal } : {}));
+    return Promise.race([f, limit]).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function withTimeout(promise, ms, what) {
+    if (!ms) return promise;
+    var timer;
+    var limit = new Promise(function (_, rej) { timer = setTimeout(function () { var er = new Error((what || 'request') + ': no answer after ' + Math.round(ms / 1000) + ' seconds'); er.timeout = true; rej(er); }, ms); });
+    return Promise.race([promise, limit]).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
+  }
   function encPath(p) { return String(p).split('/').map(encodeURIComponent).join('/'); }
 
   function stampRecord(rec, ctx) {
@@ -1880,6 +1895,11 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return out;
   }
 
+  async function sendBatchT(graph, requests, ms) {
+    var res = await graph('POST', '/$batch', { body: { requests: requests }, timeoutMs: ms });
+    var data = typeof res.json === 'function' ? await res.json() : res.body || res;
+    return data.responses || data.value || [];
+  }
   async function sendBatch(graph, requests) {
     var res = await graph('POST', '/$batch', { body: { requests: requests } });
     var data = typeof res.json === 'function' ? await res.json() : res.body || res;
@@ -1971,41 +1991,41 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     if (status === 404) return null;
     var item = typeof res.json === 'function' ? await res.json() : res.body || res;
     var etag = item.eTag || item.etag;
-    /* 2.10.4: order = Graph /content (as 2.10.3), then the pre-authenticated SharePoint download link, then Graph /content again.
-       Graph /items/{id}/content answers 302 to download.aspx, which a browser cannot follow when the request carries Authorization, or can
-       come back empty (that empty 200 produced "Unexpected end of JSON input" in 2.10.3). An empty body is a failed read, never a result. */
-    var link = item['@microsoft.graph.downloadUrl'], errs = [], txt = null;
+    /* 2.10.5: order = the pre-authenticated SharePoint download link (a plain GET, as 2.10.2), then Graph /content, then a fresh link.
+       Every request has a 30-second limit: Graph /content answers 302 to download.aspx, which hung in Chrome (ERR_TIMED_OUT), and an
+       empty 200 produced "Unexpected end of JSON input" in 2.10.3. An empty body is a failed read, never a result. */
+    var link = item['@microsoft.graph.downloadUrl'], errs = [], txt = null, T = 30000;
     async function viaGraph() {
       try {
-        var c = await graph('GET', '/drives/' + driveId + '/items/' + item.id + '/content');
+        var c = await withTimeout(graph('GET', '/drives/' + driveId + '/items/' + item.id + '/content', { timeoutMs: T }), T + 2000, 'Microsoft Graph');
         var t = typeof c.text === 'function' ? await c.text() : (typeof c.body === 'string' ? c.body : (c.body == null ? '' : JSON.stringify(c.body)));
         if (t && t.trim()) return t;
         errs.push('empty file from Microsoft Graph');
       } catch (e) { errs.push(e.message || String(e)); }
       return null;
     }
-    txt = await viaGraph();
-    if (txt == null && !link && item.id) {
-      try {
-        var m = await graph('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(item.id) + '?$select=id,@microsoft.graph.downloadUrl');
-        var mj = typeof m.json === 'function' ? await m.json() : m.body || m;
-        link = mj && mj['@microsoft.graph.downloadUrl'];
-      } catch (e) { errs.push(e.message || String(e)); }
-    }
-    if (txt == null && link && typeof fetch === 'function') {
-      for (var a = 0; a < 3 && txt == null; a++) {
+    async function viaLink(l) {
+      for (var a = 0; a < 2; a++) {
         try {
-          var contentRes = await fetch(link);
+          var contentRes = await fetchT(l, {}, T);
           if (!contentRes.ok) { var he = new Error('Download failed ' + contentRes.status); he.status = contentRes.status; throw he; }
-          var t = await contentRes.text();
-          if (t.trim()) txt = t; else errs.push('empty file from the download link');
-        } catch (e) {
-          errs.push(e.message || String(e));
-          if (isRetryStatus(e) && a < 2) await sleep(retryDelayMs(e.res || e, a));
-        }
-        if (txt == null && a < 2) await sleep(Math.min(4000, 500 * Math.pow(2, a)));
+          var t = await withTimeout(contentRes.text(), T, 'download');
+          if (t.trim()) return t;
+          errs.push('empty file from the download link');
+        } catch (e) { errs.push(e.message || String(e)); if (e && e.status === 404) return null; }
+        if (a < 1) await sleep(1000);
       }
-      if (txt == null) txt = await viaGraph();
+      return null;
+    }
+    if (link && typeof fetch === 'function') txt = await viaLink(link);
+    if (txt == null) txt = await viaGraph();
+    if (txt == null && !link && item.id && typeof fetch === 'function') {
+      try {
+        var m = await withTimeout(graph('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(item.id) + '?$select=id,@microsoft.graph.downloadUrl', { timeoutMs: T }), T + 2000, 'Microsoft Graph');
+        var mj = typeof m.json === 'function' ? await m.json() : m.body || m;
+        var l2 = mj && mj['@microsoft.graph.downloadUrl'];
+        if (l2) txt = await viaLink(l2);
+      } catch (e) { errs.push(e.message || String(e)); }
     }
     if (txt == null) { var re = new Error('Could not read ' + (path.split('/').pop() || 'the file') + ' (' + (errs[errs.length - 1] || 'empty file') + ')'); re.readFailed = true; throw re; }
     var rec2;
@@ -2087,6 +2107,8 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       parallel: Math.max(1, Math.min(o.parallel || 2, 4)),
       pauseMs: o.pauseMs == null ? 250 : o.pauseMs,
       maxAttempts: o.maxAttempts || 8,
+      timeoutMs: o.timeoutMs || 30000,          /* 2.10.5: limit for one file download (Location / download link) */
+      batchTimeoutMs: o.batchTimeoutMs || 90000, /* 2.10.5: limit for one Graph $batch call */
       pausedUntil: 0, waits: 0, waitedMs: 0, batches: 0, retries: 0
     };
     R.sleep = o.sleep || sleep;
@@ -2101,7 +2123,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       var requests = items.map(function (it, i) { return { id: String(i + 1), method: 'GET', url: '/drives/' + driveId + '/items/' + encodeURIComponent(it.item.id) + '/content' }; });
       var responses;
       R.batches++;
-      try { responses = await sendBatch(graph, requests); }
+      try { responses = await withTimeout(sendBatchT(graph, requests, R.batchTimeoutMs), R.batchTimeoutMs + 2000, 'Microsoft Graph $batch'); }
       catch (err) {
         var st = err && err.status;
         if (!st || isThrottle(st)) {          /* whole batch throttled (the app helper already waited), or a network error / ERR_FAILED */
@@ -2109,7 +2131,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
           return out;
         }
         if (st === 400 || st === 404 || st === 405) {   /* $batch refused: read one by one */
-          for (var q = 0; q < items.length; q++) await readSingle(items[q], attempt, out);
+          for (var q = 0; q < items.length; q += 5) await Promise.all(items.slice(q, q + 5).map(function (e) { return readSingle(e, attempt, out); }));
           return out;
         }
         items.forEach(function (it) { out.retry.push({ item: it, wait: Math.min(30000, 1000 * Math.pow(2, attempt)) }); });
@@ -2134,23 +2156,25 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
           out.retry.push({ item: it, wait: Math.min(20000, 1000 * Math.pow(2, attempt)) });
         }
       }
-      for (var k = 0; k < loc.length; k++) await readSingle(loc[k], attempt, out);
+      /* 2.10.5: follow-up downloads run 5 at a time, each with its own time limit, so one silent download cannot stop the batch */
+      for (var k = 0; k < loc.length; k += 5) await Promise.all(loc.slice(k, k + 5).map(function (e) { return readSingle(e, attempt, out); }));
       return out;
     }
     async function readSingle(entry, attempt, out) {
       var it = entry.it || entry, url = entry.url || (it.item && it.item.downloadUrl) || '';
       try {
         var txt = null;
+        var T = R.timeoutMs;
         if (url && typeof fetch === 'function') {
-          var dl = await fetch(url);                         /* pre-authenticated: no Authorization header */
+          var dl = await fetchT(url, {}, T);                 /* pre-authenticated: no Authorization header; time-limited */
           if (!dl.ok) { var de = new Error('Download failed ' + dl.status); de.status = dl.status; throw de; }
-          txt = await dl.text();
+          txt = await withTimeout(dl.text(), T, 'download');
         } else {
-          var meta = await graph('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(it.item.id) + '?$select=id,@microsoft.graph.downloadUrl');
+          var meta = await withTimeout(graph('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(it.item.id) + '?$select=id,@microsoft.graph.downloadUrl', { timeoutMs: T }), T + 2000, 'Microsoft Graph');
           var mj = typeof meta.json === 'function' ? await meta.json() : meta.body || meta;
           var link = mj && mj['@microsoft.graph.downloadUrl'];
-          if (link) { var dl2 = await fetch(link); if (!dl2.ok) { var de2 = new Error('Download failed ' + dl2.status); de2.status = dl2.status; throw de2; } txt = await dl2.text(); }
-          else { var res = await graph('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(it.item.id) + '/content'); txt = await res.text(); }
+          if (link) { var dl2 = await fetchT(link, {}, T); if (!dl2.ok) { var de2 = new Error('Download failed ' + dl2.status); de2.status = dl2.status; throw de2; } txt = await withTimeout(dl2.text(), T, 'download'); }
+          else { var res = await withTimeout(graph('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(it.item.id) + '/content', { timeoutMs: T }), T + 2000, 'Microsoft Graph'); txt = await res.text(); }
         }
         var rec = parseContactBody(txt);
         if (rec) out.ok[it.id] = rec;
@@ -2956,13 +2980,22 @@ function retryDelayMs(res,attempt){
  const ms=s!=null?s*1000:Math.min(30000,1000*Math.pow(2,attempt))+Math.floor(Math.random()*300);
  return Math.min(ms,60000);
 }
+/* fetch with a time limit (AbortController). A timeout throws an Error with .timeout=true. ms=0 means no limit. */
+async function fetchT(url,init,ms){
+ if(!ms)return fetch(url,init);
+ const ac=typeof AbortController==='function'?new AbortController():null;let timer;
+ const limit=new Promise((_,rej)=>{timer=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}const err=new Error('No answer from Microsoft 365 after '+Math.round(ms/1000)+' seconds');err.timeout=true;rej(err);},ms);});
+ try{return await Promise.race([fetch(url,Object.assign({},init,ac?{signal:ac.signal}:{})),limit]);}finally{clearTimeout(timer);}
+}
 async function graph(method,url,opt={}){
  const full=url.startsWith('http')?url:GRAPH+url;
+ /* 2.10.5: every GET (and the $batch POST) has a time limit, so a request Microsoft never answers cannot hang the app. Uploads have none. */
+ const tmo=opt.timeoutMs!=null?opt.timeoutMs:(method==='GET'?(/[?&]format=/.test(full)?180000:60000):(/\/\$batch$/.test(full)?120000:0));
  for(let attempt=0;;attempt++){
   const headers=Object.assign({Authorization:'Bearer '+await AUTH.token()},opt.headers||{});
   let body=opt.body;
   if(body!=null&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)&&typeof body!=='string'){body=JSON.stringify(body);headers['Content-Type']=headers['Content-Type']||'application/json';}
-  let res;try{res=await fetch(full,{method,headers,body});}catch(e){state.online=false;updateSyncBadge();throw new Error('Network error talking to Microsoft 365: '+e.message);}
+  let res;try{res=await fetchT(full,{method,headers,body},tmo);}catch(e){if(e&&e.timeout)throw e;state.online=false;updateSyncBadge();throw new Error('Network error talking to Microsoft 365: '+e.message);}
   state.online=true;
   if((res.status===429||res.status===503||res.status===504)&&attempt<GRAPH_MAX_RETRY){const ms=retryDelayMs(res,attempt);graph.retries=(graph.retries||0)+1;graph.lastWait=ms;await new Promise(r=>setTimeout(r,ms));continue;}
   if(res.status===412)throw new ConflictError('Changed by someone else',412);
@@ -3025,15 +3058,16 @@ const GraphStore={
   const contentUrl='/drives/'+this.driveId+'/items/'+item.id+'/content';
   /* Order: Graph /content first (keeps the 2.10.3 throttle behaviour for normal reads), then the download link when Graph fails or
      returns an empty body, then Graph /content once more. Only a read with real content is returned. */
+  /* 2.10.5: the pre-authenticated download link FIRST (a plain GET, as in 2.10.2), each try with a 30-second limit; Graph /content
+     (whose 302 to download.aspx hung in Chrome) only when there is no link or it failed. */
   if(isJson&&item.id){
-   const errs=[];
-   try{const c=await graph('GET',contentUrl);if((await c.clone().text()).trim())return c;errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}
-   let link=u;
-   if(!link){try{const m=await graph('GET','/drives/'+this.driveId+'/items/'+encodeURIComponent(item.id)+'?$select=id,@microsoft.graph.downloadUrl');link=(await m.json())['@microsoft.graph.downloadUrl'];}catch(e){errs.push(e.message||String(e));}}
-   if(link){
-    try{const r=await fetch(link);if(!r.ok)throw new Error('Download failed '+r.status);if((await r.clone().text()).trim())return r;errs.push('empty file from the download link');}catch(e){errs.push(e.message||String(e));}
-    try{const c=await graph('GET',contentUrl);if((await c.clone().text()).trim())return c;errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}
-   }
+   const errs=[],T=30000;
+   const viaLink=async link=>{try{const r=await fetchT(link,{},T);if(!r.ok)throw new Error('Download failed '+r.status);const t=await r.text();if(t.trim())return new Response(t,{status:200,headers:{'Content-Type':'application/json'}});errs.push('empty file from the download link');}catch(e){errs.push(e.message||String(e));}return null;};
+   const viaGraph=async()=>{try{const c=await graph('GET',contentUrl,{timeoutMs:T});const t=await c.text();if(t.trim())return new Response(t,{status:200,headers:{'Content-Type':'application/json'}});errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}return null;};
+   let r=u?await viaLink(u):null;
+   if(!r)r=await viaGraph();
+   if(!r&&!u){try{const m=await graph('GET','/drives/'+this.driveId+'/items/'+encodeURIComponent(item.id)+'?$select=id,@microsoft.graph.downloadUrl',{timeoutMs:T});const l=(await m.json())['@microsoft.graph.downloadUrl'];if(l)r=await viaLink(l);}catch(e){errs.push(e.message||String(e));}}
+   if(r)return r;
    const err=new Error('Could not read '+(item.name||'the file')+' ('+errs[errs.length-1]+')');err.readFailed=true;throw err;
   }
   if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET',contentUrl);},
@@ -3098,10 +3132,11 @@ const GraphStore={
   return out;
  },
  async fetchRecords(list){const res=[];let i=0;const worker=async()=>{while(i<list.length){const x=list[i++];if(x.isIndex)continue;try{const r=await this.download(x.item);res.push({rec:await r.json(),etag:x.etag});}catch(e){console.warn('skip',x.id,e);}}};await Promise.all([1,2,3,4,5,6].map(worker));return res;},
- async loadAll(){
+ async loadAll(o){
   const out={};
-  for(const k of KINDS){
-   if(k==='contacts'){try{out[k]=await this.loadContacts();}catch(e){if(!e.contactsReadFailed)throw e;out[k]=[];out.contactsReadError=e.message||String(e);}}
+  /* 2.10.5: contacts first (one small index file), so the Contacts page fills in while matters etc. are still loading */
+  for(const k of ['contacts',...KINDS.filter(x=>x!=='contacts')]){
+   if(k==='contacts'){try{out[k]=await this.loadContacts();if(o&&o.onContacts)o.onContacts(out[k]);}catch(e){if(!e.contactsReadFailed)throw e;out[k]=[];out.contactsReadError=e.message||String(e);}}
    else{const items=(await this.listChildren(k)).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));out[k]=await this.fetchRecords(items.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i})));}
   }
   const s=await this.getSettings();return {kinds:out,settings:s&&s.rec,settingsEtag:s&&s.etag};
@@ -3320,7 +3355,17 @@ async function syncContacts(changedIds){
 
 
 async function loadAll(){
- const d=await STORE.loadAll();
+ /* 2.10.5: show the contacts as soon as they are read (matters, precedents... may still be loading), and let the Contacts page say
+    "Loading" rather than "No contacts yet" while the first load is still running. */
+ state.loadingAll=true;
+ let d;
+ try{
+  d=await STORE.loadAll({onContacts:list=>{
+   if(!list||!list.length)return;
+   state.contacts=[];state.etags.contacts={};list.forEach(x=>upsert('contacts',x.rec,x.etag));
+   try{if(typeof current!=='undefined'&&current.view==='contacts'&&typeof renderContactList==='function'&&document.getElementById('clist'))renderContactList();}catch(e){}
+  }});
+ }finally{state.loadingAll=false;}
  KINDS.forEach(k=>{
   if(k==='contacts'&&d.kinds.contactsReadError)return;   /* 2.10.4: failed contact read: keep the contacts already on screen */
   state[k]=[];state.etags[k]={};(d.kinds[k]||[]).forEach(x=>upsert(k,x.rec,x.etag));});
@@ -5156,7 +5201,7 @@ function renderContactList(){
  const sel=$('#ccat');if(sel&&sel.value!==cFilter.cat)sel.value=cFilter.cat;
  const gl=cFilter.grp==='voi'?'ID / VOI to do':cFilter.grp==='linked'?'On a matter':cFilter.grp==='unlinked'?'Not on a matter':'All contacts';
  if($('#cHead'))$('#cHead').textContent=gl+(cFilter.cat?' – '+cFilter.cat:'')+' ('+list.length+')';
- $('#clist').innerHTML=list.length?`<table class="mt" id="contactTable"><thead><tr><th class="tagc"></th><th>Name</th><th>Category</th><th>Company / firm</th><th>Phone</th><th>Email</th><th>ID / VOI</th><th>Matters</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(c=>{const lm=linkedMatters(c.id);return `<tr><td class="tagc"><span class="${contactCatClass(c.category)}" title="${esc(c.category)}"></span></td><td><b>${esc(c.name)}</b></td><td>${esc(c.category)}</td><td>${esc(c.company)}</td><td>${phoneLinks(c)}</td><td>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</td><td>${voiBadge(c)}${c.category==='Client'&&idSummary(c)?'<div class="hint">'+esc(idSummary(c))+'</div>':''}</td><td>${lm.map(m=>`<a href="#/matter/${m.id}">${esc(m.number)}</a>`).join(', ')}</td><td class="hint">${c._meta?esc(c._meta.by)+'<br>'+esc(fmtStamp(c._meta.at)):''}</td><td class="num"><button class="btn sec sm" data-act="editContact" data-id="${c.id}">Edit</button> <button class="btn danger sm" data-act="deleteContact" data-id="${c.id}">Delete</button></td></tr>`;}).join('')}</tbody></table><p class="hint">${list.length} contact(s) shown.</p>`:'<div class="empty">'+(state.contacts.length?'No contacts match.':'No contacts yet.')+'</div>';
+ $('#clist').innerHTML=list.length?`<table class="mt" id="contactTable"><thead><tr><th class="tagc"></th><th>Name</th><th>Category</th><th>Company / firm</th><th>Phone</th><th>Email</th><th>ID / VOI</th><th>Matters</th><th>Last edited</th><th></th></tr></thead><tbody>${list.map(c=>{const lm=linkedMatters(c.id);return `<tr><td class="tagc"><span class="${contactCatClass(c.category)}" title="${esc(c.category)}"></span></td><td><b>${esc(c.name)}</b></td><td>${esc(c.category)}</td><td>${esc(c.company)}</td><td>${phoneLinks(c)}</td><td>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</td><td>${voiBadge(c)}${c.category==='Client'&&idSummary(c)?'<div class="hint">'+esc(idSummary(c))+'</div>':''}</td><td>${lm.map(m=>`<a href="#/matter/${m.id}">${esc(m.number)}</a>`).join(', ')}</td><td class="hint">${c._meta?esc(c._meta.by)+'<br>'+esc(fmtStamp(c._meta.at)):''}</td><td class="num"><button class="btn sec sm" data-act="editContact" data-id="${c.id}">Edit</button> <button class="btn danger sm" data-act="deleteContact" data-id="${c.id}">Delete</button></td></tr>`;}).join('')}</tbody></table><p class="hint">${list.length} contact(s) shown.</p>`:'<div class="empty">'+(state.contacts.length?'No contacts match.':state.loadingAll?'Loading contacts from Microsoft 365…':'No contacts yet.')+'</div>';
 }
 let contactCtx=null,contactBase=null;
 function eaMatterList(c){
@@ -10910,7 +10955,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.4-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.5-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
@@ -10930,6 +10975,24 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('.topbar'))setMenu(false);
 });
 /* ---- update prompt ---- */
+/* 2.10.5: index.html is network-first, so after a release the page is often already the new version while the new sw.js is still
+   "waiting". That is not an update for the user: ask the waiting worker its version and, when it matches this page, let it take over
+   quietly (no reload needed). Only a genuinely newer version shows the bar. */
+function pwaWaitingVersion(w){
+ return new Promise(res=>{
+  if(!w||!navigator.serviceWorker){res(null);return;}
+  let done=false;const fin=v=>{if(done)return;done=true;navigator.serviceWorker.removeEventListener('message',on);res(v);};
+  const on=e=>{if(e.data&&e.data.type==='VERSION')fin(e.data.version||null);};
+  navigator.serviceWorker.addEventListener('message',on);
+  try{w.postMessage({type:'GET_VERSION'});}catch(e){fin(null);}
+  setTimeout(()=>fin(null),3000);
+ });
+}
+async function pwaMaybeShowUpdate(){
+ const w=PWA.reg&&PWA.reg.waiting;
+ if(w){const v=await pwaWaitingVersion(w);if(v&&v===APP_VERSION){try{w.postMessage({type:'SKIP_WAITING'});}catch(e){}return false;}}
+ pwaShowUpdate();return true;
+}
 function pwaShowUpdate(){
  PWA.updateReady=true;const bar=$('#updateBar');if(!bar)return;
  bar.innerHTML='<span><b>Update available.</b> A newer version of the Matter Manager is ready.</span><button class="btn sm" data-act="reloadUpdate" id="btnReloadUpdate">Reload</button><button class="btn sec sm" data-act="laterUpdate">Later</button>';
@@ -10940,7 +11003,7 @@ function pwaApplyUpdate(){
  const w=PWA.reg&&PWA.reg.waiting;
  if(w){PWA.reloading=true;w.postMessage({type:'SKIP_WAITING'});setTimeout(()=>location.reload(),4000);}else location.reload();
 }
-function pwaCheckUpdate(){return PWA.reg?PWA.reg.update().then(()=>{if(PWA.reg.waiting)pwaShowUpdate();else toast('You have the latest version');}).catch(()=>toast('Could not check for updates just now')):Promise.resolve();}
+function pwaCheckUpdate(){return PWA.reg?PWA.reg.update().then(()=>{if(PWA.reg.waiting)pwaMaybeShowUpdate().then(shown=>{if(!shown)toast('You have the latest version');});else toast('You have the latest version');}).catch(()=>toast('Could not check for updates just now')):Promise.resolve();}
 /* ---- service worker registration (main app only; never the Outlook/Word task panes) ---- */
 function pwaRegister(){
  if(!('serviceWorker' in navigator)||window.__AW_NO_SW)return;
@@ -10948,8 +11011,8 @@ function pwaRegister(){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(PWA.reloading)location.reload();});
  navigator.serviceWorker.register('sw.js',{scope:'./'}).then(reg=>{
   PWA.reg=reg;
-  if(reg.waiting&&navigator.serviceWorker.controller)pwaShowUpdate();
-  reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)pwaShowUpdate();});});
+  if(reg.waiting&&navigator.serviceWorker.controller)pwaMaybeShowUpdate();
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)pwaMaybeShowUpdate();});});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
   setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
  }).catch(err=>console.warn('Service worker not registered:',err&&err.message||err));

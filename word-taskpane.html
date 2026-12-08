@@ -1329,13 +1329,22 @@ function retryDelayMs(res,attempt){
  const ms=s!=null?s*1000:Math.min(30000,1000*Math.pow(2,attempt))+Math.floor(Math.random()*300);
  return Math.min(ms,60000);
 }
+/* fetch with a time limit (AbortController). A timeout throws an Error with .timeout=true. ms=0 means no limit. */
+async function fetchT(url,init,ms){
+ if(!ms)return fetch(url,init);
+ const ac=typeof AbortController==='function'?new AbortController():null;let timer;
+ const limit=new Promise((_,rej)=>{timer=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}const err=new Error('No answer from Microsoft 365 after '+Math.round(ms/1000)+' seconds');err.timeout=true;rej(err);},ms);});
+ try{return await Promise.race([fetch(url,Object.assign({},init,ac?{signal:ac.signal}:{})),limit]);}finally{clearTimeout(timer);}
+}
 async function graph(method,url,opt={}){
  const full=url.startsWith('http')?url:GRAPH+url;
+ /* 2.10.5: every GET (and the $batch POST) has a time limit, so a request Microsoft never answers cannot hang the app. Uploads have none. */
+ const tmo=opt.timeoutMs!=null?opt.timeoutMs:(method==='GET'?(/[?&]format=/.test(full)?180000:60000):(/\/\$batch$/.test(full)?120000:0));
  for(let attempt=0;;attempt++){
   const headers=Object.assign({Authorization:'Bearer '+await AUTH.token()},opt.headers||{});
   let body=opt.body;
   if(body!=null&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)&&typeof body!=='string'){body=JSON.stringify(body);headers['Content-Type']=headers['Content-Type']||'application/json';}
-  let res;try{res=await fetch(full,{method,headers,body});}catch(e){state.online=false;updateSyncBadge();throw new Error('Network error talking to Microsoft 365: '+e.message);}
+  let res;try{res=await fetchT(full,{method,headers,body},tmo);}catch(e){if(e&&e.timeout)throw e;state.online=false;updateSyncBadge();throw new Error('Network error talking to Microsoft 365: '+e.message);}
   state.online=true;
   if((res.status===429||res.status===503||res.status===504)&&attempt<GRAPH_MAX_RETRY){const ms=retryDelayMs(res,attempt);graph.retries=(graph.retries||0)+1;graph.lastWait=ms;await new Promise(r=>setTimeout(r,ms));continue;}
   if(res.status===412)throw new ConflictError('Changed by someone else',412);
@@ -1398,15 +1407,16 @@ const GraphStore={
   const contentUrl='/drives/'+this.driveId+'/items/'+item.id+'/content';
   /* Order: Graph /content first (keeps the 2.10.3 throttle behaviour for normal reads), then the download link when Graph fails or
      returns an empty body, then Graph /content once more. Only a read with real content is returned. */
+  /* 2.10.5: the pre-authenticated download link FIRST (a plain GET, as in 2.10.2), each try with a 30-second limit; Graph /content
+     (whose 302 to download.aspx hung in Chrome) only when there is no link or it failed. */
   if(isJson&&item.id){
-   const errs=[];
-   try{const c=await graph('GET',contentUrl);if((await c.clone().text()).trim())return c;errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}
-   let link=u;
-   if(!link){try{const m=await graph('GET','/drives/'+this.driveId+'/items/'+encodeURIComponent(item.id)+'?$select=id,@microsoft.graph.downloadUrl');link=(await m.json())['@microsoft.graph.downloadUrl'];}catch(e){errs.push(e.message||String(e));}}
-   if(link){
-    try{const r=await fetch(link);if(!r.ok)throw new Error('Download failed '+r.status);if((await r.clone().text()).trim())return r;errs.push('empty file from the download link');}catch(e){errs.push(e.message||String(e));}
-    try{const c=await graph('GET',contentUrl);if((await c.clone().text()).trim())return c;errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}
-   }
+   const errs=[],T=30000;
+   const viaLink=async link=>{try{const r=await fetchT(link,{},T);if(!r.ok)throw new Error('Download failed '+r.status);const t=await r.text();if(t.trim())return new Response(t,{status:200,headers:{'Content-Type':'application/json'}});errs.push('empty file from the download link');}catch(e){errs.push(e.message||String(e));}return null;};
+   const viaGraph=async()=>{try{const c=await graph('GET',contentUrl,{timeoutMs:T});const t=await c.text();if(t.trim())return new Response(t,{status:200,headers:{'Content-Type':'application/json'}});errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}return null;};
+   let r=u?await viaLink(u):null;
+   if(!r)r=await viaGraph();
+   if(!r&&!u){try{const m=await graph('GET','/drives/'+this.driveId+'/items/'+encodeURIComponent(item.id)+'?$select=id,@microsoft.graph.downloadUrl',{timeoutMs:T});const l=(await m.json())['@microsoft.graph.downloadUrl'];if(l)r=await viaLink(l);}catch(e){errs.push(e.message||String(e));}}
+   if(r)return r;
    const err=new Error('Could not read '+(item.name||'the file')+' ('+errs[errs.length-1]+')');err.readFailed=true;throw err;
   }
   if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET',contentUrl);},
@@ -1471,10 +1481,11 @@ const GraphStore={
   return out;
  },
  async fetchRecords(list){const res=[];let i=0;const worker=async()=>{while(i<list.length){const x=list[i++];if(x.isIndex)continue;try{const r=await this.download(x.item);res.push({rec:await r.json(),etag:x.etag});}catch(e){console.warn('skip',x.id,e);}}};await Promise.all([1,2,3,4,5,6].map(worker));return res;},
- async loadAll(){
+ async loadAll(o){
   const out={};
-  for(const k of KINDS){
-   if(k==='contacts'){try{out[k]=await this.loadContacts();}catch(e){if(!e.contactsReadFailed)throw e;out[k]=[];out.contactsReadError=e.message||String(e);}}
+  /* 2.10.5: contacts first (one small index file), so the Contacts page fills in while matters etc. are still loading */
+  for(const k of ['contacts',...KINDS.filter(x=>x!=='contacts')]){
+   if(k==='contacts'){try{out[k]=await this.loadContacts();if(o&&o.onContacts)o.onContacts(out[k]);}catch(e){if(!e.contactsReadFailed)throw e;out[k]=[];out.contactsReadError=e.message||String(e);}}
    else{const items=(await this.listChildren(k)).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));out[k]=await this.fetchRecords(items.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i})));}
   }
   const s=await this.getSettings();return {kinds:out,settings:s&&s.rec,settingsEtag:s&&s.etag};
@@ -1693,7 +1704,17 @@ async function syncContacts(changedIds){
 
 
 async function loadAll(){
- const d=await STORE.loadAll();
+ /* 2.10.5: show the contacts as soon as they are read (matters, precedents... may still be loading), and let the Contacts page say
+    "Loading" rather than "No contacts yet" while the first load is still running. */
+ state.loadingAll=true;
+ let d;
+ try{
+  d=await STORE.loadAll({onContacts:list=>{
+   if(!list||!list.length)return;
+   state.contacts=[];state.etags.contacts={};list.forEach(x=>upsert('contacts',x.rec,x.etag));
+   try{if(typeof current!=='undefined'&&current.view==='contacts'&&typeof renderContactList==='function'&&document.getElementById('clist'))renderContactList();}catch(e){}
+  }});
+ }finally{state.loadingAll=false;}
  KINDS.forEach(k=>{
   if(k==='contacts'&&d.kinds.contactsReadError)return;   /* 2.10.4: failed contact read: keep the contacts already on screen */
   state[k]=[];state.etags[k]={};(d.kinds[k]||[]).forEach(x=>upsert(k,x.rec,x.etag));});
