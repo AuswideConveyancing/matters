@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.10-pwa">
+<meta name="awmm-version" content="2.10.11-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3011,6 +3011,9 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     runImport: runImport,
     rebuildIndex: rebuildIndex,
     createReader: createReader,
+    makeGate: makeGate,
+    gentleGraph: gentleGraph,
+    isNetErr: isNetErr,
     indexStatus: indexStatus,
     completeIndex: completeIndex,
     listChildItems: listChildItems,
@@ -3372,11 +3375,14 @@ async function fetchT(url,init,ms){
  const limit=new Promise((_,rej)=>{timer=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}const err=new Error('No answer from Microsoft 365 after '+Math.round(ms/1000)+' seconds');err.timeout=true;rej(err);},ms);});
  try{return await Promise.race([fetch(url,Object.assign({},init,ac?{signal:ac.signal}:{})),limit]);}finally{clearTimeout(timer);}
 }
+/* 2.10.8: while a one-off bulk job runs (rename tool) every Graph request waits for this shared gate (Retry-After honoured by ALL requests). null normally. */
+let GRAPH_GATE=null;
 async function graph(method,url,opt={}){
  const full=url.startsWith('http')?url:GRAPH+url;
  /* 2.10.5: every GET (and the $batch POST) has a time limit, so a request Microsoft never answers cannot hang the app. Uploads have none. */
  const tmo=opt.timeoutMs!=null?opt.timeoutMs:(method==='GET'?(/[?&]format=/.test(full)?180000:60000):(/\/\$batch$/.test(full)?120000:0));
  for(let attempt=0;;attempt++){
+  if(GRAPH_GATE)await GRAPH_GATE.wait();
   const headers=Object.assign({Authorization:'Bearer '+await AUTH.token()},opt.headers||{});
   let body=opt.body;
   if(body!=null&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)&&typeof body!=='string'){body=JSON.stringify(body);headers['Content-Type']=headers['Content-Type']||'application/json';}
@@ -3384,7 +3390,7 @@ async function graph(method,url,opt={}){
   state.online=true;
   /* 2.10.6: callers with their own throttle handling (the contact rebuild) get the 429 straight away, with the Retry-After time */
   if((res.status===429||res.status===503||res.status===504)&&opt.noThrottleRetry){const h=(res.headers.get('Retry-After')||'').trim();const err=new Error('Microsoft 365 is busy ('+res.status+')'+(h?', asked to wait '+h+' s':''));err.status=res.status;err.retryAfterMs=h?(/^\d+(\.\d+)?$/.test(h)?Math.min(+h*1000,300000):(isNaN(Date.parse(h))?null:Math.max(1000,Math.min(Date.parse(h)-Date.now(),300000)))):null;throw err;}
-  if((res.status===429||res.status===503||res.status===504)&&attempt<GRAPH_MAX_RETRY){const ms=retryDelayMs(res,attempt);graph.retries=(graph.retries||0)+1;graph.lastWait=ms;await new Promise(r=>setTimeout(r,ms));continue;}
+  if((res.status===429||res.status===503||res.status===504)&&attempt<GRAPH_MAX_RETRY){const ms=retryDelayMs(res,attempt);graph.retries=(graph.retries||0)+1;graph.lastWait=ms;if(GRAPH_GATE)GRAPH_GATE.pause(ms,'throttled');await new Promise(r=>setTimeout(r,ms));continue;}
   if(res.status===412)throw new ConflictError('Changed by someone else',412);
   if(res.status===409&&opt.conflict409)throw new ConflictError('Already exists',409);
   if(!res.ok&&!(opt.allow404&&res.status===404)){let txt='';try{txt=await res.text();}catch(e){}const err=new Error('Microsoft 365 error '+res.status+': '+(txt.slice(0,300)||res.statusText));err.status=res.status;throw err;}
@@ -4862,7 +4868,7 @@ function mxFilesHtml(m){
  const cnt=f=>rows?rows.filter(r=>r.folder===f).length:0;
  const chip=(k,label,n,drop)=>`<button type="button" class="mx-fchip${mxFolder===k?' active':''}${n?'':' empty'}" data-act="mxFolder" data-mxf="${esc(k)}"${drop?' data-mxdrop="1"':''} title="${drop?'Show this folder – drop files here to save them in it':'Show every file'}">${esc(label)}${rows?` <span class="n">${n}</span>`:''}</button>`;
  const shown=rows?rows.filter(r=>!mxFolder||(mxFolder==='/'?r.folder==='':r.folder===mxFolder)):[];
- const body=rows===null?(mxFiles.err?`<div class="errbox">${esc(mxFiles.err)}</div>`:'<div class="hint">Loading files…</div>'):shown.length?`<div class="mx-ftwrap"><table class="mx-ftable" id="mxFileTable"><thead><tr><th>Name</th><th>Status</th><th>Date</th><th class="num">Size</th><th>Staff</th></tr></thead><tbody>${shown.map(r=>`<tr data-folder="${esc(r.folder)}"><td class="nm"><button type="button" class="w-open" ${r.open} title="${esc(r.name)}">${esc(r.name)}</button>${r.folder?` <span class="hint">${esc(r.folder)}</span>`:''}</td><td><span class="mx-fstat">${esc(r.status)}</span></td><td class="hint">${r.at?esc(fmtDate(sydParts(r.at).date)):''}</td><td class="num hint">${esc(mxSize(r.size))}</td><td title="${esc(r.by)}">${esc(mxInitials(r.by))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No files here yet. Drop files on a folder above, or use Import.</div>';
+ const body=rows===null?(mxFiles.err?`<div class="errbox">${esc(mxFiles.err)}</div>`:'<div class="hint">Loading files…</div>'):shown.length?`<div class="mx-ftwrap"><table class="mx-ftable" id="mxFileTable"><thead><tr><th>Name</th><th>Status</th><th>Date</th><th class="num">Size</th><th>Staff</th></tr></thead><tbody>${shown.map(r=>`<tr data-folder="${esc(r.folder)}"><td class="nm"><button type="button" class="w-open" ${r.open} title="${esc(r.name)}">${typeof dnNameHtml==='function'?dnNameHtml(r.name):esc(r.name)}</button>${r.folder?` <span class="hint">${esc(r.folder)}</span>`:''}</td><td><span class="mx-fstat">${esc(r.status)}</span></td><td class="hint">${r.at?esc(fmtDate(sydParts(r.at).date)):''}</td><td class="num hint">${esc(mxSize(r.size))}</td><td title="${esc(r.by)}">${esc(mxInitials(r.by))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No files here yet. Drop files on a folder above, or use Import.</div>';
  return `<section class="mx-card mx-files" id="mxFiles" aria-label="Files and folders"><div class="mx-fhead"><h2>Files</h2><span class="spacer"></span><button type="button" class="btn sec sm" data-act="mxFilesRefresh" title="Read the folder again">Refresh</button><button type="button" class="btn sec sm" data-act="mxGo" data-tab="docs" title="Full folder tools: move, rename, Create PDF, combine">Manage</button></div>
  <div class="mx-fchips" id="mxFolders" role="group" aria-label="Folders">${chip('','All files',rows?rows.length:0,false)}${chip('/','Main folder',cnt(''),true)}${names.map(f=>chip(f,f,cnt(f),true)).join('')}</div>${body}</section>`;
 }
@@ -5612,10 +5618,10 @@ async function stCreateSheet(){
  if(btn){btn.disabled=true;btn.textContent='Creating…';}
  try{
   await saveSettleCard(true);
-  const m=getMatter(mcMatter().id);const d=stSheetData(m,b);const cloud=state.mode==='cloud';
-  const stem=safeName(todayISO()+' Settlement adjustment sheet - '+(m.number||''));
-  const save=async(ext,blob,label)=>{const name=cloud?stem+ext:fsUniqueLocalName(getMatter(m.id),stem+ext);
-   return await addMatterFile(m.id,name,blob,'Settlement adjustment sheet',cloud?{subfolder:'Settlement',noOverwrite:true,sheet:label}:{sheet:label});};
+  const m=getMatter(mcMatter().id);const d=stSheetData(m,b);
+  const stem=safeName('Settlement adjustment sheet - '+(m.number||'')); /* 2.10.6: no date in the name */
+  const save=async(ext,blob,label)=>{ /* 2.10.6: addMatterFile adds " (2)" if taken, in SharePoint and in this browser */
+   return await addMatterFile(m.id,stem+ext,blob,'Settlement adjustment sheet',{subfolder:'Settlement',noOverwrite:true,sheet:label});};
   const docx=await save('.docx',stSheetDocx(d),'word');const pdf=await save('.pdf',stSheetPdf(d),'pdf');
   await mcSave({},x=>{x.settle=x.settle||{};x.settle.lastSheet={docxId:docx.id,pdfId:pdf.id,at:Date.now()};},'Settlement adjustment sheet created (guide only): '+docx.name+' and '+pdf.name+'.');
   if(typeof syncDraftDocs==='function')syncDraftDocs(m.id);
@@ -5742,7 +5748,7 @@ function openContactModal(c,ctx){
    <div><label class="f" for="aEaFile">Easy AML report (PDF)</label><input type="file" id="aEaFile" accept="application/pdf,.pdf"></div>
    <div><label class="f" for="aEaMatter">Save in the Client folder of</label><select id="aEaMatter">${eaMatterOpts}</select></div>
   </div>
-  <div class="hint" id="aEaHint">${eaMatters.length?'Saved to the matter’s Client folder as “Easy AML report - '+esc(x.name||'name')+' (date).pdf”. An existing file is never overwritten – you will be asked for another name.':'Link this contact to a matter first (or open it from the matter), then attach the report.'}</div>
+  <div class="hint" id="aEaHint">${eaMatters.length?'Saved to the matter’s Client folder as “Easy AML report - '+esc(x.name||'name')+'.pdf”. An existing file is never overwritten – you will be asked for another name.':'Link this contact to a matter first (or open it from the matter), then attach the report.'}</div>
   ${(a.reports||[]).length?`<div class="hint" id="aEaSaved">Reports saved: ${(a.reports||[]).map(r=>esc(r.name)+(r.matter?' ('+esc(r.matter)+')':'')+' – '+esc(fmtStamp(r.at))).join('; ')}</div>`:''}
  </div>
  <table id="idDocs" style="margin-top:8px"><thead><tr><th>ID document</th><th>Number</th><th>Issued by</th><th>Expiry</th></tr></thead><tbody>${docs.map((d,i)=>`<tr class="iddoc"><td><select class="dType"><option value="">—</option>${ID_TYPES.map(t=>`<option${d.type===t?' selected':''}>${esc(t)}</option>`).join('')}</select></td><td><input type="text" class="dNum" value="${esc(d.number||'')}" autocomplete="off"></td><td><input type="text" class="dIssuer" value="${esc(d.issuer||'')}" placeholder="e.g. Transport for NSW"></td><td><input type="date" class="dExpiry" id="dExpiry${i}" value="${esc(d.expiry||'')}"></td></tr>`).join('')}</tbody></table>
@@ -5833,8 +5839,7 @@ async function saveContactFromModal(){
  if(typeof faApplyToContact==='function'&&!faApplyToContact(base))return;
  Object.assign(base,{name,category:$('#cCat').value,company:$('#cCompany').value.trim(),phone:$('#cPhone').value.trim(),mobile:$('#cMobile').value.trim(),email,dob:dv('cDob'),address:$('#cAddress').value.trim(),salutation:$('#cSalutation').value.trim(),notes:$('#cNotes').value,aml});
  if(eaF){
-  const dt=(aml.date||todayISO()).split('-').reverse().join('-');
-  const nf=new File([eaF],safeName('Easy AML report - '+name+' ('+dt+').pdf'),{type:'application/pdf'});
+  const nf=new File([eaF],safeName('Easy AML report - '+name+'.pdf'),{type:'application/pdf'}); /* 2.10.6: no date in the name */
   const r=await dfUploadTo(eaMid,'Client',[nf],[],{source:'Easy AML report',noteHow:'as the Easy AML report'});
   if(r&&r.names&&r.names.length){const mm=getMatter(eaMid);aml.reports=(aml.reports||[]).concat([{name:r.names[0],matterId:eaMid,matter:mm?mm.number:'',folder:'Client',at:Date.now()}]);}
   else toast('The report was not saved – the contact was saved without it. Open the contact and try again.');
@@ -6156,6 +6161,7 @@ function viewSettingsBody(){
  ${hazlettsSettingsCard()}
  ${xeroSettingsCard()}
  ${contactsImportCard()}
+ ${renameDatesCard()}
  <div class="card"><h2>Backup</h2>
  <p>${state.mode==='local'?'Export a backup at least weekly. Save it somewhere that is itself backed up (for example OneDrive).':'Shared data is kept in SharePoint with version history. An export is still a useful extra copy.'}</p>
  <p>Last backup from this browser: <b>${s.lastBackup?fmtStamp(s.lastBackup):'never'}</b> · ${state.matters.length} matter(s), ${state.contacts.length} contact(s), ${state.precedents.length} precedent(s), ${state.tasks.length} task(s), ${state.memos.length} phone message(s).</p>
@@ -7609,6 +7615,46 @@ async function mergedPrecBody(p,m){
 function safeName(s){return String(s||'').replace(/[\\/:*?"<>|#%]+/g,'-').replace(/\s+/g,' ').trim().slice(0,120);}
 function defaultMatterFolder(m){return 'Matter Files/'+safeName(m.number+(m.address?' - '+m.address.split(',')[0]:''));}
 function matterFolder(m){return (m&&m.folder)||defaultMatterFolder(m);}
+/* ================= 2.10.6: no date stamps in document names =================
+   New files are named without a date ("Letter to client.docx", not "2026-12-08 Letter to client.docx"). If the name is already
+   taken in that folder, " (2)", " (3)" ... is added, so nothing is ever overwritten. Existing files are NOT renamed: the matter's
+   document lists only SHOW the name with a leading/trailing date stamp hidden (the stored name and the Date column stay as they are). */
+const DN_ISO='(?:19|20)\\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])';
+const DN_DMY='(?:0?[1-9]|[12]\\d|3[01])[-.](?:0?[1-9]|1[0-2])[-.](?:19|20)\\d{2}';
+const DN_LEAD=new RegExp('^(?:'+DN_ISO+'|'+DN_DMY+')(?:\\s*[-–—]\\s*|\\s+|\\s*_\\s*)');
+const DN_TAIL=new RegExp('(?:\\s*[-–—]\\s*|\\s+|\\s*_\\s*)(?:'+DN_ISO+'|'+DN_DMY+')$');
+const DN_TAIL_PAREN=new RegExp('\\s*\\((?:'+DN_ISO+'|'+DN_DMY+')\\)$');
+function dnSplitExt(n){n=String(n||'');const m=/^(.+?)(\.[A-Za-z0-9]{1,5})$/.exec(n);return m?{stem:m[1],ext:m[2]}:{stem:n,ext:''};}
+function displayDocName(name){
+ const {stem,ext}=dnSplitExt(name);let s=stem,prev=null;
+ while(s!==prev){prev=s;s=s.replace(DN_LEAD,'').replace(DN_TAIL,'').replace(DN_TAIL_PAREN,'').trim();}
+ if(!s||!/[A-Za-z]/.test(s))return String(name||''); /* never hide a name that is only a date or a number */
+ return s+ext;
+}
+function dnNameHtml(name){const shown=displayDocName(name);return shown===name?esc(name):`<span class="dn-shown" data-fullname="${esc(name)}" title="${esc(name)}">${esc(shown)}</span>`;}
+/* names already used in one folder of a matter (lower case). Shared: SharePoint folder listing. This browser: stored files + the matter's document records. */
+async function dnTakenNames(m,dir){
+ const out=new Set();const base=String(dir||'').replace(/\/+$/,'')+'/';
+ const add=p=>{p=String(p||'');if(p.toLowerCase().indexOf(base.toLowerCase())!==0)return;const rest=p.slice(base.length);if(rest&&rest.indexOf('/')<0)out.add(rest.toLowerCase());};
+ if(STORE===GraphStore&&typeof GraphStore.listChildren==='function'){try{(await GraphStore.listChildren(dir)).forEach(k=>out.add(String(k.name||'').toLowerCase()));}catch(e){}}
+ else if(typeof STORE.allFiles==='function'){try{(await STORE.allFiles()).forEach(f=>add(f.path));}catch(e){}}
+ ((m&&m.documents)||[]).forEach(d=>add(d.path));
+ ((m&&m.correspondence)||[]).forEach(c=>add(c.path));
+ return out;
+}
+/* a free stem (no extension handling): "Subject", "Subject (2)", ... checking stem+each ext */
+function dnFreeStem(stem,taken,exts){
+ stem=safeName(stem)||'email';
+ for(let n=1;n<500;n++){const s=n===1?stem:stem+' ('+n+')';if(!(exts||['']).some(e=>taken.has((s+e).toLowerCase())))return s;}
+ return stem+' ('+Date.now()+')';
+}
+/* "name.docx" if free, else "name (2).docx", "name (3).docx" ... ; exts = other extensions that share the stem (e.g. the .json copy of an email) */
+function dnFreeName(name,taken,exts){
+ const clean=safeName(name)||'document';const {stem,ext}=dnSplitExt(clean);const all=[ext].concat(exts||[]);
+ const used=n=>all.some(e=>taken.has((n+e).toLowerCase()));
+ for(let n=1;n<500;n++){const s=n===1?stem:stem+' ('+n+')';if(!used(s))return s+ext;}
+ return stem+' ('+Date.now()+')'+ext;
+}
 async function precedentBuffer(p){if(p.kind==='docx'){if(p.seed&&!p.filePath)return b64ToBlob(seedB64(p.seed)).arrayBuffer();return (await STORE.getFile(p.filePath)).arrayBuffer();}return textToDocx(p.body||'',p.name);}
 function seedB64(id){const s=(window.STARTER_PRECEDENTS||[]).find(x=>x.id===id);return s?s.b64:'';}
 
@@ -7882,7 +7928,7 @@ function tabDocs(b){
  <p class="hint">Stored in SharePoint under ${esc(GraphStore.root+'/'+matterFolder(m))}. <b>Preview</b> shows it here. <b>Edit in browser</b> opens Word for the web; <b>Open in Word app</b> opens desktop Word. Every save goes straight back into this SharePoint folder, never onto this computer.</p></div>`
  :`<div class="card"><div class="row"><h2 style="margin:0">Matter documents</h2><span class="spacer"></span><label class="btn sec sm">Upload file(s)<input type="file" id="docUpload" multiple hidden></label></div>
  <div style="margin-top:10px">${fsDropZone('docs')}</div>
- ${docs.length?`<table id="docTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${esc(d.name)}${d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td>${esc(d.source||'')}</td><td class="hint">${esc(fmtStamp(d.at))}${d.by?' · '+esc(d.by):''}</td><td class="num"><button class="btn sec sm" data-act="dlDoc" data-id="${d.id}">Download</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No documents yet.</div>'}
+ ${docs.length?`<table id="docTable" style="margin-top:10px"><thead><tr><th>Name</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${dnNameHtml(d.name)}${d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td>${esc(d.source||'')}</td><td class="hint">${esc(fmtStamp(d.at))}${d.by?' · '+esc(d.by):''}</td><td class="num"><button class="btn sec sm" data-act="dlDoc" data-id="${d.id}">Download</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No documents yet.</div>'}
  <p class="hint">Files are stored in this browser (local mode). In shared mode letters are saved to SharePoint and opened in Word instead of being downloaded.</p></div>`}`;
  const up=$('#docUpload');if(up)up.addEventListener('change',()=>fsOnPick(m.id,up));
  if(cloud)loadSpDocs(m.id);
@@ -7894,7 +7940,7 @@ async function loadSpDocs(mid){
  spDocs={mid,items};const box=$('#spDocs');if(!box||!draft||draft.id!==mid)return;
  const recs=(m.documents||[]);
  box.innerHTML=items.length?`<table id="spDocTable"><thead><tr><th>Name</th><th>Modified</th><th>Modified by</th><th></th></tr></thead><tbody>${items.map(it=>{const d=recs.find(x=>x.itemId===it.id);const by=it.lastModifiedBy&&it.lastModifiedBy.user?(it.lastModifiedBy.user.displayName||it.lastModifiedBy.user.email||''):'';
-  return `<tr data-item="${esc(it.id)}"><td><b>${esc(it.name)}</b>${it._folder?` <span class="hint">in ${esc(it._folder)}</span>`:''}${d&&d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td class="hint">${it.lastModifiedDateTime?esc(fmtStamp(Date.parse(it.lastModifiedDateTime))):''}</td><td class="hint">${esc(by)}</td>
+  return `<tr data-item="${esc(it.id)}"><td><b>${dnNameHtml(it.name)}</b>${it._folder?` <span class="hint">in ${esc(it._folder)}</span>`:''}${d&&d.missing&&d.missing.length?` <span class="badge red" title="${esc(d.missing.join(', '))}">${d.missing.length} missing field(s)</span>`:''}</td><td class="hint">${it.lastModifiedDateTime?esc(fmtStamp(Date.parse(it.lastModifiedDateTime))):''}</td><td class="hint">${esc(by)}</td>
   <td class="num">${openButtons(it)} <button class="btn sec sm" data-act="spAttach" data-item="${esc(it.id)}">Email</button> <button class="btn sec sm" data-act="spRename" data-item="${esc(it.id)}">Rename</button> <button class="btn danger sm" data-act="spDelete" data-item="${esc(it.id)}">Delete</button></td></tr>`;}).join('')}</tbody></table>`:'<div class="empty">No letters or documents in this matter\'s SharePoint folder yet.</div>';
 }
 function spItem(id){return spDocs.items.find(x=>x.id===id);}
@@ -7917,7 +7963,9 @@ function syncDraftDocs(mid){const s=getMatter(mid);if(draft&&draft.id===mid&&s){
 /* the folder a matter's files live in; pinned on the matter so a later change of number or address keeps files connected */
 async function addMatterFile(mid,name,blob,source,extra){
  const m=getMatter(mid);const folder=matterFolder(m);const sub=extra&&extra.subfolder;
- const path=folder+'/'+(sub?sub+'/':'')+safeName(name);
+ let path=folder+'/'+(sub?sub+'/':'')+safeName(name);
+ if(STORE!==GraphStore&&extra&&extra.noOverwrite){ /* 2.10.6: this browser: never overwrite - " (2)", " (3)" like SharePoint putNew */
+  const dir=folder+(sub?'/'+sub:'');const free=dnFreeName(safeName(name),await dnTakenNames(m,dir));path=dir+'/'+free;name=free;}
  const r=(STORE===GraphStore&&extra&&extra.noOverwrite)?await GraphStore.putNew(path,blob):await STORE.putFile(path,blob);
  const ex=Object.assign({},extra||{});delete ex.subfolder;delete ex.noOverwrite;delete ex.note;
  const doc=Object.assign({id:uid(),name:r.name||safeName(name),path:r.path||path,webUrl:r.webUrl||null,itemId:r.itemId||null,size:blob.size,type:blob.type,source,at:Date.now(),by:state.me.name},ex);
@@ -7927,7 +7975,7 @@ async function addMatterFile(mid,name,blob,source,extra){
  return Object.assign({},doc,{item:r.item||null});
 }
 function missingHtml(missing){return missing.length?`<div class="errbox"><b>${missing.length} field(s) have no value in this matter</b> and will be highlighted in yellow as «MISSING: …» in the document: ${missing.map(k=>`<span class="mono">{{${esc(k)}}}</span>${FIELD_KEYS.has(k)?'':' (unknown field)'}`).join(', ')}</div>`:'<div class="okbox">All fields in this precedent have values.</div>';}
-function letterFileName(p){return safeName(todayISO()+' '+p.name.replace(/\s*[–—]\s*/g,' - '))+'.docx';}
+function letterFileName(p){return safeName(p.name.replace(/\s*[–—]\s*/g,' - '))+'.docx';} /* 2.10.6: no date in the name */
 async function generateDoc(mid,pid,save){
  const m=getMatter(mid)||draft;const p=getRec('precedents',pid);const vals=fieldValues(m);
  const buf=await precedentBuffer(p);const r=mergeDocx(buf,vals);
@@ -7938,9 +7986,10 @@ async function generateDoc(mid,pid,save){
   await mutateRec('matters',m.id,x=>{x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note(doc.name)});});syncDraftDocs(m.id);
   return Object.assign(r,{doc});
  }
- const name=safeName(p.name+' - '+m.number+' - '+todayISO())+'.docx';
+ let name=safeName(p.name+' - '+m.number)+'.docx'; /* 2.10.6: no date in the name */
+ if(save)name=dnFreeName(name,await dnTakenNames(m,matterFolder(m))); /* never overwrite: " (2)", " (3)" */
  downloadBlob(r.blob,name);
- if(save){await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{missing:r.missing,precedentId:p.id,note:note(name)});}
+ if(save){await addMatterFile(m.id,name,r.blob,'Precedent: '+p.name,{missing:r.missing,precedentId:p.id,note:note(name),noOverwrite:true});}
  return r;
 }
 
@@ -8075,6 +8124,7 @@ function mpWire(b){
   if(tr.classList.contains('pl-folder')){e.preventDefault();mpQ='';inp.value='';mpGo(tr.getAttribute('data-path')||'');}
   else if(tr.dataset.id){e.preventDefault();Promise.resolve(mpCreate(tr.dataset.id)).catch(err=>alert('Something went wrong: '+(err&&err.message||err)));}});
 }
+
 window.AWMM_PREC={mergeDocx,precedentBuffer,fieldValues,docxFields,FIELD_KEYS,DOC_FILLS,mergeText};
 window.AWMM_NAMES={nameSplit,contactParts,contactFormal,contactInformal,formalFromParts,informalFromParts,nameBuild,adjNetInfo,adjDirInfo,adjBalanceInfo,adjItemInfo};
 window.AWMM_FEES={searchCostsValue,searchCostsManual,searchCostsFromTab,fieldValues,letterMoney};
@@ -8382,6 +8432,311 @@ document.addEventListener('click',function(e){
 },true);
 
 window.AWMM_PL={plGo,plApply,plPath:()=>plPath,plAddDocx,plMoveTo,plAskName,plNameTaken,plTouch,plCreatedBy,plModifiedBy};
+/* ================= 2.10.8: one-off tool - remove dates from EXISTING file names (Settings) =================
+   2.10.6/2.10.8 stopped adding dates to new file names. This renames the files already in SharePoint (matter folders only), once, slowly:
+   - Check first (dry run): lists old and new names and a count. Nothing is changed.
+   - Only a leading/trailing date (YYYY-MM-DD, DD-MM-YYYY, "(DD-MM-YYYY)") is removed - the same rule the document lists use (displayDocName).
+     A name with the date in the middle, or no date, is left alone. A name that would clash (already used in the folder, or two files would
+     get the same name) is skipped - together with the files that go with it (e.g. the .eml/.html/.json copies of one email).
+   - Each file is renamed IN PLACE by its SharePoint item id (so links by item id, version history and sharing stay), then the matter's records
+     (documents, correspondence, invoices ... any path / name / webUrl pointing at the file) are updated.
+   - A log of old -> new names is written to SharePoint (MatterManager/rename-log/remove-dates-<run>.json, next to - not inside - the matter data)
+     BEFORE each matter's files are renamed and again after, and can be downloaded. "Undo rename" reverses the latest run from that log.
+   - Slow and polite, like the 2.10.6 contact rebuild: one shared gate (Retry-After honoured by EVERY request, GRAPH_GATE), 1 request at a time with a
+     short gap, back-off on 429/503/504/network errors, stops itself after 3 requests in a row that Microsoft refuses. Stop button; Resume carries on.
+   Test hook: window.__AWMM_RENAME_OPTS={pauseMs,stallTries}. */
+var RND={running:false,stop:false,msg:'',mode:'',plan:null,run:null,waitUntil:0};
+const RND_DIR='rename-log';
+function rndOpts(){return Object.assign({pauseMs:400,stallTries:3},window.__AWMM_RENAME_OPTS||{});}
+function rndSleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function rndSay(t){RND.msg=t;const m=document.getElementById('renameDatesMsg');if(m)m.textContent=t;rndButtons();}
+function rndButtons(){
+ const set=(id,f)=>{const b=document.getElementById(id);if(b)f(b);};
+ set('btnRndCheck',b=>b.disabled=RND.running);set('btnRndStart',b=>b.disabled=RND.running||!(RND.plan&&RND.plan.items.length));
+ set('btnRndStop',b=>b.hidden=!RND.running||RND.stop||RND.mode==='log');set('btnRndResume',b=>b.disabled=RND.running);set('btnRndUndo',b=>b.disabled=RND.running);
+}
+function rndWaitTxt(){const left=RND.waitUntil?Math.round((RND.waitUntil-Date.now())/1000):0;return left>0?' · Microsoft 365 asked us to slow down – waiting '+left+' s':'';}
+function renameDatesCard(){
+ const cloud=state.mode==='cloud';
+ return `<div class="card" id="renameDatesCard"><h2>Remove dates from existing file names</h2>
+  <p>New files no longer get a date in their name. This one-off tool takes the date off the files already in SharePoint (for example <span class="mono">2026-12-08 Letter to client.docx</span> becomes <span class="mono">Letter to client.docx</span>). Press <b>Check</b> first: it lists every old and new name and changes nothing. Names that would clash, or where the date is not at the start or end, are skipped. A log of old and new names is saved so <b>Undo rename</b> can put them back.</p>
+  ${cloud?`<div class="row"><button class="btn sec" id="btnRndCheck" data-lib="rndCheck"${RND.running?' disabled':''}>Check (nothing is changed)</button><button class="btn" id="btnRndStart" data-lib="rndStart"${RND.running||!(RND.plan&&RND.plan.items.length)?' disabled':''}>Rename these files</button><button class="btn" id="btnRndStop" data-lib="rndStop"${RND.running&&!RND.stop?'':' hidden'}>Stop</button><button class="btn sec" id="btnRndResume" data-lib="rndResume"${RND.running?' disabled':''}>Resume</button><button class="btn sec" id="btnRndUndo" data-lib="rndUndo"${RND.running?' disabled':''}>Undo rename</button><button class="btn sec" id="btnRndLog" data-lib="rndLog">Download log</button></div>
+  <p class="hint" id="renameDatesMsg">${esc(RND.msg||'Not run yet. It goes slowly and waits whenever Microsoft 365 asks it to – keep this tab open while it runs.')}</p>
+  <div id="renameDatesPlan">${rndPlanHtml()}</div>`:'<p class="hint">Sign in to shared mode (SharePoint) to use this tool.</p>'}
+ </div>`;
+}
+function rndPlanHtml(){
+ const p=RND.plan;if(!p)return '';
+ const rows=p.items.slice(0,200).map(it=>`<tr><td>${esc(it.number||'')}</td><td>${esc(it.dir.split('/').slice(2).join('/')||'(matter folder)')}</td><td class="mono">${esc(it.old)}</td><td class="mono">${esc(it.new)}</td></tr>`).join('');
+ const sk=p.skipped.slice(0,60).map(it=>`<tr><td>${esc(it.number||'')}</td><td class="mono">${esc(it.name)}</td><td>${esc(it.reason)}</td></tr>`).join('');
+ return `<p><b>${p.items.length}</b> file(s) in <b>${new Set(p.items.map(i=>i.matterId)).size}</b> matter(s) would be renamed. ${p.skipped.length} left as they are. (${p.files} files in ${p.matters} matter folders checked.)${p.items.length?' <a href="#" data-lib="rndList">Download the full list</a>':''}</p>
+  ${p.items.length?`<div style="max-height:280px;overflow:auto;border:1px solid var(--line)"><table class="tbl"><thead><tr><th>Matter</th><th>Folder</th><th>Old name</th><th>New name</th></tr></thead><tbody>${rows}</tbody></table></div>${p.items.length>200?'<p class="hint">Showing the first 200. The download has all of them.</p>':''}`:''}
+  ${p.skipped.length?`<details style="margin-top:8px"><summary>${p.skipped.length} left as they are (clash, or date not at the start/end)</summary><div style="max-height:200px;overflow:auto"><table class="tbl"><thead><tr><th>Matter</th><th>Name</th><th>Why</th></tr></thead><tbody>${sk}</tbody></table></div></details>`:''}`;
+}
+function rndRenderPlan(){const d=document.getElementById('renameDatesPlan');if(d)d.innerHTML=rndPlanHtml();rndButtons();}
+/* ---- names ---- */
+function rndNewName(name){if(/^(~\$|\.)/.test(name))return null;const n=displayDocName(name);return n&&n!==name?n:null;}
+const RND_MID=new RegExp('(^|[^\\d])(?:'+DN_ISO+'|'+DN_DMY+')(?![\\d])');
+/* plan one folder: returns nothing, pushes onto items / skipped */
+function rndPlanDir(m,rel,kids,items,skipped){
+ const files=kids.filter(k=>!k.folder);const existing=new Set(files.map(f=>f.name.toLowerCase()));const cand=[];
+ files.forEach(f=>{const nn=rndNewName(f.name);if(nn)cand.push({f,nn});else if(!/^(~\$|\.)/.test(f.name)&&RND_MID.test(dnSplitExt(f.name).stem))skipped.push({matterId:m.id,number:m.number,dir:rel,name:f.name,reason:'The date is not at the start or end of the name - left as it is'});});
+ const target={};cand.forEach(c=>{const k=c.nn.toLowerCase();(target[k]=target[k]||[]).push(c);});
+ const stemOf=n=>dnSplitExt(n).stem.toLowerCase();const bad=new Set(),why={};
+ cand.forEach(c=>{const k=c.nn.toLowerCase();const s=stemOf(c.f.name);
+  if(existing.has(k)){bad.add(s);why[s]='A file called "'+c.nn+'" is already in this folder';}
+  else if(target[k].length>1){bad.add(s);why[s]='Two files would both be called "'+c.nn+'"';}});
+ cand.forEach(c=>{const s=stemOf(c.f.name);
+  if(bad.has(s))skipped.push({matterId:m.id,number:m.number,dir:rel,name:c.f.name,reason:why[s]||'Goes together with a file that cannot be renamed'});
+  else items.push({matterId:m.id,number:m.number,dir:rel,itemId:c.f.id,old:c.f.name,new:c.nn});});
+ /* a file whose group-mate clashed is reported via the same stem */
+}
+/* ---- environment: one gate for every request, paced ---- */
+function rndEnv(){
+ const Imp=window.AwmmContactImport;if(!Imp||!Imp.makeGate)throw new Error('The importer module is not loaded.');
+ const o=rndOpts();
+ const G=Imp.makeGate({sleep:rndSleep,shouldStop:()=>RND.stop,onWait:ms=>{RND.waitUntil=Date.now()+ms;}});
+ const gg=Imp.gentleGraph(graph,G,6);GRAPH_GATE=G;
+ const env={G,gg,o,busy:0,
+  async call(method,url,opt){
+   await G.wait();if(o.pauseMs)await rndSleep(o.pauseMs);
+   try{const r=await gg(method,url,opt);env.busy=0;return r;}
+   catch(e){const st=e&&e.status;if(st===429||st===503||st===504||Imp.isNetErr(e)){env.busy++;if(env.busy>=o.stallTries)e.stalled=true;}else env.busy=0;throw e;}
+  },
+  async list(rel){
+   let url=GraphStore.itemUrl(rel)+':/children?$top=999&$select=id,name,folder,size';const out=[];
+   while(url){const r=await env.call('GET',url,{allow404:true});if(r.status===404)return out;const j=await r.json();out.push(...(j.value||[]));url=j['@odata.nextLink']||null;}
+   return out;
+  },
+  rename(id,name){return env.call('PATCH','/drives/'+GraphStore.driveId+'/items/'+encodeURIComponent(id)+'?@microsoft.graph.conflictBehavior=fail',{body:{name},conflict409:true});},
+  item(id){return env.call('GET','/drives/'+GraphStore.driveId+'/items/'+encodeURIComponent(id)+'?$select=id,name',{allow404:true});}
+ };
+ return env;
+}
+function rndEnd(){GRAPH_GATE=null;RND.running=false;RND.stop=false;RND.waitUntil=0;rndButtons();}
+/* ---- dry run ---- */
+async function rndScan(env){
+ const items=[],skipped=[];let files=0;const ms=(state.matters||[]).filter(m=>m.number||m.folder);
+ for(let i=0;i<ms.length;i++){
+  if(RND.stop)return null;const m=ms[i];const root=matterFolder(m);const dirs=[];
+  const walk=async(rel,depth)=>{const kids=await env.list(rel);dirs.push({rel,kids});if(depth<3)for(const k of kids.filter(x=>x.folder)){if(RND.stop)return;await walk(rel+'/'+k.name,depth+1);}};
+  await walk(root,0);
+  dirs.forEach(d=>{files+=d.kids.filter(k=>!k.folder).length;rndPlanDir(m,d.rel,d.kids,items,skipped);});
+  rndSay('Checking matter folders: '+(i+1)+' of '+ms.length+' · '+items.length+' file(s) to rename so far'+rndWaitTxt()+' · keep this tab open.');
+ }
+ return {items,skipped,files,matters:ms.length,at:Date.now()};
+}
+async function rndCheck(){
+ if(RND.running){rndSay(RND.msg||'Already running…');return;}
+ if(state.mode!=='cloud'){alert('Sign in to shared mode first.');return;}
+ RND.running=true;RND.stop=false;RND.mode='check';let env;
+ try{
+  env=rndEnv();rndSay('Checking matter folders… (nothing is changed)');
+  const plan=await rndScan(env);
+  if(!plan){rndSay('Stopped. Nothing was changed.');return;}
+  RND.plan=plan;rndRenderPlan();
+  rndSay('Checked '+plan.files+' file(s) in '+plan.matters+' matter folder(s). '+plan.items.length+' would be renamed, '+plan.skipped.length+' left as they are. Nothing has been changed.');
+ }catch(e){rndSay(e&&e.stalled?'Stopped: Microsoft 365 is refusing requests right now. Nothing was changed. Try again later.':'Did not finish: '+((e&&e.message)||e)+' Nothing was changed.');}
+ finally{rndEnd();}
+}
+/* ---- log ---- */
+function rndRunId(){return new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);}
+function rndLogPath(run){return RND_DIR+'/remove-dates-'+run.runId+'.json';}
+async function rndSave(env,run){
+ await G_pace(env);run.saved=Date.now();
+ await GraphStore.putFile(rndLogPath(run),new Blob([JSON.stringify(run)],{type:'application/json'}));
+}
+async function G_pace(env){await env.G.wait();if(env.o.pauseMs)await rndSleep(env.o.pauseMs);}
+function rndCounts(run){const c={renamed:0,undone:0,failed:0};(run.entries||[]).forEach(e=>{if(e.s==='r')c.renamed++;else if(e.s==='u')c.undone++;else if(e.s==='x')c.failed++;});return c;}
+async function rndReadRun(env,name){
+ const r=await env.call('GET',GraphStore.itemUrl(RND_DIR+'/'+name)+'?$select=id,name,@microsoft.graph.downloadUrl',{allow404:true});if(r.status===404)return null;
+ const it=await r.json();const c=await GraphStore.download(it);return await c.json();
+}
+async function rndRuns(env,max){
+ const kids=(await env.list(RND_DIR)).filter(k=>!k.folder&&/^remove-dates-.+\.json$/.test(k.name)).sort((a,b)=>b.name.localeCompare(a.name)).slice(0,max||10);
+ return kids.map(k=>k.name);
+}
+async function rndFindRun(env,pred){for(const n of await rndRuns(env,10)){const run=await rndReadRun(env,n);if(run&&pred(run))return run;}return null;}
+/* ---- matter records: point every path / name / webUrl at the new name ---- */
+function rndUrl(url,from,to){
+ if(typeof url!=='string')return url;const qi=url.indexOf('?');const base=qi<0?url:url.slice(0,qi),q=qi<0?'':url.slice(qi);let dec=base;try{dec=decodeURIComponent(base);}catch(e){}
+ if(dec.slice(-(from.length+1))!=='/'+from)return url;return base.slice(0,base.lastIndexOf('/')+1)+encodeURIComponent(to)+q;
+}
+function rndRelink(rec,pairs){
+ let n=0;const root=(typeof GraphStore!=='undefined'&&GraphStore.root)||'MatterManager';
+ const walk=o=>{
+  if(Array.isArray(o)){o.forEach(walk);return;}if(!o||typeof o!=='object')return;
+  Object.keys(o).forEach(k=>{const v=o[k];
+   if(typeof v==='string'&&/path$/i.test(k)){
+    const p=pairs.find(q=>v===q.dir+'/'+q.from||v===root+'/'+q.dir+'/'+q.from);
+    if(p){const pre=k.slice(0,-4);o[k]=v.slice(0,v.length-p.from.length)+p.to;n++;
+     const nk=pre?pre+'Name':'name',uk=pre?pre+'WebUrl':'webUrl';if(o[nk]===p.from)o[nk]=p.to;if(typeof o[uk]==='string')o[uk]=rndUrl(o[uk],p.from,p.to);}
+   }else if(v&&typeof v==='object')walk(v);});
+ };
+ walk(rec);return n;
+}
+async function rndFixLinks(mid,pairs){
+ const cur=getMatter(mid);if(!cur||!pairs.length)return 0;
+ if(!rndRelink(clone(cur),pairs))return 0;
+ let n=0;await mutateRec('matters',mid,x=>{n=rndRelink(x,pairs);});return n;
+}
+/* write-ahead: entries are saved as 'p' (pending) before they are renamed; on resume they are checked against SharePoint */
+async function rndReconcile(env,run){
+ for(const e of run.entries){
+  if(RND.stop)break;if(e.s!=='p'&&e.u!=='p')continue;
+  const r=await env.item(e.i);
+  if(r.status===404){e.s=e.s==='p'?'x':e.s;e.err='File no longer there';delete e.u;continue;}
+  const j=await r.json();
+  if(e.s==='p'){if(j.name===e.n){e.s='r';e.l=0;}else e.drop=1;}
+  else{if(j.name===e.o){e.s='u';e.ul=0;}delete e.u;}
+ }
+ run.entries=run.entries.filter(e=>!e.drop);
+ await rndRepairLinks(env,run);
+}
+async function rndRepairLinks(env,run){
+ const byM=new Map();run.entries.forEach(e=>{if((e.s==='r'&&e.l===0)||(e.s==='u'&&e.ul===0)){if(!byM.has(e.m))byM.set(e.m,[]);byM.get(e.m).push(e);}});
+ for(const [mid,es] of byM){
+  if(RND.stop)break;await G_pace(env);
+  const pairs=es.map(e=>e.s==='r'?{dir:e.d,from:e.o,to:e.n}:{dir:e.d,from:e.n,to:e.o});
+  await rndFixLinks(mid,pairs);es.forEach(e=>{if(e.s==='r')e.l=1;else e.ul=1;});
+ }
+ if(byM.size)await rndSave(env,run);
+}
+/* ---- rename ---- */
+async function rndExecRename(env,run,items){
+ const byM=new Map();items.forEach(it=>{if(!byM.has(it.matterId))byM.set(it.matterId,[]);byM.get(it.matterId).push(it);});
+ const base=run.entries.filter(e=>e.s==='r').length,total=base+items.length;let stalled=null;
+ run.status='running';
+ for(const [mid,list] of byM){
+  if(RND.stop||stalled)break;
+  const entries=list.map(it=>({m:mid,i:it.itemId,d:it.dir,o:it.old,n:it.new,s:'p',num:it.number}));
+  run.entries.push(...entries);await rndSave(env,run);
+  try{
+   for(const e of entries){
+    if(RND.stop||stalled)break;e.t=1;
+    try{await env.rename(e.i,e.n);e.s='r';e.l=0;}
+    catch(x){if(x&&x.stalled){stalled=x;break;}
+     if(x&&x.status===409){e.s='x';e.err='A file with that name already exists';}
+     else if(x&&x.status===404){e.s='x';e.err='File not found';}
+     else{e.s='x';e.err=String((x&&x.message)||x).slice(0,160);}}
+    rndSay('Renamed '+run.entries.filter(z=>z.s==='r').length+' of '+total+' file(s)'+(run.entries.some(z=>z.s==='x')?' ('+run.entries.filter(z=>z.s==='x').length+' not renamed)':'')+rndWaitTxt()+' · keep this tab open.');
+   }
+  }finally{
+   run.entries=run.entries.filter(e=>!(e.s==='p'&&!e.t));entries.forEach(e=>{if(e.s!=='p')delete e.t;});
+   const done=entries.filter(e=>e.s==='r'&&e.l===0);
+   try{if(done.length){await rndFixLinks(mid,done.map(e=>({dir:e.d,from:e.o,to:e.n})));done.forEach(e=>{e.l=1;});}}catch(err){run.linkError=String(err&&err.message||err).slice(0,200);}
+   try{await rndSave(env,run);}catch(err){console.warn('rename log save',err);}
+  }
+ }
+ if(stalled)throw stalled;
+}
+function rndNewRun(){return {version:1,kind:'rename-dates-log',runId:rndRunId(),startedAt:Date.now(),startedAtText:new Date().toLocaleString('en-AU',{timeZone:'Australia/Sydney'})+' (Sydney)',by:(state.me&&(state.me.name||state.me.email))||'',status:'running',skipped:[],entries:[]};}
+async function rndStart(){
+ if(RND.running){rndSay(RND.msg||'Already running…');return;}
+ const plan=RND.plan;if(!plan||!plan.items.length){alert('Press Check first.');return;}
+ const nM=new Set(plan.items.map(i=>i.matterId)).size;
+ if(!confirm('Rename '+plan.items.length+' file(s) in '+nM+' matter(s) in SharePoint, taking the date off the name?\n\nIt goes slowly (and waits whenever Microsoft 365 asks it to), so keep this tab open. Only the names change - never the contents. A log of old and new names is saved, and Undo rename can reverse it. You can press Stop and Resume later.'))return;
+ RND.running=true;RND.stop=false;RND.mode='rename';let env,run=null;
+ try{
+  env=rndEnv();run=rndNewRun();run.skipped=plan.skipped.slice(0,2000);RND.run=run;
+  rndSay('Starting… (log: '+rndLogPath(run)+')');
+  await rndExecRename(env,run,plan.items);
+  run.status=RND.stop?'stopped':'done';run.finishedAt=Date.now();await rndSave(env,run);
+  const c=rndCounts(run);RND.plan=null;rndRenderPlan();
+  rndSay((RND.stop?'Stopped. ':'Done. ')+'Renamed '+c.renamed+' file(s)'+(c.failed?'; '+c.failed+' could not be renamed (see the log)':'')+'. Log saved in SharePoint ('+rndLogPath(run)+').'+(RND.stop?' Press Resume to carry on.':' Undo rename can reverse it.'));
+  if(!RND.stop)toast('Dates removed from '+c.renamed+' file names');
+ }catch(e){
+  if(run){run.status='stopped';try{await rndSave(env,run);}catch(x){}}
+  rndSay(e&&e.stalled?'Stopped: Microsoft 365 is refusing requests right now. '+rndCounts(run).renamed+' file(s) were renamed and logged. Press Resume later to carry on.':'Did not finish: '+((e&&e.message)||e)+' '+(run?rndCounts(run).renamed+' file(s) were renamed and logged. Press Resume to carry on.':''));
+ }finally{rndEnd();}
+}
+async function rndResume(){
+ if(RND.running){rndSay(RND.msg||'Already running…');return;}
+ if(state.mode!=='cloud'){alert('Sign in to shared mode first.');return;}
+ RND.running=true;RND.stop=false;RND.mode='rename';let env,run=null;
+ try{
+  env=rndEnv();rndSay('Looking for an unfinished run…');
+  run=await rndFindRun(env,r=>/^(running|stopped|undoing|undo-stopped)$/.test(r.status));
+  if(!run){rndSay('Nothing to resume. Press Check to look for files with dates.');return;}
+  RND.run=run;await rndReconcile(env,run);
+  if(/^undo/.test(run.status)){rndSay('Resuming the undo…');await rndExecUndo(env,run);run.status=RND.stop?'undo-stopped':'undone';run.undoFinishedAt=Date.now();await rndSave(env,run);const c=rndCounts(run);rndSay((RND.stop?'Stopped. ':'Done. ')+c.undone+' file(s) put back to their old names.'+(RND.stop?' Press Resume to carry on.':''));return;}
+  rndSay('Resuming: checking the folders again…');
+  const plan=await rndScan(env);if(!plan){rndSay('Stopped. Nothing more was changed.');return;}
+  RND.plan=plan;rndRenderPlan();
+  await rndExecRename(env,run,plan.items);
+  run.status=RND.stop?'stopped':'done';run.finishedAt=Date.now();await rndSave(env,run);
+  const c=rndCounts(run);if(!RND.stop)RND.plan=null;rndRenderPlan();
+  rndSay((RND.stop?'Stopped. ':'Done. ')+'In total '+c.renamed+' file(s) renamed'+(c.failed?'; '+c.failed+' could not be renamed (see the log)':'')+'.'+(RND.stop?' Press Resume to carry on.':''));
+ }catch(e){
+  if(run){try{if(!/^undo/.test(run.status))run.status='stopped';else run.status='undo-stopped';await rndSave(env,run);}catch(x){}}
+  rndSay(e&&e.stalled?'Stopped: Microsoft 365 is refusing requests right now. Press Resume later to carry on.':'Did not finish: '+((e&&e.message)||e)+' Press Resume to carry on.');
+ }finally{rndEnd();}
+}
+/* ---- undo ---- */
+async function rndExecUndo(env,run){
+ const todo=run.entries.filter(e=>e.s==='r').reverse();const byM=new Map();todo.forEach(e=>{if(!byM.has(e.m))byM.set(e.m,[]);byM.get(e.m).push(e);});
+ const total=todo.length+run.entries.filter(e=>e.s==='u').length;let stalled=null;run.status='undoing';
+ for(const [mid,es] of byM){
+  if(RND.stop||stalled)break;es.forEach(e=>{e.u='p';});await rndSave(env,run);
+  try{
+   for(const e of es){
+    if(RND.stop||stalled)break;e.ut=1;
+    try{await env.rename(e.i,e.o);e.s='u';e.ul=0;delete e.u;}
+    catch(x){if(x&&x.stalled){stalled=x;break;}delete e.u;e.undoErr=x&&x.status===409?'The old name is already used by another file':String((x&&x.message)||x).slice(0,160);}
+    rndSay('Put back '+run.entries.filter(z=>z.s==='u').length+' of '+total+' file(s)'+rndWaitTxt()+' · keep this tab open.');
+   }
+  }finally{
+   es.forEach(e=>{if(e.u==='p'&&!e.ut)delete e.u;});   /* never attempted: not pending. The one that was in flight when Microsoft stalled stays pending and is checked on Resume. */
+   es.forEach(e=>{delete e.ut;});
+   const done=es.filter(e=>e.s==='u'&&e.ul===0);
+   try{if(done.length){await rndFixLinks(mid,done.map(e=>({dir:e.d,from:e.n,to:e.o})));done.forEach(e=>{e.ul=1;});}}catch(err){run.linkError=String(err&&err.message||err).slice(0,200);}
+   try{await rndSave(env,run);}catch(err){console.warn('rename log save',err);}
+  }
+ }
+ if(stalled)throw stalled;
+}
+async function rndUndo(){
+ if(RND.running){rndSay(RND.msg||'Already running…');return;}
+ if(state.mode!=='cloud'){alert('Sign in to shared mode first.');return;}
+ RND.running=true;RND.stop=false;RND.mode='undo';let env,run=null;
+ try{
+  env=rndEnv();rndSay('Finding the latest rename log…');
+  run=await rndFindRun(env,r=>(r.entries||[]).some(e=>e.s==='r'));
+  if(!run){rndSay('Nothing to undo: no renamed files found in the logs.');return;}
+  const n=run.entries.filter(e=>e.s==='r').length;
+  if(!confirm('Undo the rename from '+(run.startedAtText||run.runId)+'?\n\nThis puts '+n+' file(s) back to the names they had before (dates included) and updates the matter records to match. Files whose old name is now used by another file are left as they are. It goes slowly; keep this tab open.')){rndSay('Undo cancelled. Nothing was changed.');return;}
+  RND.run=run;await rndExecUndo(env,run);
+  run.status=RND.stop?'undo-stopped':'undone';run.undoFinishedAt=Date.now();await rndSave(env,run);
+  const c=rndCounts(run),left=run.entries.filter(e=>e.s==='r').length;
+  rndSay((RND.stop?'Stopped. ':'Done. ')+c.undone+' file(s) put back to their old names'+(left&&!RND.stop?'; '+left+' could not be (the old name is in use) - see the log':'')+'.'+(RND.stop?' Press Resume to carry on.':''));
+  if(!RND.stop)toast('Rename undone for '+c.undone+' file(s)');
+ }catch(e){
+  if(run){try{run.status='undo-stopped';await rndSave(env,run);}catch(x){}}
+  rndSay(e&&e.stalled?'Stopped: Microsoft 365 is refusing requests right now. Press Resume later to carry on with the undo.':'Did not finish: '+((e&&e.message)||e)+' Press Resume to carry on.');
+ }finally{rndEnd();}
+}
+async function rndDownloadLog(){
+ if(RND.running){rndSay((RND.msg||'')+' (the log is saved to SharePoint as it goes; download it when this finishes)');return;}
+ RND.running=true;RND.stop=false;RND.mode='log';let env;
+ try{
+  env=rndEnv();let run=RND.run;
+  const saved=await rndFindRun(env,()=>true);
+  run=saved||run;if(!run){rndSay('There is no rename log yet.');return;}
+  downloadBlob(new Blob([JSON.stringify(run,null,1)],{type:'application/json'}),'Matter-Manager-rename-dates-log-'+run.runId+'.json');
+  rndSay('Log downloaded ('+run.entries.length+' entries, run '+run.runId+').');
+ }catch(e){rndSay('Could not read the log: '+((e&&e.message)||e));}
+ finally{rndEnd();}
+}
+function rndDownloadList(){
+ const p=RND.plan;if(!p)return;
+ downloadBlob(new Blob([JSON.stringify({kind:'rename-dates-dry-run',at:p.at,files:p.files,matters:p.matters,toRename:p.items,leftAsTheyAre:p.skipped},null,1)],{type:'application/json'}),'Matter-Manager-rename-dates-list.json');
+}
+document.addEventListener('click',function(e){
+ const b=e.target.closest&&e.target.closest('[data-lib^=rnd]');if(!b)return;e.preventDefault();
+ const a=b.getAttribute('data-lib');
+ if(a==='rndStop'){if(RND.running){RND.stop=true;rndSay('Stopping… (finishing the file in progress and saving the log)');}return;}
+ if(a==='rndCheck')rndCheck();else if(a==='rndStart')rndStart();else if(a==='rndResume')rndResume();else if(a==='rndUndo')rndUndo();else if(a==='rndLog')rndDownloadLog();else if(a==='rndList')rndDownloadList();
+});
 /* ---- AC-45: Precedent library (Settings defaults, Import Auswide library, PDF forms, filing the firm precedents) ----
    The library lives in precedents-library/ next to the app (manifest.json + files). Import adds each Word letter / PDF form in its
    folder (shared storage), with Form No, created by and last modified from the manifest. Folders called _Old versions are hidden
@@ -10014,7 +10369,7 @@ async function saveEmailToMatter(mid,msgId,withAtt,opts){
  if((m.correspondence||[]).some(c=>c.internetMessageId&&c.internetMessageId===e.internetMessageId))return;
  const mime=await (await graph('GET','/me/messages/'+encodeURIComponent(msgId)+'/$value')).blob();
  const date=e.receivedDateTime||e.sentDateTime||new Date().toISOString();
- const base=emailsFolder(m)+'/'+safeName(date.slice(0,10)+' '+(e.subject||'email')).slice(0,100)+' '+uid().slice(-4);
+ const base=emailsFolder(m)+'/'+dnFreeStem(safeName(e.subject||'email').slice(0,100)||'email',await dnTakenNames(m,emailsFolder(m)),['.eml','.html','.json']); /* 2.10.6: no date, no random code; " (2)" if taken */
  const up=await STORE.putFile(base+'.eml',new Blob([mime],{type:'message/rfc822'}));
  const fromAddr=e.from&&e.from.emailAddress&&e.from.emailAddress.address||'';const hz=isHazlettsAddress(fromAddr);
  const attFolder=(opts&&opts.attFolder)||(hz?'Searches':'Emails');const toSearches=attFolder==='Searches';
@@ -10170,7 +10525,7 @@ async function mailCreateDraft(){
   const created=await (await graph('POST','/me/messages',{body:payload})).json();
   const entryHex=await outlookEntryHex(created.id); /* for the Outlook app link; '' if Graph could not translate it */
   const m=getMatter(draft.id);const rec={id:uid(),dir:'draft',subject:r.subject,from:state.me.name+' <'+state.me.email+'>',to:r.to.map(x=>x.email).join('; '),cc:r.cc.map(x=>x.email).join('; '),date:new Date().toISOString(),preview:r.bodyText.slice(0,200),bodyText:r.bodyText,attachments:r.atts.map(a=>a.name),graphId:created.id||null,entryHex:entryHex||'',webLink:(created.webLink||''),savedBy:state.me.name,savedAt:Date.now()};
-  const base=emailsFolder(m)+'/'+safeName(todayISO()+' DRAFT '+r.subject).slice(0,100)+' '+uid().slice(-4);
+  const base=emailsFolder(m)+'/'+dnFreeStem(safeName('DRAFT '+(r.subject||'email')).slice(0,100),await dnTakenNames(m,emailsFolder(m)),['.eml','.html','.json']); /* 2.10.6: no date, no random code; " (2)" if taken */
   try{
    let mime=null;
    if(created.id){try{mime=await (await graph('GET','/me/messages/'+encodeURIComponent(created.id)+'/$value')).blob();}catch(e){}}
@@ -11355,7 +11710,7 @@ function ptmFolders(m){
  add('Printed PDFs');DF_STD.forEach(add);((m&&m.docFolders)||[]).forEach(add);((m&&m.documents)||[]).forEach(d=>add(dfFolderOfPath(m,d.path)));
  return [...seen.values()];
 }
-function ptmDefaultName(title,m){return safeName(todayISO()+' '+String(title||'Printout').replace(/\s*[–—]\s*/g,' - ')+(m&&m.number?' - '+m.number:''));}
+function ptmDefaultName(title,m){return safeName(String(title||'Printout').replace(/\s*[–—]\s*/g,' - ')+(m&&m.number?' - '+m.number:''));} /* 2.10.6: no date in the name */
 function ptmFileStem(n){return String(n||'').replace(/\.pdf$/i,'');}
 function ptmUnique(m,sub,name){ /* local mode only: IndexedDB putFile would overwrite, so pick a free name */
  const base=matterFolder(m)+'/'+(sub?sub+'/':'');const taken=new Set((m.documents||[]).map(d=>String(d.path||'').toLowerCase()));
@@ -11423,7 +11778,7 @@ async function ptmSaveNow(){
    const cur=getMatter(m.id);const want=/\.pdf$/i.test(it.name)?it.name:it.name+'.pdf';
    const name=cloud?want:ptmUnique(cur,sub,want);
    const note=(d.kind==='print'?'Saved to the matter from Print: "':'PDF saved to the matter from another program: "')+want.replace(/\.pdf$/i,'')+'.pdf"'+(it.label&&d.kind==='print'?' ('+it.label+')':'')+(sub?' in the "'+sub+'" folder':'')+'.';
-   const doc=await addMatterFile(m.id,name,blob,d.kind==='print'?'Printed from Matter Manager':'PDF from another program',cloud?{subfolder:sub||undefined,noOverwrite:true,note,ptm:d.kind}:{subfolder:sub||undefined,note,ptm:d.kind});
+   const doc=await addMatterFile(m.id,name,blob,d.kind==='print'?'Printed from Matter Manager':'PDF from another program',{subfolder:sub||undefined,noOverwrite:true,note,ptm:d.kind} /* 2.10.6: this browser too never overwrites */);
    res.push({ok:true,asked:want,name:doc.name,path:doc.path});
   }catch(e){console.error(e);res.push({ok:false,asked:it.name,err:(e&&e.message)||String(e)});}
  }
@@ -11907,7 +12262,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.10-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.11-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
@@ -12490,7 +12845,7 @@ async function init(){
 actions.signIn=()=>AUTH.login();
 actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 /* Test hooks (used by automated tests only) */
-window.AWMM={folderPaths,precFolderOf,cleanFolderPath,previewFile,mutateRec,matterFolder,emailPreviewHtml,FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.9',appVersion:APP_VERSION,PWA,chooseAuthFlow,isStandaloneMode,pwaPlatform,AUTH,hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
+window.AWMM={rnd:RND,rndRelink,rndNewName,addMatterFile,displayDocName,dnFreeName,folderPaths,precFolderOf,cleanFolderPath,previewFile,mutateRec,matterFolder,emailPreviewHtml,FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.9',appVersion:APP_VERSION,PWA,chooseAuthFlow,isStandaloneMode,pwaPlatform,AUTH,hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
 pwaInit();
 init();
 })();
