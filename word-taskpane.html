@@ -1389,7 +1389,27 @@ const GraphStore={
   while(url){const r=await graph('GET',url,{allow404:true});if(r.status===404)return out;const j=await r.json();out.push(...(j.value||[]));url=j['@odata.nextLink']||null;}
   return out;
  },
- async download(item){const u=item['@microsoft.graph.downloadUrl'];if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET','/drives/'+this.driveId+'/items/'+item.id+'/content');},
+ async download(item){
+  /* 2.10.4: .json records: Microsoft Graph's /items/{id}/content answers with a 302 to download.aspx, which a browser cannot follow on a
+     request that carries Authorization (fetch fails), or can come back empty. An empty body counts as a failed read, never as content.
+     Other files keep the 2.10.3 order. */
+  const u=item['@microsoft.graph.downloadUrl'];
+  const isJson=/\.json$/i.test(item.name||'');
+  const contentUrl='/drives/'+this.driveId+'/items/'+item.id+'/content';
+  /* Order: Graph /content first (keeps the 2.10.3 throttle behaviour for normal reads), then the download link when Graph fails or
+     returns an empty body, then Graph /content once more. Only a read with real content is returned. */
+  if(isJson&&item.id){
+   const errs=[];
+   try{const c=await graph('GET',contentUrl);if((await c.clone().text()).trim())return c;errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}
+   let link=u;
+   if(!link){try{const m=await graph('GET','/drives/'+this.driveId+'/items/'+encodeURIComponent(item.id)+'?$select=id,@microsoft.graph.downloadUrl');link=(await m.json())['@microsoft.graph.downloadUrl'];}catch(e){errs.push(e.message||String(e));}}
+   if(link){
+    try{const r=await fetch(link);if(!r.ok)throw new Error('Download failed '+r.status);if((await r.clone().text()).trim())return r;errs.push('empty file from the download link');}catch(e){errs.push(e.message||String(e));}
+    try{const c=await graph('GET',contentUrl);if((await c.clone().text()).trim())return c;errs.push('empty file from Microsoft Graph');}catch(e){errs.push(e.message||String(e));}
+   }
+   const err=new Error('Could not read '+(item.name||'the file')+' ('+errs[errs.length-1]+')');err.readFailed=true;throw err;
+  }
+  if(u){const r=await fetch(u);if(!r.ok)throw new Error('Download failed '+r.status);return r;}return graph('GET',contentUrl);},
  isIndexName(name){return String(name||'').toLowerCase()==='_index.json';},
  async contactsIndexItem(){
   const r=await graph('GET',this.itemUrl('contacts/_index.json')+'?$select=id,name,eTag,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl',{allow404:true});
@@ -1397,8 +1417,10 @@ const GraphStore={
  },
  async getContactsIndex(){
   const item=await this.contactsIndexItem();if(!item)return null;
-  const c=await this.download(item);let rec;try{rec=await c.json();}catch(e){return null;}
-  if(!rec||rec.kind&&rec.kind!=='contacts-index'){/* still accept a well-formed contacts list */}
+  /* 2.10.4: a failed or empty read is an error, never "no index" (2.10.3 returned null here, which showed 0 contacts). */
+  const c=await this.download(item);const txt=await c.text();let rec=null;
+  try{rec=JSON.parse(txt);}catch(e){const err=new Error('The contact index could not be read ('+(txt.trim()?e.message:'empty file')+')');err.readFailed=true;throw err;}
+  if(!rec||typeof rec!=='object'||!Array.isArray(rec.contacts)){const err=new Error('The contact index could not be read (not a contacts index)');err.readFailed=true;throw err;}
   return {rec,etag:item.eTag,item};
  },
  async putContactsIndex(index){
@@ -1411,7 +1433,11 @@ const GraphStore={
   return this.putContactsIndex(Imp.buildIndex(list));
  },
  async loadContacts(){
-  const idx=await this.getContactsIndex();
+  /* 2.10.4: if the index file exists but cannot be read, say so and stop. Do not fall back to reading every contact file, and
+     never write the index from a partial read. A missing index file (404) still uses the old per-file path. */
+  let idx;
+  try{idx=await this.getContactsIndex();this.contactsReadError=null;}
+  catch(e){this.contactsReadError=e.message||String(e);this.contactsIndexEtag=null;this.contactsFolderCount=null;const err=new Error(this.contactsReadError);err.contactsReadFailed=true;throw err;}
   const indexed=idx&&idx.rec&&Array.isArray(idx.rec.contacts)?idx.rec.contacts.filter(c=>c&&c.id&&c.id!=='_index'):null;
   if(indexed&&indexed.length){
    this.contactsIndexEtag=idx.etag;
@@ -1448,7 +1474,7 @@ const GraphStore={
  async loadAll(){
   const out={};
   for(const k of KINDS){
-   if(k==='contacts')out[k]=await this.loadContacts();
+   if(k==='contacts'){try{out[k]=await this.loadContacts();}catch(e){if(!e.contactsReadFailed)throw e;out[k]=[];out.contactsReadError=e.message||String(e);}}
    else{const items=(await this.listChildren(k)).filter(i=>/\.json$/.test(i.name)&&!this.isIndexName(i.name));out[k]=await this.fetchRecords(items.map(i=>({id:i.name.replace(/\.json$/,''),etag:i.eTag,item:i})));}
   }
   const s=await this.getSettings();return {kinds:out,settings:s&&s.rec,settingsEtag:s&&s.etag};
@@ -1623,6 +1649,7 @@ function scheduleContactsIndexWrite(ms){
 }
 async function writeContactsIndexNow(){
  if(state.mode!=='cloud'||STORE!==GraphStore||!GraphStore.writeContactsIndexFrom)return;
+ if(state.contactsReadError){console.warn('contacts index: not rewritten because the contact index could not be read');return;}   /* 2.10.4 */
  try{await GraphStore.writeContactsIndexFrom(state.contacts);}catch(e){console.warn('contacts index',e);}
 }
 async function applyContactsIndex(idx,changedIds){
@@ -1657,15 +1684,20 @@ async function syncContacts(changedIds){
   scheduleContactsIndexWrite(0);
   return changed;
  }
- if(item.eTag===GraphStore.contactsIndexEtag)return 0;
- const idx=await GraphStore.getContactsIndex();
+ if(item.eTag===GraphStore.contactsIndexEtag&&!state.contactsReadError)return 0;
+ let idx;
+ try{idx=await GraphStore.getContactsIndex();state.contactsReadError=null;GraphStore.contactsReadError=null;}
+ catch(e){if(!e.readFailed&&!e.contactsReadFailed)throw e;state.contactsReadError=e.message||String(e);GraphStore.contactsReadError=state.contactsReadError;return 0;}   /* 2.10.4: keep the contacts on screen */
  return applyContactsIndex(idx,changedIds);
 }
 
 
 async function loadAll(){
  const d=await STORE.loadAll();
- KINDS.forEach(k=>{state[k]=[];state.etags[k]={};(d.kinds[k]||[]).forEach(x=>upsert(k,x.rec,x.etag));});
+ KINDS.forEach(k=>{
+  if(k==='contacts'&&d.kinds.contactsReadError)return;   /* 2.10.4: failed contact read: keep the contacts already on screen */
+  state[k]=[];state.etags[k]={};(d.kinds[k]||[]).forEach(x=>upsert(k,x.rec,x.etag));});
+ state.contactsReadError=d.kinds.contactsReadError||null;
  state.settings=Object.assign(clone(DEFAULT_SETTINGS),d.settings||{});state.settingsEtag=d.settingsEtag||null;
  state.lastSync=Date.now();
 }
