@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.7-pwa">
+<meta name="awmm-version" content="2.10.8-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1054,6 +1054,28 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
 .pl-pick .pl-toolbar .hint{font-size:12.5px}
 @media (pointer:coarse),(max-width:760px){.pl-table td{height:40px}}
 @media (max-width:760px){.pl-pathbar .pl-nav{min-width:44px}}
+
+/* ---- Clickable file stages (preview, 8 Dec 2026): click a stage chevron to go to its checklist steps ---- */
+.mx-stages li{padding:0}
+.mx-stages li:first-child{padding-left:0}
+.mx-stages .cs-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;margin:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;text-align:center;white-space:nowrap;cursor:pointer;padding:8px 18px 8px 26px}
+.mx-stages li:first-child .cs-btn{padding-left:16px}
+.mx-stages li:hover{background:#d3dced}
+.mx-stages li.done:hover{background:#b6c7e2}
+.mx-stages li.cur:hover{background:#e39a22}
+.mx-stages .cs-btn:focus{outline:none}
+.mx-stages .cs-btn:focus-visible{outline:3px solid var(--navy);outline-offset:-5px}
+.mx-stages li.cs-sel .cs-btn{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;font-weight:700}
+.cs-banner+.check{border-top:0}
+#checklist .check.cs-hit,.mx-cllist li.cs-hit{background:#fff4d6;box-shadow:inset 4px 0 0 var(--accent)}
+#checklist .check.cs-hit .t{font-weight:600}
+.cs-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;background:#fff4d6;border:1px solid #ecd48a;border-left:4px solid var(--accent);color:#5a3d00;border-radius:4px}
+.cs-clear{margin-left:auto;border:1px solid #c9a85a;background:#fff;color:#5a3d00;border-radius:4px;padding:4px 12px;min-height:32px;font:inherit;cursor:pointer}
+.cs-clear:hover{background:#fff9ea}
+@media (max-width:760px){
+ .mx-stages .cs-btn{min-height:44px;padding-top:10px;padding-bottom:10px}
+ .cs-clear{min-height:44px}
+}
 
 </style>
 </head>
@@ -4209,7 +4231,7 @@ function tabChecklist(b){
  const list=draft.checklist||[];const done=list.filter(i=>i.done).length;const pct=list.length?Math.round(done/list.length*100):0;
  b.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">${esc(draft.type)} checklist</h2><span class="spacer"></span><span class="hint">${done} of ${list.length} done</span><button class="btn sec sm" data-act="resetChecklist">Reset to ${esc(draft.type)} template</button></div>
  <div class="progress"><div style="width:${pct}%"></div></div>
- <div id="checklist">${list.map(i=>`<div class="check ${i.done?'done':''}"><input type="checkbox" data-act="tick" data-id="${i.id}" ${i.done?'checked':''}><div><div class="t">${esc(i.text)}</div>${i.done?`<div class="when">Ticked ${fmtStamp(i.doneAt)}</div>`:''}</div><button class="btn sec sm x" data-act="rmCheck" data-id="${i.id}" title="Remove step">&times;</button></div>`).join('')||'<div class="empty">No checklist steps.</div>'}</div>
+ <div id="checklist">${list.map(i=>`<div class="check ${i.done?'done':''}" data-ck="${esc(i.k||'')}"><input type="checkbox" data-act="tick" data-id="${i.id}" ${i.done?'checked':''}><div><div class="t">${esc(i.text)}</div>${i.done?`<div class="when">Ticked ${fmtStamp(i.doneAt)}</div>`:''}</div><button class="btn sec sm x" data-act="rmCheck" data-id="${i.id}" title="Remove step">&times;</button></div>`).join('')||'<div class="empty">No checklist steps.</div>'}</div>
  <div class="row" style="margin-top:12px"><input type="text" id="newCheck" placeholder="Add a step for this matter…" style="flex:1"><button class="btn sec" data-act="addCheck">Add step</button></div>
  <p class="hint">Ticks save immediately. This checklist is a general practice aid – adapt it to each matter and your own procedures.</p></div>`;
 }
@@ -4787,7 +4809,7 @@ function mxCheckCard(key,title,items){
  const done=items.filter(i=>i.done).length;
  const sorted=items.map((i,ix)=>({i,ix})).sort((a,b)=>((b.i.pinned?1:0)-(a.i.pinned?1:0))||a.ix-b.ix).map(x=>x.i);
  return `<section class="mx-card mx-cl" id="mxCl_${key}" aria-label="${esc(title)}"><div class="mx-clh"><h3>${esc(title)}</h3><span class="hint">${done} of ${items.length}</span></div>
- <ul class="mx-cllist">${sorted.map(i=>`<li class="${i.done?'done':''}${i.pinned?' pinned':''}" data-id="${esc(i.id)}"><label><input type="checkbox" data-act="mxTick" data-id="${esc(i.id)}" ${i.done?'checked':''}><span class="t">${esc(i.text)}</span></label><button type="button" class="mx-pin${i.pinned?' on':''}" data-act="mxPin" data-id="${esc(i.id)}" aria-pressed="${i.pinned?'true':'false'}" title="${i.pinned?'Unpin':'Pin to the top of this list'}" aria-label="${i.pinned?'Unpin':'Pin'}: ${esc(i.text)}">${i.pinned?'&#9733;':'&#9734;'}</button>${i.done&&i.doneAt?`<span class="mx-who hint">${esc(i.doneBy||'')}${i.doneBy?' · ':''}${esc(fmtStamp(i.doneAt))}</span>`:''}</li>`).join('')}</ul></section>`;
+ <ul class="mx-cllist">${sorted.map(i=>`<li class="${i.done?'done':''}${i.pinned?' pinned':''}" data-id="${esc(i.id)}" data-ck="${esc(i.k||'')}"><label><input type="checkbox" data-act="mxTick" data-id="${esc(i.id)}" ${i.done?'checked':''}><span class="t">${esc(i.text)}</span></label><button type="button" class="mx-pin${i.pinned?' on':''}" data-act="mxPin" data-id="${esc(i.id)}" aria-pressed="${i.pinned?'true':'false'}" title="${i.pinned?'Unpin':'Pin to the top of this list'}" aria-label="${i.pinned?'Unpin':'Pin'}: ${esc(i.text)}">${i.pinned?'&#9733;':'&#9734;'}</button>${i.done&&i.doneAt?`<span class="mx-who hint">${esc(i.doneBy||'')}${i.doneBy?' · ':''}${esc(fmtStamp(i.doneAt))}</span>`:''}</li>`).join('')}</ul></section>`;
 }
 function mxBillingHtml(m){
  const invs=(m.invoices||[]);const tot=l=>gstRound(l.reduce((s,i)=>s+(computeInvoice(i).total||0),0));
@@ -4897,6 +4919,99 @@ if(typeof dfUploadTo==='function'){
  dfUploadTo=async function(){const r=await mxOrigUpload.apply(this,arguments);const mid=arguments[0];if(draft&&draft.id===mid){if(state.mode==='cloud')mxLoadFiles(true);else mxRefreshFiles();}return r;};
 }
 window.AWMM_MX={mxStageIndex,mxClientLabel,mxInitials,mxChecklistGroups,MX_STAGES};
+/* ================= Clickable file stages (preview, 8 Dec 2026) =================
+   Nicole: "Please update the file stages so if i click on them it takes me to that stage."
+   Each chevron in the matter's stage bar is a button. Clicking it (or Enter / Space) opens the Workflow checklist tab
+   and scrolls to / highlights that stage's checklist steps (and the same steps in the Widgets checklist cards).
+   It only NAVIGATES: the matter's status and stage are never changed. */
+const CS_KEYS=[
+ /* 0 Instructions */            ['costs','conflict','voi'],
+ /* 1 Contract prep */           ['contract_rec','review','searches','finance_chk','concessions','s66w','docs','pool','contract','ato','gst','title','reason','exemption','valuation','mortgagee','transfer'],
+ /* 2 Pre-exchange / cooling off */['exchange','deposit','cooling'],
+ /* 3 Mid transaction */         ['finance','bp','requisitions','req_replies','duty','pexa','caf','sunset','changes','registration','oc','discharge','landtax','signed'],
+ /* 4 Settlement */              ['figures','funds','inspection','booked','settled','lodge'],
+ /* 5 Post settlement */         ['deposit_rel','registered','notices','report','closed']
+];
+let csSel=null; /* {mid, stage} the stage last clicked on this matter (display only, never saved) */
+const csMxStageHtml=mxStageHtml;
+mxStageHtml=function(m){
+ const cur=mxStageIndex(m);
+ return `<ol class="mx-stages" id="mxStages" aria-label="File stages – click a stage to go to its checklist steps">${MX_STAGES.map((s,i)=>{
+  const sel=!!(csSel&&m&&draft&&csSel.mid===draft.id&&csSel.mid===m.id&&csSel.stage===i);
+  return `<li class="${i<cur?'done':i===cur?'cur':''}${sel?' cs-sel':''}"${i===cur?' aria-current="step"':''}><button type="button" class="cs-btn" data-csgo="${i}" title="Go to the ${esc(s)} checklist steps (does not change the stage)">${esc(s)}</button></li>`;
+ }).join('')}</ol>`;
+};
+function csKeyStage(k){for(let i=0;i<CS_KEYS.length;i++)if(CS_KEYS[i].includes(k))return i;return -1;}
+/* elements (Workflow checklist rows + Widgets checklist card rows) that belong to a stage */
+function csRows(stage){
+ return $$('#tabBody #checklist .check[data-ck], #mxWidgetsPane .mx-cllist li[data-ck]').filter(el=>csKeyStage(el.getAttribute('data-ck'))===stage);
+}
+function csClearMarks(){
+ $$('.cs-hit').forEach(el=>el.classList.remove('cs-hit'));
+ $$('.cs-banner').forEach(el=>el.remove());
+}
+function csStickyOffset(){
+ let off=0;const tb=document.querySelector('.topbar');
+ if(tb&&getComputedStyle(tb).position==='sticky')off+=tb.getBoundingClientRect().height;
+ return off+8;
+}
+function csScrollTo(el){
+ if(!el)return;
+ const y=el.getBoundingClientRect().top+window.scrollY-csStickyOffset();
+ window.scrollTo(0,Math.max(0,y));
+}
+function csBannerHtml(stage,n){
+ const name=esc(MX_STAGES[stage]);
+ const txt=n?`Showing the <b>${name}</b> steps (${n})`:`No checklist steps for <b>${name}</b> on this file – showing the checklist from the top`;
+ return `<div class="cs-banner" id="csBanner" role="status">${txt}<button type="button" class="cs-clear" data-csclear="1" aria-label="Clear the stage highlight">Clear</button></div>`;
+}
+function csApplyMarks(){
+ csClearMarks();
+ if(!csSel||!draft||!draft.id||csSel.mid!==draft.id||activeTab!=='checklist')return;
+ const box=document.querySelector('#tabBody #checklist');if(!box)return;
+ const rows=csRows(csSel.stage);
+ rows.forEach(el=>el.classList.add('cs-hit'));
+ const tabRows=rows.filter(el=>box.contains(el));
+ /* the note sits just above the first highlighted step (top of the checklist if the stage has no steps) */
+ if(tabRows.length)tabRows[0].insertAdjacentHTML('beforebegin',csBannerHtml(csSel.stage,tabRows.length));
+ else box.insertAdjacentHTML('beforebegin',csBannerHtml(csSel.stage,0));
+}
+function csGoStage(stage){
+ if(!draft||!draft.id||!document.getElementById('mxRoot'))return;
+ stage=+stage;if(!(stage>=0&&stage<MX_STAGES.length))return;
+ const before={status:draft.status,stage:mxStageIndex(draft),dirty:!!draftDirty};
+ csSel={mid:draft.id,stage};
+ if(activeTab!=='checklist')mxGoTab('checklist');else renderTab();
+ csApplyMarks();
+ /* refresh only the stage bar so the clicked stage gets its outline (mxRefreshLive would redraw the side panel) */
+ const st=document.getElementById('mxStages');if(st)st.outerHTML=mxStageHtml(draft);
+ /* start at the "Showing the ... steps" note, so the note and the highlighted steps are seen together */
+ csScrollTo(document.getElementById('csBanner')||document.querySelector('#tabBody .card'));
+ csLast={before,after:{status:draft.status,stage:mxStageIndex(draft),dirty:!!draftDirty}};
+}
+let csLast=null;
+function csClear(){
+ csSel=null;csClearMarks();
+ const st=document.getElementById('mxStages');if(st&&draft)st.outerHTML=mxStageHtml(draft);
+}
+document.addEventListener('click',function(e){
+ const t=e.target;if(!t||!t.closest)return;
+ const c=t.closest('[data-csclear]');if(c){csClear();return;}
+ const b=t.closest('#mxStages [data-csgo]');if(!b)return;
+ e.preventDefault();
+ csGoStage(b.getAttribute('data-csgo'));
+});
+/* The highlight lasts for this visit: opening another tab, or another page, clears it.
+   A redraw of the same Workflow checklist (e.g. after a tick) keeps it. */
+const csOrigRenderTab=renderTab;
+renderTab=function(){
+ if(csSel&&(activeTab!=='checklist'||!draft||csSel.mid!==draft.id))csSel=null;
+ csOrigRenderTab.apply(this,arguments);
+ csApplyMarks();
+};
+window.addEventListener('hashchange',function(){
+ if(csSel&&(location.hash||'').indexOf('/matter/'+csSel.mid)<0)csSel=null;
+});
 /* ================= Matter detail pop-ups =================
    AC-34 Property Details, AC-35 Conveyancing Details, AC-36 Settlement Financials.
    Each pop-up edits the SAME matter fields the rest of the program already uses (address, lotDp, titleRef, dates.*, price,
@@ -11599,7 +11714,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.7-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.8-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';

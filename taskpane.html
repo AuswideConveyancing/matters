@@ -1046,6 +1046,28 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
 @media (pointer:coarse),(max-width:760px){.pl-table td{height:40px}}
 @media (max-width:760px){.pl-pathbar .pl-nav{min-width:44px}}
 
+/* ---- Clickable file stages (preview, 8 Dec 2026): click a stage chevron to go to its checklist steps ---- */
+.mx-stages li{padding:0}
+.mx-stages li:first-child{padding-left:0}
+.mx-stages .cs-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;margin:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;text-align:center;white-space:nowrap;cursor:pointer;padding:8px 18px 8px 26px}
+.mx-stages li:first-child .cs-btn{padding-left:16px}
+.mx-stages li:hover{background:#d3dced}
+.mx-stages li.done:hover{background:#b6c7e2}
+.mx-stages li.cur:hover{background:#e39a22}
+.mx-stages .cs-btn:focus{outline:none}
+.mx-stages .cs-btn:focus-visible{outline:3px solid var(--navy);outline-offset:-5px}
+.mx-stages li.cs-sel .cs-btn{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;font-weight:700}
+.cs-banner+.check{border-top:0}
+#checklist .check.cs-hit,.mx-cllist li.cs-hit{background:#fff4d6;box-shadow:inset 4px 0 0 var(--accent)}
+#checklist .check.cs-hit .t{font-weight:600}
+.cs-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;background:#fff4d6;border:1px solid #ecd48a;border-left:4px solid var(--accent);color:#5a3d00;border-radius:4px}
+.cs-clear{margin-left:auto;border:1px solid #c9a85a;background:#fff;color:#5a3d00;border-radius:4px;padding:4px 12px;min-height:32px;font:inherit;cursor:pointer}
+.cs-clear:hover{background:#fff9ea}
+@media (max-width:760px){
+ .mx-stages .cs-btn{min-height:44px;padding-top:10px;padding-bottom:10px}
+ .cs-clear{min-height:44px}
+}
+
 body{background:#fff}
 #tpApp{padding:12px 14px;max-width:520px}
 #tpApp h1{font-size:17px;margin:0 0 8px}
