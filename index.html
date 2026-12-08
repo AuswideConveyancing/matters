@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.11-pwa">
+<meta name="awmm-version" content="2.10.12-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4114,14 +4114,15 @@ function viewMatter(id,q){
 let omWas=false,omSwitched=false,omRestore=0,omStashBack=false;
 function renderMatterPage(){
  const isNew=!draft.id;
- const tabs=[['details','Parties, property & contract'],['pep','PEP and sanctions'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Emails'],['searches','Searches'],['integr','Hazletts & e-sign'],['pexa','PEXA details'],['adjust','Adjustments & settlement'],['portal','MyAuswide']];
+ const tabs=matterTabs(draft);
+ if(activeTab==='duties'&&!tabs.some(t=>t[0]==='duties'))activeTab='details';
  if(!isNew){
   const m=draft;
   app().innerHTML=mxShell(m)+`
   <div id="remoteNotice"></div>
   ${m.demo?'<div class="infobox"><b>DEMO MATTER</b> – sample data for practice only. It is not a real client file. Delete it when you have finished trying things out.</div>':''}
   <div class="mcentre mx-grid"><aside class="mx-left" id="mxLeft" aria-label="Matter details and files">${mxDetailsHtml(m)}${mxFilesHtml(m)}</aside>
-  <div class="mx-centre mmain" id="mxCentre"><div class="tabs mtabs" role="tablist" aria-label="Matter sections">${tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${activeTab===k?'active':''}">${l}</button>`).join('')}</div>
+  <div class="mx-centre mmain" id="mxCentre"><div class="tabs mtabs" role="tablist" aria-label="Matter sections">${mtabsInner(tabs,false)}</div>
   ${matterStickyNotes(getMatter(m.id)||m)}<div id="tabBody"></div></div>
   <aside class="mx-right" id="mxRight" aria-label="Widgets and timeline">${mxRightHtml(m)}</aside></div></div>`;
  }else
@@ -4137,16 +4138,23 @@ function renderMatterPage(){
  <div id="remoteNotice"></div>
  ${draft.demo?'<div class="infobox"><b>DEMO MATTER</b> – sample data for practice only. It is not a real client file. Delete it when you have finished trying things out.</div>':''}
  ${isNew?'':matterContactStripHtml(draft)}
- <div class="mcentre"><div class="tabs mtabs" role="tablist" aria-label="Matter sections">${tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${activeTab===k?'active':''}" ${isNew&&k!=='details'?'disabled title="Create the matter first"':''}>${l}</button>`).join('')}</div>
+ <div class="mcentre"><div class="tabs mtabs" role="tablist" aria-label="Matter sections">${mtabsInner(tabs,isNew)}</div>
  <div class="mmain">${isNew?'':matterWidgets(getMatter(draft.id)||draft)}${isNew?'':matterStickyNotes(getMatter(draft.id)||draft)}<div id="tabBody"></div></div></div>`;
  renderTab();
  setDirty(draftDirty);
  if(!isNew)mxLoadFiles();
  if(isNew)omRender();else omTouch(draft.id);  /* a freshly created matter also gets its tab */
 }
+/* matter sections; the Duties section (33-duties.js) appears after Critical dates only on a purchase / off-the-plan file where staff added it */
+function matterTabs(m){
+ const tabs=[['details','Parties, property & contract'],['pep','PEP and sanctions'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Emails'],['searches','Searches'],['integr','Hazletts & e-sign'],['pexa','PEXA details'],['adjust','Adjustments & settlement'],['portal','MyAuswide']];
+ if(typeof dtShown==='function'&&dtShown(m))tabs.splice(3,0,['duties','Duties']);
+ return tabs;
+}
+function mtabsInner(tabs,isNew){return tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${activeTab===k?'active':''}"${isNew&&k!=='details'?' disabled title="Create the matter first"':''}>${l}</button>`).join('');}
 function renderTab(){
  const b=$('#tabBody');if(!b)return;omNoteTab();
- ({details:tabDetails,pep:tabPep,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,searches:tabSearches,integr:tabIntegr,pexa:tabPexa,portal:(typeof tabPortal==='function'?tabPortal:tabDetails)}[activeTab]||tabDetails)(b);
+ ({details:tabDetails,pep:tabPep,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,searches:tabSearches,integr:tabIntegr,pexa:tabPexa,portal:(typeof tabPortal==='function'?tabPortal:tabDetails),duties:(typeof tabDuties==='function'?tabDuties:tabDetails)}[activeTab]||tabDetails)(b);
  refreshMatterContactStrip();
  if(typeof mxRefreshLive==='function')mxRefreshLive();
 }
@@ -4844,7 +4852,7 @@ function mxDetailsHtml(m){
  const prop=mxRow('property','Property','',m.address||'No address',
   `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="prop" id="mxPropBtn">Property details</button>`+mxKv('Address',esc(m.address||''))+(pp.kind?mxKv('Property type',esc(pp.kind)):'')+mxKv('Lot / DP',esc(m.lotDp||''))+mxKv('Title reference',esc(m.titleRef||''))+mxKv('Title type',esc(m.titleType||''))+mxKv('Council',esc(m.councilName||''))+edit('details'));
  const conv=mxRow('conv','Conveyancing details','',d.settlement?'Settlement '+fmtDate(d.settlement):'',
-  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="conv" id="mxConvBtn">Conveyancing details</button> <button type="button" class="btn sm sec mx-pop" data-mc="open" data-kind="settle" id="mxSettleBtn">Settlement financials</button>`+mxKv('Exchange',d.exchange?esc(fmtDateLong(d.exchange)):'')+mxKv('Cooling-off ends',co&&co.date?esc(fmtDateLong(co.date)):(co&&co.auction?'None (auction)':(co&&co.waived?'None (s66W)':'')))+mxKv('Settlement',d.settlement?esc(fmtDateLong(d.settlement)):'')+mxKv('Price',m.price!=null&&m.price!==''?esc(money(m.price)):'')+mxKv('Deposit',m.deposit!=null&&m.deposit!==''?esc(money(m.deposit)):'')+edit('details')+' '+`<button type="button" class="w-open mx-edit" data-act="mxGo" data-tab="dates">Critical dates</button>`);
+  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="conv" id="mxConvBtn">Conveyancing details</button> <button type="button" class="btn sm sec mx-pop" data-mc="open" data-kind="settle" id="mxSettleBtn">Settlement financials</button>`+mxKv('Exchange',d.exchange?esc(fmtDateLong(d.exchange)):'')+mxKv('Cooling-off ends',co&&co.date?esc(fmtDateLong(co.date)):(co&&co.auction?'None (auction)':(co&&co.waived?'None (s66W)':'')))+mxKv('Settlement',d.settlement?esc(fmtDateLong(d.settlement)):'')+mxKv('Price',m.price!=null&&m.price!==''?esc(money(m.price)):'')+mxKv('Deposit',m.deposit!=null&&m.deposit!==''?esc(money(m.deposit)):'')+edit('details')+' '+`<button type="button" class="w-open mx-edit" data-act="mxGo" data-tab="dates">Critical dates</button>`+(typeof dtRowHtml==='function'?dtRowHtml(m):''));
  return `<section class="mx-card mx-details" id="mxDetails" aria-label="Matter details"><h2>Matter details</h2>${info}${parties}${type}${solic}${prop}${conv}</section>`;
 }
 /* ---- left column: files ---- */
@@ -5138,7 +5146,7 @@ async function mcSave(vals,extra,note){
  const saved=await mutateRec('matters',id,x=>{fn(x);if(note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note});}});
  if(draft&&draft.id===id){fn(draft);draft.fileNotes=clone(saved.fileNotes||[]);if(draftBase){fn(draftBase);draftBase.fileNotes=clone(saved.fileNotes||[]);}}
  if(typeof mxRefreshLive==='function')mxRefreshLive();
- if(typeof activeTab!=='undefined'&&['details','dates','adjust','searches'].includes(activeTab)&&typeof renderTab==='function')renderTab();
+ if(typeof activeTab!=='undefined'&&(['details','dates','adjust','searches'].includes(activeTab)||(activeTab==='duties'&&!dtQuiet))&&typeof renderTab==='function')renderTab();
  const ed=$('#editedBy');if(ed)ed.innerHTML=editedLine(getMatter(id)||saved);
  return saved;
 }
@@ -5348,6 +5356,7 @@ function openConveyancingCard(tab){
   ${mcChk('cvLand','conv.vacantLand',c.vacantLand!=null?!!c.vacantLand:p.kind==='Vacant land','Vacant land (FHBAS land thresholds)')}
  </div>
  <div id="cvDutyOut"></div>
+ ${typeof dtEligible==='function'&&dtEligible(m)?(dtShown(m)?'<div class="infobox" id="cvDutiesNote">This file has a Duties tab with more NSW concessions and exemptions. Its total may differ from this estimate \u2013 check the Duties tab.</div>':'<div class="hint" id="cvDutiesAdd">Purchaser may claim a concession or exemption? <button type="button" class="btn sec sm" data-dt="add" id="cvAddDuties">+ Add Duties tab</button></div>'):''}
  <div class="fgrid mc-grid"><div>${''}<label class="f" for="cvDutyAmt">Transfer duty on this file (A$) <span class="hint">{{duty_amount}}</span></label><input type="text" inputmode="decimal" id="cvDutyAmt" data-mcf="dutyAmount" data-num="1" value="${mcEsc(mcNumStr(m.dutyAmount))}"><div class="hint"><button type="button" class="btn sec sm" data-mc="convUseDuty" id="cvUseDuty">Use the estimate</button></div></div></div>
  <p class="mc-src">Sources: <a href="${MC_SRC.duty}" target="_blank" rel="noopener">Revenue NSW – How to calculate transfer duty (2026/27 rates)</a> · <a href="${MC_SRC.fhbas}" target="_blank" rel="noopener">Revenue NSW – FHBAS thresholds</a> · <a href="${MC_SRC.fhbasTable}" target="_blank" rel="noopener">NSW Government – FHBAS reduced rates 2026/27</a>. Checked ${fmtDate(MC_SRC.checked)}.</p>
  <h3>NSW LRS lodgment fees</h3>
@@ -5646,6 +5655,222 @@ MC_CLICK.stEmail=async function(){
 MC_OPEN.settle=openSettleCard;MC_SAVE.settle=()=>saveSettleCard(false);
 
 window.AWMM_MC={openPropertyCard,propAddress,propTitleFromLot,propTitleLooksRight,openConveyancingCard,nswGeneralDuty,nswFhbDuty,convDuty,convLrs,NSW_DUTY,NSW_LRS,MC_SRC,openSettleCard,stPayCheck,stSheetDocx,stSheetPdf};
+/* ================= Duties tab (NSW only) – PREVIEW =================
+   A purchase or off-the-plan purchase file can have a "Duties" section added by staff (Matter details > Conveyancing details >
+   "Add Duties tab", or the same button in the Conveyancing details pop-up). It is never shown on other matter types, and it can be removed again
+   (the selections are kept, so adding it back restores them).
+   NSW transfer duty is worked out automatically from the price / dutiable value with the SAME 2026/27 tables and functions as Conveyancing
+   details (NSW_DUTY, nswGeneralDuty, nswFhbDuty in 32-matter-cards.js – no rates are repeated here) and the SAME stored fields
+   (price, conv.dutiableValue, conv.fhb, conv.vacantLand, conv.foreign, dutyAmount). Extra Duties-only choices live in m.duties.
+   The saved duty amount (dutyAmount / {{duty_amount}}) only changes when staff click "Use this amount".
+   GUIDE ONLY – Nicole to verify every figure. Sources (official pages, checked 9 Dec 2026) are in DT_SRC below.
+   Not included on purpose (not a purchase from a third party, so they belong on a Property Transfer matter): spouse / de facto transfers
+   (s104B), relationship break-ups (s68), deceased estates, family primary-production land (s274), SMSF, charities, councils, corporate
+   reconstructions. Approved shared equity schemes (s281) are left out: Revenue NSW says no scheme is currently approved. */
+const DT_SRC={checked:'2026-12-09',
+ calc:'https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/transfer-duty/understanding-transfer-duty/calculate-transfer-duty',
+ fhbOverview:'https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/first-home-buyers-assistance-scheme-guide/overview',
+ fhbElig:'https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/first-home-buyers-assistance-scheme-guide/eligibility-criteria',
+ fhbEquity:'https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/first-home-buyers-assistance-scheme-guide/special-concession-for-shared-equity-arrangements',
+ fhbSpd:'https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/first-home-buyers-assistance-scheme-guide/surcharge-purchaser-duty',
+ spdInd:'https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/transfer-duty/surcharge-purchaser-duty/individuals',
+ spdGuide:'https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/contracts-for-sale-of-land-and-transfers/surcharge-purchaser-duty',
+ otp:'https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/contracts-for-sale-of-land-and-transfers/off-the-plan-agreements',
+ exemptions:'https://www.revenue.nsw.gov.au/property-professionals-resource-centre/guides-rulings-cpns/topics/contracts-for-sale-of-land-and-transfers/duty-exemptions-concessions',
+ shared:'https://www.revenue.nsw.gov.au/grants-schemes/approved-shared-equity-schemes'};
+/* surcharge purchaser duty: who is not a foreign person / who is exempt (Revenue NSW "Surcharge purchaser duty for individuals", updated 4 Nov 2026) */
+const DT_SPD_EX=[
+ ['ordres','Not a foreign person – permanent resident (or partner visa 309/820) in Australia 200+ days in the 12 months before the contract'],
+ ['exemptpr','Exempt permanent resident (s104ZKA) – PR or partner visa 309/820, buying as an individual, will live in the property as their home for 200+ days within 12 months of the contract'],
+ ['nz444','New Zealand citizen on a subclass 444 visa – 200+ days in Australia in the 12 months before the contract, or will live in the property 200+ days within 12 months'],
+ ['retire','Retirement visa 405 / 410 (s104ZKB) – buying as an individual, will live in the property as their home for 200+ days within 12 months']];
+const DT_PURCHASE=['Purchase','Off-the-Plan Purchase'];
+let dtQuiet=0;
+function dtEligible(m){return !!(m&&m.id&&DT_PURCHASE.includes(m.type));}
+function dtShown(m){return dtEligible(m)&&!!(m.duties&&m.duties.added);}
+function dtOf(m){return Object.assign({added:false,equityPct:null,foreignPct:null,spdEx:'',housing:false,otpDefer:false,prefill:{}},(m&&m.duties)||{});}
+function dtLandOf(m){const c=(m&&m.conv)||{},p=(m&&m.property)||{};return c.vacantLand!=null?!!c.vacantLand:p.kind==='Vacant land';}
+function dtPct(v,def){v=num(v);if(v==null)return def;return Math.max(0,Math.min(100,v));}
+/* ---- the calculation (pure; uses the existing NSW 2026/27 functions) ----
+   o: {value, residential, land, fhb, equityPct, foreign, foreignPct, spdEx, housing, otpDefer, exchange, settlement} */
+function dtCalc(o){
+ const v=num(o.value);const out={value:v,lines:[],general:null,transfer:null,surcharge:0,total:null,warn:[],conflicts:[],info:[]};
+ if(v==null||v<=0){out.warn.push('Enter the price (or the dutiable value) to work out the duty.');return out;}
+ const res=o.residential!==false;const general=nswGeneralDuty(v,res);out.general=general;
+ const prem=res&&v>NSW_DUTY.premium.threshold;
+ out.lines.push({k:'general',label:prem?'General transfer duty incl. premium rate (residential over '+money(NSW_DUTY.premium.threshold)+')':'General transfer duty ('+NSW_DUTY.year+' rates)',amount:general});
+ let transfer=general;
+ const eq=dtPct(o.equityPct,0)/100,fshare=dtPct(o.foreignPct,100)/100;
+ const notForeign=o.foreign&&o.spdEx==='ordres';
+ /* conflicts – never silently combined */
+ if(o.housing&&o.fhb)out.conflicts.push('Housing tenant exemption and First home buyer are both ticked. They are not combined: the figures use the housing tenant exemption only. Untick the one that does not apply.');
+ const fhbBlocked=o.fhb&&!o.housing&&o.foreign&&fshare>=1&&!['ordres','exemptpr'].includes(o.spdEx);
+ if(fhbBlocked)out.conflicts.push('First home buyer and Foreign purchaser (100%) are both ticked. FHBAS needs at least one purchaser who is an Australian citizen or permanent resident, so FHBAS is not applied. Check eligibility.');
+ if(o.fhb&&!o.housing&&eq>0.5)out.conflicts.push('Equity partners take more than 50%. FHBAS is not available when equity partners together hold over 50%, so FHBAS is not applied.');
+ if(o.otpDefer&&o.foreign&&!notForeign)out.conflicts.push('Off-the-plan deferral and Foreign purchaser are both ticked. The deferral is not available if any purchaser is a foreign person (it does not extend to exempt permanent residents or retirement visa holders). Duty is due within 3 months of the contract.');
+ if(o.otpDefer&&o.land)out.conflicts.push('Off-the-plan deferral and Vacant land are both ticked. The deferral is not available for vacant land.');
+ /* transfer duty exemptions / concessions */
+ if(o.housing){out.lines.push({k:'housing',label:'Exemption – purchaser is a Department of Housing / Community Tenancy Scheme / Aboriginal Housing Office tenant (s278) [VERIFY]',amount:-general,verify:true});transfer=0;
+  if(o.foreign&&!notForeign)out.info.push('[VERIFY] Check with Revenue NSW whether surcharge purchaser duty still applies with the s278 tenant exemption. It is still included below.');}
+ else if(o.fhb&&!fhbBlocked&&eq<=0.5){
+  const f=nswFhbDuty(v,!!o.land);
+  if(!f)out.warn.push('No FHBAS concession: the dutiable value is at or above '+money((o.land?NSW_DUTY.fhb.land:NSW_DUTY.fhb.home).cap)+(o.land?' (vacant land)':' (home)')+'.');
+  else if(eq>0.05){const t=r2(eq*general+(1-eq)*f.duty);
+   out.lines.push({k:'fhb',label:f.how+' on the first home buyers\u2019 '+r2((1-eq)*100)+'% share; equity partners pay '+r2(eq*100)+'% of full duty [VERIFY]',amount:r2(t-general),verify:true});transfer=t;}
+  else{out.lines.push({k:'fhb',label:f.how+(eq>0?' (equity partners 5% or less – full benefit)':''),amount:r2(f.duty-general)});transfer=f.duty;}
+ }
+ transfer=r2(transfer);out.transfer=transfer;
+ /* surcharge purchaser duty – separate from transfer duty; a surcharge exemption never removes transfer duty */
+ if(o.foreign){
+  const sp=r2(v*fshare*NSW_DUTY.surcharge);
+  out.lines.push({k:'surcharge',label:'Surcharge purchaser duty ('+r2(NSW_DUTY.surcharge*100)+'% of the dutiable value'+(fshare<1?' \u00d7 foreign share '+r2(fshare*100)+'%':'')+')',amount:sp});
+  if(o.spdEx){const lab=(DT_SPD_EX.find(x=>x[0]===o.spdEx)||['',''])[1].split(' \u2013 ')[0];
+   out.lines.push({k:'spdex',label:(o.spdEx==='ordres'?'No surcharge – ':'Surcharge exemption – ')+lab+(o.spdEx==='ordres'?'':' (conditional) [VERIFY]'),amount:-sp,verify:o.spdEx!=='ordres'});out.surcharge=0;
+   if(o.spdEx!=='ordres')out.info.push('The surcharge exemption depends on the purchaser living in the property for 200+ days within 12 months of the contract. If that does not happen, the surcharge becomes payable.');}
+  else out.surcharge=sp;
+  if(fshare<1&&o.fhb)out.info.push('[VERIFY] A foreign co-purchaser who is not a first home buyer is usually an equity partner – enter their share as the equity partner share too.');
+ }else if(o.spdEx)out.info.push('The surcharge exemption is only used when Foreign purchaser is ticked.');
+ out.total=r2(transfer+out.surcharge);
+ /* when duty is due */
+ if(isISO(o.exchange)){
+  const due3=addMonths(o.exchange,3);
+  if(o.otpDefer&&!out.conflicts.some(c=>/^Off-the-plan/.test(c))){const d12=addMonths(o.exchange,12);const due=isISO(o.settlement)&&o.settlement<d12?o.settlement:d12;
+   out.due={date:due,text:'Off-the-plan deferral (s49A): duty due at the earlier of completion or 12 months after the contract – '+fmtDate(due)+(isISO(o.settlement)?'':' (no settlement date yet)')+'. A purchaser must live in it as their home for 12 months, starting within 12 months of completion.'};}
+  else out.due={date:due3,text:'Duty is due within 3 months of the contract date: by '+fmtDate(due3)+'.'};
+  if(o.exchange<NSW_DUTY.from||o.exchange>NSW_DUTY.to)out.warn.push('The exchange (liability) date '+fmtDate(o.exchange)+' is outside the '+NSW_DUTY.year+' rate year these figures use. Check the rates for that year with Revenue NSW.');
+ }else out.info.push('Enter the exchange date (Conveyancing details) to check the rate year and when duty is due.');
+ return out;
+}
+/* ---- what the client said in the purchase questionnaire (contact fields filled by the MyAuswide questionnaire, if any) ---- */
+function dtClientAnswers(m){
+ return (m.clients||[]).map(id=>typeof getContact==='function'?getContact(id):null).filter(Boolean).map(c=>({name:c.name,cit:String(c.citizenship||'').trim(),d200:String(c.days200||'').trim(),visa:String(c.visaType||'').trim()})).filter(a=>a.cit||a.d200);
+}
+/* suggestions only for fields that are still blank */
+function dtPrefill(m){
+ const out={vals:{},labels:{}};const ans=dtClientAnswers(m);if(!ans.length)return out;
+ const c=m.conv||{};
+ if(c.foreign==null){
+  const foreignish=ans.some(a=>/not an australian citizen/i.test(a.cit)&&(/not a permanent resident/i.test(a.cit)||(/permanent resident/i.test(a.cit)&&/^(no|not sure)$/i.test(a.d200))));
+  if(foreignish){out.vals['conv.foreign']=true;out.labels.foreign='Ticked from the client\u2019s answer in the purchase questionnaire \u2013 not verified.';}
+ }
+ return out;
+}
+/* ---- the tab ---- */
+function dtVals(m){
+ const v={};document.querySelectorAll('#dtTab [data-dtf]').forEach(el=>{v[el.dataset.dtf]=el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.value:(el.dataset.num?num(el.value):String(el.value||'').trim());});
+ return v;
+}
+function dtInputs(m,v){
+ const d=dtOf(m),c=m.conv||{};v=v||{};const g=(k,def)=>k in v?v[k]:def;
+ const dv=g('conv.dutiableValue',c.dutiableValue);const price=num(m.price);
+ return {value:dv!=null&&dv!==''?dv:price,residential:m.residential!==false,land:g('conv.vacantLand',dtLandOf(m)),fhb:g('conv.fhb',!!c.fhb),equityPct:g('duties.equityPct',d.equityPct),
+  foreign:g('conv.foreign',!!c.foreign),foreignPct:g('duties.foreignPct',d.foreignPct),spdEx:g('duties.spdEx',d.spdEx),housing:g('duties.housing',!!d.housing),otpDefer:g('duties.otpDefer',!!d.otpDefer),
+  exchange:(m.dates||{}).exchange,settlement:(m.dates||{}).settlement};
+}
+function dtChk(id,path,on,label,hint){return `<div class="span2"><label class="mc-chk"><input type="checkbox" id="${id}" data-dtf="${path}"${on?' checked':''}> ${label}</label>${hint?`<div class="hint" id="${id}Hint">${hint}</div>`:''}</div>`;}
+function tabDuties(b){
+ const m=draft;if(!dtShown(m)){b.innerHTML='<div class="card"><p>The Duties tab is only for purchase and off-the-plan purchase files.</p></div>';return;}
+ const d=dtOf(m),c=m.conv||{},dd=m.dates||{};const pf=d.prefill||{};const fh=NSW_DUTY.fhb;
+ const ans=dtClientAnswers(m);
+ const ansHtml=ans.length?`<div class="infobox dt-answers" id="dtAnswers"><b>Client\u2019s answers in the purchase questionnaire (not verified):</b><ul>${ans.map(a=>`<li>${esc(a.name)}: ${esc(a.cit||'citizenship not answered')}${a.visa?' \u2013 visa '+esc(a.visa):''}${a.d200?' \u2013 in Australia 200+ days of the past 365: '+esc(a.d200):''}</li>`).join('')}</ul></div>`:'';
+ b.innerHTML=`<div class="card dt" id="dtTab">
+ <div class="row"><h2 style="margin:0">Duties (NSW)</h2><span class="spacer"></span><button type="button" class="btn sec sm" data-dt="remove" id="dtRemove">Remove Duties tab</button></div>
+ <div class="disclaimer" id="dtGuide"><b>Guide only \u2013 Nicole to verify.</b> NSW transfer duty and surcharge purchaser duty from the ${NSW_DUTY.year} Revenue NSW rates (the same figures as Conveyancing details). Tick only what the purchaser may be able to claim, then check eligibility and every figure before relying on it. Items marked [VERIFY] need checking with Revenue NSW.</div>
+ <h3>Price and dutiable value</h3>
+ <div class="fgrid mc-grid">
+  <div><label class="f">Purchase price</label><div class="infobox" id="dtPrice">${m.price!=null&&m.price!==''?esc(money(m.price)):'Not entered'}</div><div class="hint"><button type="button" class="btn sec sm" data-mc="open" data-kind="conv" data-tab="contract" id="dtEditPrice">Change in Conveyancing details</button></div></div>
+  <div><label class="f" for="dtDutVal">Dutiable value (A$)</label><input type="text" inputmode="decimal" id="dtDutVal" data-dtf="conv.dutiableValue" data-num="1" value="${mcEsc(mcNumStr(c.dutiableValue))}" placeholder="Blank = the price"><div class="hint">Higher of the price and the market value. Blank = the price.</div></div>
+  <div><label class="f">Exchange (liability) date</label><div class="infobox" id="dtExchange">${dd.exchange?esc(fmtDateLong(dd.exchange)):'Not entered'}</div></div>
+  <div><label class="f">Property</label><div class="infobox" id="dtRes">${m.residential!==false?'Residential':'Not residential (no premium rate)'}</div></div>
+  ${dtChk('dtLand','conv.vacantLand',dtLandOf(m),'Vacant land (to build a home on)','Uses the FHBAS vacant land thresholds. Same tick as Conveyancing details.')}
+ </div>
+ <h3>First home buyer (FHBAS)</h3>
+ <div class="fgrid mc-grid">
+  ${dtChk('dtFhb','conv.fhb',!!c.fhb,'First home buyer \u2013 First Home Buyers Assistance Scheme',`Home: full exemption up to ${money(fh.home.full)}, concession below ${money(fh.home.cap)}. Vacant land: full exemption up to ${money(fh.land.full)}, concession below ${money(fh.land.cap)}. Australian citizen or PR, 18+, neither they nor their spouse has owned residential land in Australia; must live in it for 12 months, starting within 12 months of completion.`)}
+  <div><label class="f" for="dtEquity">Equity partner share (%)</label><input type="text" inputmode="decimal" id="dtEquity" data-dtf="duties.equityPct" data-num="1" value="${mcEsc(mcNumStr(d.equityPct))}" placeholder="0"><div class="hint">Co-purchasers who are not first home buyers (not a spouse). 5% or less = full benefit; over 50% = no FHBAS.</div></div>
+ </div>
+ <h3>Foreign purchaser (surcharge purchaser duty)</h3>
+ ${ansHtml}
+ <div class="fgrid mc-grid">
+  ${dtChk('dtForeign','conv.foreign',!!c.foreign,'Foreign purchaser \u2013 surcharge purchaser duty',(pf.foreign?'<span class="badge amber" id="dtForeignPrefill">'+esc(pf.foreign)+'</span> ':'')+'Not an Australian citizen and not ordinarily resident. Same tick as Conveyancing details.')}
+  <div><label class="f" for="dtForeignPct">Foreign purchasers\u2019 share (%)</label><input type="text" inputmode="decimal" id="dtForeignPct" data-dtf="duties.foreignPct" data-num="1" value="${mcEsc(mcNumStr(d.foreignPct))}" placeholder="100"><div class="hint">The surcharge is on the share the foreign purchasers acquire.</div></div>
+  <div class="span2"><label class="f" for="dtSpdEx">Surcharge exemption or not a foreign person</label><select id="dtSpdEx" data-dtf="duties.spdEx">${mcOpt(DT_SPD_EX,d.spdEx,'None \u2013 surcharge applies')}</select><div class="hint">Removes the surcharge only. Transfer duty is still payable.</div></div>
+ </div>
+ <h3>Other NSW exemptions and concessions</h3>
+ <div class="fgrid mc-grid">
+  ${dtChk('dtHousing','duties.housing',!!d.housing,'Purchaser is a Department of Housing, Community Tenancy Scheme or Aboriginal Housing Office tenant (s278 exemption) [VERIFY]','Full exemption from transfer duty. The tenant must take at least 25% and live in it for 12 months, starting within 12 months of completion; other buyers must be family or genuinely helping. Needs a letter confirming the tenancy.')}
+  ${dtChk('dtOtp','duties.otpDefer',!!d.otpDefer,'Off the plan, buying to live in \u2013 defer payment of duty (s49A)','Changes when duty is due, not how much. All purchasers must be Australian citizens or ordinarily resident; not for vacant land, commercial property, companies or trusts.')}
+ </div>
+ <h3>Breakdown</h3>
+ <div id="dtOut"></div>
+ <div class="fgrid mc-grid"><div class="span2"><label class="f">Transfer duty saved on this file <span class="hint">{{duty_amount}}</span></label><div class="infobox" id="dtSaved"></div>
+  <div class="hint"><button type="button" class="btn sm" data-dt="use" id="dtUse">Use this amount</button> Saves the total above as the file\u2019s duty amount. Nothing changes until you click it.</div></div></div>
+ <p class="mc-src" id="dtSources">Sources (checked ${fmtDate(DT_SRC.checked)}): <a href="${DT_SRC.calc}" target="_blank" rel="noopener">Revenue NSW \u2013 calculate transfer duty (2026/27 rates)</a> \u00b7 <a href="${DT_SRC.fhbOverview}" target="_blank" rel="noopener">FHBAS thresholds</a> \u00b7 <a href="${DT_SRC.fhbElig}" target="_blank" rel="noopener">FHBAS eligibility</a> \u00b7 <a href="${DT_SRC.fhbEquity}" target="_blank" rel="noopener">FHBAS equity partners</a> \u00b7 <a href="${DT_SRC.spdInd}" target="_blank" rel="noopener">Surcharge purchaser duty \u2013 individuals</a> \u00b7 <a href="${DT_SRC.spdGuide}" target="_blank" rel="noopener">Surcharge rate 9%</a> \u00b7 <a href="${DT_SRC.otp}" target="_blank" rel="noopener">Off-the-plan deferral (s49A)</a> \u00b7 <a href="${DT_SRC.exemptions}" target="_blank" rel="noopener">Common exemptions incl. s278 tenants</a>.</p>
+ <p class="hint" id="dtNotHere">Not on this tab: spouse or de facto transfers, relationship break-ups, deceased estates, family farm transfers \u2013 these are not purchases, so use a Property Transfer matter. Approved shared equity schemes are not included: <a href="${DT_SRC.shared}" target="_blank" rel="noopener">Revenue NSW says none is approved</a>.</p>
+ </div>`;
+ dtLive();
+}
+function dtLive(){
+ const m=draft;if(!m||!$('#dtTab'))return;
+ const r=dtCalc(dtInputs(m,dtVals(m)));const o=$('#dtOut');
+ const amt=a=>a<0?'\u2212'+money(-a):money(a);
+ if(o)mcHtml(o,(r.lines.length?`<table class="mc-res" id="dtTable"><tbody>${r.lines.map(l=>`<tr data-k="${l.k}"><td>${esc(l.label)}</td><td class="num">${amt(l.amount)}</td></tr>`).join('')}
+  <tr class="sub"><td>Transfer duty</td><td class="num" id="dtTransfer">${money(r.transfer)}</td></tr><tr class="sub"><td>Surcharge purchaser duty</td><td class="num" id="dtSurcharge">${money(r.surcharge)}</td></tr>
+  <tr class="total"><td>Total duty payable (guide)</td><td class="num" id="dtTotal">${money(r.total)}</td></tr></tbody></table>`:'')
+  +r.conflicts.map(w=>`<div class="errbox dt-conflict">${esc(w)}</div>`).join('')+r.warn.map(w=>`<div class="errbox dt-warn">${esc(w)}</div>`).join('')
+  +r.info.map(w=>`<div class="infobox dt-info">${esc(w)}</div>`).join('')+(r.due?`<div class="okbox" id="dtDue">${esc(r.due.text)}</div>`:''));
+ const s=$('#dtSaved');if(s){const cur=m.dutyAmount;const same=cur!=null&&cur!==''&&r.total!=null&&Math.abs(+cur-r.total)<0.005;
+  mcHtml(s,(cur!=null&&cur!==''?esc(money(cur)):'Not entered')+(r.total!=null&&cur!=null&&cur!==''&&!same?' <span class="badge amber" id="dtDiffers">Differs from the total above</span>':''));}
+ return r;
+}
+async function dtSaveField(el){
+ const m=draft;if(!dtShown(m))return;const k=el.dataset.dtf;let v;
+ if(el.type==='checkbox')v=el.checked;else if(el.tagName==='SELECT')v=el.value;else if(el.dataset.num){v=num(el.value);if(k.indexOf('Pct')>0&&v!=null)v=dtPct(v,null);}else v=String(el.value||'').trim();
+ const vals={};vals[k]=v;
+ if(k==='conv.foreign'&&m.duties&&m.duties.prefill&&m.duties.prefill.foreign)vals['duties.prefill']=Object.assign({},m.duties.prefill,{foreign:''});
+ dtQuiet++;try{await mcSave(vals);}finally{dtQuiet--;}
+ if('duties.prefill' in vals){const p=$('#dtForeignPrefill');if(p)p.remove();}
+ dtLive();
+}
+function dtRefreshTabs(){
+ const t=document.querySelector('.mtabs');if(t&&typeof matterTabs==='function')t.innerHTML=mtabsInner(matterTabs(draft),!draft.id);
+ if(typeof mxRefreshLive==='function')mxRefreshLive();
+}
+async function dtAdd(){
+ const m=draft;if(!dtEligible(m)){toast('The Duties tab is for purchase files only');return;}
+ if(dtShown(m)){dtGo();return;}
+ const pf=dtPrefill(m);const vals=Object.assign({'duties.added':true,'duties.addedAt':Date.now(),'duties.addedBy':(state.me&&state.me.name)||''},pf.vals);
+ if(pf.labels.foreign)vals['duties.prefill']=Object.assign({},(m.duties||{}).prefill||{},{foreign:pf.labels.foreign});
+ dtQuiet++;try{await mcSave(vals,null,'Duties tab added (NSW duty, concessions and exemptions \u2013 guide only).'+(pf.labels.foreign?' Foreign purchaser ticked from the client\u2019s questionnaire answer (not verified).':''));}finally{dtQuiet--;}
+ if($('#modalWrap')&&!$('#modalWrap').hidden&&$('#mcConv'))$('#modalWrap').hidden=true;
+ dtGo();toast('Duties tab added');
+}
+function dtGo(){activeTab='duties';dtRefreshTabs();renderTab();}
+async function dtRemove(){
+ const m=draft;if(!dtShown(m))return;
+ if(!confirm('Remove the Duties tab from this file?\n\nThe ticks are kept and come back if you add it again. The duty amount saved on the file is not changed.'))return;
+ dtQuiet++;try{await mcSave({'duties.added':false},null,'Duties tab removed.');}finally{dtQuiet--;}
+ activeTab='details';dtRefreshTabs();renderTab();toast('Duties tab removed');
+}
+async function dtUse(){
+ const m=draft;const r=dtLive();if(!r||r.total==null){alert('Enter the price or dutiable value first.');return;}
+ if(r.conflicts.length&&!confirm('There is a conflict warning on this tab. Use '+money(r.total)+' anyway?'))return;
+ dtQuiet++;try{await mcSave({dutyAmount:r.total},null,'Transfer duty on this file set to '+money(r.total)+' from the Duties tab (guide only \u2013 to be checked).');}finally{dtQuiet--;}
+ dtLive();toast('Duty amount saved: '+money(r.total));
+}
+/* the add / open control in Matter details > Conveyancing details (purchase files only) */
+function dtRowHtml(m){
+ if(!dtEligible(m))return '';
+ return dtShown(m)?`<div class="mx-kv dt-row"><span class="k">Duties</span><span class="v"><button type="button" class="w-open" data-dt="go" id="dtOpenBtn">Open Duties tab</button></span></div>`
+  :`<div class="dt-row"><button type="button" class="btn sm sec" data-dt="add" id="dtAddBtn" title="Adds a Duties tab to this purchase file for NSW concessions and exemptions">+ Add Duties tab</button></div>`;
+}
+document.addEventListener('click',function(e){
+ const el=e.target.closest&&e.target.closest('[data-dt]');if(!el)return;const a=el.dataset.dt;
+ const f={add:dtAdd,remove:dtRemove,use:dtUse,go:dtGo}[a];if(f)mcRun(f());
+});
+document.addEventListener('input',function(e){const t=e.target;if(t&&t.closest&&t.closest('#dtTab'))dtLive();});
+document.addEventListener('change',function(e){const t=e.target;if(t&&t.dataset&&t.dataset.dtf&&t.closest('#dtTab'))mcRun(dtSaveField(t));});
+window.AWMM_DT={dtCalc,dtEligible,dtShown,dtPrefill,dtClientAnswers,DT_SRC,DT_SPD_EX};
 /* ================= Contacts ================= */
 const cFilter={q:'',cat:'',grp:''};
 function viewContacts(){
@@ -12262,7 +12487,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.11-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.12-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
