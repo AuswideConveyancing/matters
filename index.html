@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.8-pwa">
+<meta name="awmm-version" content="2.10.9-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1077,6 +1077,21 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
  .cs-clear{min-height:44px}
 }
 
+/* ===== Future address on contacts (preview, 8 Dec 2026) ===== */
+.fa-box{border:1px solid #d3d9e2;border-radius:8px;padding:8px 10px;background:#fafbfd}
+.fa-box summary{cursor:pointer}
+.fa-box summary b{white-space:nowrap}
+.fa-grid{display:grid;grid-template-columns:1.6fr .7fr .8fr 1.3fr;gap:8px 12px;margin-top:8px}
+.fa-grid .fa-street{grid-column:1/-1}
+.fa-actions{margin-top:8px;gap:8px;align-items:center}
+#matterContactStrip .mccard-future{margin-top:3px;padding-top:3px;border-top:1px dashed #d3d9e2}
+#matterContactStrip .mccard-fl{font-weight:650;color:#5a6577}
+#matterContactStrip .mccard-ffrom{color:#5a6577}
+@media (max-width:760px){.fa-grid{grid-template-columns:1fr 1fr}.fa-grid .fa-street{grid-column:1/-1}.fa-actions .btn{min-height:44px}}
+
+/* phone: the summary's text sits beside the triangle and wraps as one block (the global phone rule makes summary display:flex, which overlapped) */
+@media (max-width:760px){.fa-box summary{display:list-item}.fa-box summary b{white-space:normal}}
+
 </style>
 </head>
 <body>
@@ -1834,6 +1849,14 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
   }
 
   /* ---------------- index + skip ---------------- */
+  /* Future address (preview, 8 Dec 2026): carried in the index so the matter Contacts strip and merge fields see it in shared mode. */
+  function faIndexValue(c) {
+    var f = c && c.futureAddress;
+    if (!f || typeof f !== 'object' || Array.isArray(f)) return '';
+    var s = function (v) { return String(v == null ? '' : v).trim(); };
+    var out = { street: s(f.street), suburb: s(f.suburb), state: s(f.state), postcode: s(f.postcode), from: s(f.from) };
+    return (out.street || out.suburb || out.postcode || out.from) ? out : '';
+  }
   function indexEntry(c) {
     var e = {
       id: c.id,
@@ -1850,7 +1873,8 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       externalId: c.externalId || '',
       externalIds: c.externalIds || (c.externalId ? [c.externalId] : []),
       updated: c.updated || 0,
-      hasOmittedIdDocuments: !!c.hasOmittedIdDocuments
+      hasOmittedIdDocuments: !!c.hasOmittedIdDocuments,
+      futureAddress: faIndexValue(c)
     };
     return compact(e);
   }
@@ -5745,6 +5769,7 @@ async function saveContactFromModal(){
  const salInformal=si&&si.dataset.auto!=='1'&&si.value.trim()&&si.value.trim()!==ai?si.value.trim():'';
  if(storeParts){if(nst.single){base.nameMode='single';}else{base.nameMode='person';base.title=nst.title;base.firstName=nst.first;base.middleName=nst.middle;base.lastName=nst.last;}}
  base.salutationFormal=salFormal;base.salutationInformal=salInformal;
+ if(typeof faApplyToContact==='function'&&!faApplyToContact(base))return;
  Object.assign(base,{name,category:$('#cCat').value,company:$('#cCompany').value.trim(),phone:$('#cPhone').value.trim(),mobile:$('#cMobile').value.trim(),email,dob:dv('cDob'),address:$('#cAddress').value.trim(),salutation:$('#cSalutation').value.trim(),notes:$('#cNotes').value,aml});
  if(eaF){
   const dt=(aml.date||todayISO()).split('-').reverse().join('-');
@@ -5895,6 +5920,94 @@ async function saveAdj(){
  const m=await mutateRec('matters',calc.matterId,x=>{x.adjustments=x.adjustments||[];x.adjustments.push(clone(rec));x.fileNotes=x.fileNotes||[];x.fileNotes.push(clone(note));});
  if(draft&&draft.id===m.id){draft.adjustments=clone(m.adjustments);draft.fileNotes=clone(m.fileNotes);}
  toast('Adjustments saved to '+m.number);
+}
+
+/* ================= Future address on contacts (PREVIEW, 8 Dec 2026) =================
+   Nicole (t234u): "For client's, i also need the ability to add future addresses and have a future address field created."
+   Contact record: futureAddress = {street, suburb, state, postcode, from} (from = ISO date, optional, e.g. settlement).
+   Older contacts without it load as blank. The contact's shared index entry carries futureAddress too, so the matter
+   Contacts strip and precedents see it in shared mode without reading each contact file.
+   Merge fields (first linked client, like {{client_address}}): client_future_address (one line), client_future_street,
+   client_future_suburb, client_future_state, client_future_postcode, client_future_from. Empty = «MISSING: …» as usual. */
+/* ---- Contact card (Edit / New contact) ---- */
+function faStateOpts(cur){const st=cur||'NSW';const list=FA_STATES.includes(st)?FA_STATES:[st].concat(FA_STATES);return list.map(s=>`<option${s===st?' selected':''}>${esc(s)}</option>`).join('');}
+function faBoxHtml(c){
+ const f=futureAddressOf(c);const has=hasFutureAddress(c);
+ return `<div class="span2 fa-box" id="cFutureBox">
+  <details id="cFutureDetails" open><summary><b>Future address</b> <span class="hint">(optional – e.g. where the client moves after settlement)</span></summary>
+  <div class="fa-grid">
+   <div class="fa-street"><label class="f" for="cFutStreet">Street (unit / street no. and street name)</label><input type="text" id="cFutStreet" value="${esc(f.street)}" placeholder="e.g. 5/12 Sample Street"></div>
+   <div><label class="f" for="cFutSuburb">Suburb</label><input type="text" id="cFutSuburb" value="${esc(f.suburb)}" placeholder="e.g. Exampleville"></div>
+   <div><label class="f" for="cFutState">State</label><select id="cFutState">${faStateOpts(f.state)}</select></div>
+   <div><label class="f" for="cFutPostcode">Postcode</label><input type="text" id="cFutPostcode" value="${esc(f.postcode)}" inputmode="numeric" maxlength="4" placeholder="e.g. 2000"></div>
+   <div><label class="f" for="cFutFrom">From (optional, e.g. settlement)</label><input type="date" id="cFutFrom" value="${esc(f.from)}"></div>
+  </div>
+  <div class="row fa-actions"><button type="button" class="btn sec sm" id="cFutMakeCurrent" data-fa="makeCurrent">Make this the current address</button><span class="hint">Moves the future address into Postal address. The old postal address is kept in Notes. Nothing is saved until you press Save contact.</span></div>
+  <div id="cFutMsg" class="hint" aria-live="polite"></div>
+  </details>
+ </div>`;
+}
+function faInjectBox(){
+ const addr=$('#cAddress');if(!addr||$('#cFutureBox'))return;
+ const host=addr.closest('.span2')||addr.parentNode;
+ const id=$('#cId')?$('#cId').value:'';const c=id?getContact(id):null;
+ host.insertAdjacentHTML('afterend',faBoxHtml(c));
+}
+function faReadBox(){
+ const v=id=>{const el=$('#'+id);return el?String(el.value||'').trim():'';};
+ const fromEl=$('#cFutFrom');const fromTxt=fromEl?String(fromEl.value||'').trim():'';
+ return {street:v('cFutStreet'),suburb:v('cFutSuburb'),state:v('cFutState'),postcode:v('cFutPostcode'),from:fromTxt?(parseDMY(fromTxt)||''):'',fromBad:!!fromTxt&&!parseDMY(fromTxt)};
+}
+/* Called from saveContactFromModal before the contact is saved. Returns false (and shows the error) if a field is wrong. */
+function faApplyToContact(base){
+ if(!$('#cFutureBox'))return true;
+ const f=faReadBox();const err=$('#cErr');
+ if(f.fromBad){if(err)err.innerHTML='<div class="errbox">Enter the future address "From" date as DD/MM/YYYY.</div>';return false;}
+ if(f.postcode&&!/^\d{4}$/.test(f.postcode)){if(err)err.innerHTML='<div class="errbox">The future address postcode should be 4 digits.</div>';return false;}
+ if(f.street||f.suburb||f.postcode||f.from)base.futureAddress={street:f.street,suburb:f.suburb,state:f.state||'NSW',postcode:f.postcode,from:f.from};
+ else delete base.futureAddress;
+ return true;
+}
+function faMakeCurrent(){
+ const f=faReadBox();const msg=$('#cFutMsg');
+ if(!(f.street||f.suburb||f.postcode)){if(msg)msg.textContent='Enter the future address first.';return;}
+ if(f.postcode&&!/^\d{4}$/.test(f.postcode)){if(msg)msg.textContent='The future address postcode should be 4 digits.';return;}
+ const line=[f.street,[f.suburb,f.state||'NSW',f.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+ const cur=$('#cAddress'),notes=$('#cNotes');const old=cur?String(cur.value||'').trim():'';
+ const q='Make the future address the current postal address?\n\nNew postal address: '+line+(old?'\nOld postal address: '+old+' (kept in Notes)':'');
+ if(!confirm(q))return;
+ if(cur)cur.value=line;
+ const note='Previous postal address (replaced by the future address on '+fmtDate(todayISO())+'): '+(old||'(blank)');
+ if(notes)notes.value=notes.value.trim()?notes.value.replace(/\s+$/,'')+'\n'+note:note;
+ ['cFutStreet','cFutSuburb','cFutPostcode','cFutFrom'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});
+ const st=$('#cFutState');if(st)st.value='NSW';
+ if(msg)msg.textContent='Done in this form – press Save contact to keep it.';
+}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-fa="makeCurrent"]'):null;if(!b)return;e.preventDefault();faMakeCurrent();});
+if(typeof openContactModal==='function'){
+ const faOrigOpenContactModal=openContactModal;
+ openContactModal=function(){const r=faOrigOpenContactModal.apply(this,arguments);try{faInjectBox();}catch(e){console.warn('future address',e);}return r;};
+}
+
+/* ---- Matter Contacts strip (client panel) ---- */
+function faStripHtml(c){
+ if(!hasFutureAddress(c))return '';
+ const line=futureAddressLine(c),from=futureAddressFromText(c);
+ return `<div class="mccard-future"><span class="mccard-fl">Future address</span> ${esc(line)}${from?` <span class="mccard-ffrom">(from ${esc(from)})</span>`:''}</div>`;
+}
+if(typeof matterContactCardHtml==='function'){
+ const faOrigCard=matterContactCardHtml;
+ matterContactCardHtml=function(item){
+  let html=faOrigCard.apply(this,arguments);
+  try{
+   const c=item&&item.id&&typeof getContact==='function'?getContact(item.id):null;const extra=c?faStripHtml(c):'';
+   if(extra){
+    const i=html.indexOf('<div class="mccard-phone');
+    html=i>=0?html.slice(0,i)+extra+'\n  '+html.slice(i):html.replace(/\s*<\/div>\s*$/,extra+'</div>');
+   }
+  }catch(e){console.warn('future address strip',e);}
+  return html;
+ };
 }
 
 /* ================= Settings / backup / shared storage ================= */
@@ -7194,9 +7307,28 @@ function clientFormalSalutation(m){
 function clientInformalSalutation(m){return joinNames(clientContacts(m).map(contactInformal));}
 function isSale(m){return m.type==='Sale';}
 function transactionWord(m){return ({'Purchase':'purchase','Sale':'sale','Off-the-Plan Purchase':'off-the-plan purchase','Property Transfer':'transfer'})[m.type]||'';}
+/* Future address on contacts (preview, 8 Dec 2026) – shared by the app and the Word/Outlook add-in. */
+const FA_STATES=(typeof MC_STATES!=='undefined')?MC_STATES:['NSW','ACT','VIC','QLD','SA','WA','TAS','NT'];
+function futureAddressOf(c){
+ const f=(c&&c.futureAddress&&typeof c.futureAddress==='object'&&!Array.isArray(c.futureAddress))?c.futureAddress:{};
+ const s=v=>String(v==null?'':v).trim();
+ return {street:s(f.street),suburb:s(f.suburb),state:s(f.state),postcode:s(f.postcode),from:isISO(f.from)?f.from:''};
+}
+/* A future address counts only if a street, suburb, postcode or from-date was entered (the default state NSW alone is not one). */
+function hasFutureAddress(c){const f=futureAddressOf(c);return !!(f.street||f.suburb||f.postcode||f.from);}
+/* One line, same layout as the property address: "12 Sample Street, Exampleville NSW 2000". */
+function futureAddressLine(c){
+ if(!hasFutureAddress(c))return '';
+ const f=futureAddressOf(c);const line2=[f.suburb,f.state||'NSW',f.postcode].filter(Boolean).join(' ');
+ return [f.street,line2].filter(Boolean).join(', ');
+}
+function futureAddressFromText(c){const f=futureAddressOf(c);return f.from?fmtDate(f.from):'';}
+function faFirstClient(m){const ids=clientIds(m);return ids.length?getContact(ids[0]):null;}
+function faPart(c,k){return hasFutureAddress(c)?futureAddressOf(c)[k]:'';}
+
 const FIELD_GROUPS=[
  ['Matter',[['matter_number','Matter number',m=>m.number],['matter_type','Matter type',m=>m.type],['transaction','Transaction in words (e.g. purchase, sale)',m=>transactionWord(m)],['matter_status','Matter status',m=>m.status],['today','Today (DD/MM/YYYY)',()=>fmtDate(todayISO())],['today_long','Today (e.g. 1 December 2026)',()=>longDate(todayISO())]]],
- ['Client',[['client_names','Client name(s)',m=>clientNamesJoined(m)],['client_salutation','Client salutation (e.g. Dear Jane and John)',m=>salutationOf(m)],['client_title','Client title (e.g. Mr and Mrs)',m=>joinNames(clientNamePart(m,'title'))],['client_first_name','Client first name(s) (e.g. John and Jane)',m=>joinNames(clientNamePart(m,'first'))],['client_middle_name','Client middle name(s)',m=>joinNames(clientNamePart(m,'middle'))],['client_last_name','Client last name(s) (e.g. Smith)',m=>joinNames([...new Map(clientNamePart(m,'last').map(x=>[x.toLowerCase(),x])).values()])],['client_salutation_formal','Client formal salutation, no “Dear” (e.g. Mr and Mrs Smith)',m=>clientFormalSalutation(m)],['client_salutation_informal','Client informal salutation, no “Dear” (e.g. John and Jane)',m=>clientInformalSalutation(m)],['client_address','Client postal address',m=>cField(clientIds(m)[0],'address')],['client_email','Client email(s)',m=>clientIds(m).map(id=>cField(id,'email')).filter(Boolean).join('; ')],['client_phone','Client phone',m=>clientIds(m).map(id=>cField(id,'phone')||cField(id,'mobile')).filter(Boolean).join('; ')],['client_mobile','Client mobile',m=>clientIds(m).map(id=>cField(id,'mobile')).filter(Boolean).join('; ')],['client_dob','Client date(s) of birth',m=>clientIds(m).map(id=>fmtDate(cField(id,'dob'))).filter(Boolean).join('; ')],['client_voi_date','Client ID verified (VOI) date',m=>clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?fmtDate(c.aml.date):'';}).filter(Boolean).join('; ')],['client_voi_method','Client VOI method',m=>[...new Set(clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?c.aml.method:'';}).filter(Boolean))].join('; ')]]],
+ ['Client',[['client_names','Client name(s)',m=>clientNamesJoined(m)],['client_salutation','Client salutation (e.g. Dear Jane and John)',m=>salutationOf(m)],['client_title','Client title (e.g. Mr and Mrs)',m=>joinNames(clientNamePart(m,'title'))],['client_first_name','Client first name(s) (e.g. John and Jane)',m=>joinNames(clientNamePart(m,'first'))],['client_middle_name','Client middle name(s)',m=>joinNames(clientNamePart(m,'middle'))],['client_last_name','Client last name(s) (e.g. Smith)',m=>joinNames([...new Map(clientNamePart(m,'last').map(x=>[x.toLowerCase(),x])).values()])],['client_salutation_formal','Client formal salutation, no “Dear” (e.g. Mr and Mrs Smith)',m=>clientFormalSalutation(m)],['client_salutation_informal','Client informal salutation, no “Dear” (e.g. John and Jane)',m=>clientInformalSalutation(m)],['client_address','Client postal address',m=>cField(clientIds(m)[0],'address')],['client_future_address','Client future address (one line)',m=>futureAddressLine(faFirstClient(m))],['client_future_street','Client future address – street',m=>faPart(faFirstClient(m),'street')],['client_future_suburb','Client future address – suburb',m=>faPart(faFirstClient(m),'suburb')],['client_future_state','Client future address – state',m=>{const c=faFirstClient(m);return hasFutureAddress(c)?(futureAddressOf(c).state||'NSW'):'';}],['client_future_postcode','Client future address – postcode',m=>faPart(faFirstClient(m),'postcode')],['client_future_from','Client future address – from date (DD/MM/YYYY)',m=>futureAddressFromText(faFirstClient(m))],['client_email','Client email(s)',m=>clientIds(m).map(id=>cField(id,'email')).filter(Boolean).join('; ')],['client_phone','Client phone',m=>clientIds(m).map(id=>cField(id,'phone')||cField(id,'mobile')).filter(Boolean).join('; ')],['client_mobile','Client mobile',m=>clientIds(m).map(id=>cField(id,'mobile')).filter(Boolean).join('; ')],['client_dob','Client date(s) of birth',m=>clientIds(m).map(id=>fmtDate(cField(id,'dob'))).filter(Boolean).join('; ')],['client_voi_date','Client ID verified (VOI) date',m=>clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?fmtDate(c.aml.date):'';}).filter(Boolean).join('; ')],['client_voi_method','Client VOI method',m=>[...new Set(clientIds(m).map(id=>{const c=getContact(id);return c&&c.aml&&c.aml.verified?c.aml.method:'';}).filter(Boolean))].join('; ')]]],
  ['Parties',[['vendor_names','Vendor name(s) (client on a sale, other party on a purchase)',m=>isSale(m)?clientNamesJoined(m):(m.otherParty||'')],['purchaser_names','Purchaser name(s) (client on a purchase, other party on a sale)',m=>isSale(m)?(m.otherParty||''):clientNamesJoined(m)],['other_party_names','Other party (vendor / purchaser) name(s)',m=>m.otherParty]]],
  ['Property and money',[['property_address','Property address',m=>m.address],['lot_dp','Lot / DP (lot and plan)',m=>m.lotDp],['title_ref','Title reference (folio identifier)',m=>m.titleRef],['title_type','Title type (e.g. Torrens, Strata, Old System)',m=>m.titleType||''],['property_area','Land / unit area',m=>m.propertyArea||''],['council_name','Council name',m=>m.councilName||''],['council_rates_annual','Annual council rates',m=>m.councilRatesAnnual!=null&&m.councilRatesAnnual!==''?letterMoney(m.councilRatesAnnual):''],['water_rates_quarterly','Quarterly water rates',m=>m.waterRatesQuarterly!=null&&m.waterRatesQuarterly!==''?letterMoney(m.waterRatesQuarterly):''],['price','Price (e.g. $850,000.00)',m=>m.price!=null&&m.price!==''?letterMoney(m.price):''],['deposit','Deposit',m=>m.deposit!=null&&m.deposit!==''?letterMoney(m.deposit):''],['deposit_balance','Balance of deposit still to be paid',m=>m.depositBalance!=null&&m.depositBalance!==''?letterMoney(m.depositBalance):''],['deposit_balance_due','Balance of deposit due date',m=>fmtDate(m.depositBalanceDue)],['deposit_balance_due_long','Balance of deposit due date (long)',m=>longDate(m.depositBalanceDue)],['duty_amount','Transfer duty',m=>m.dutyAmount!=null&&m.dutyAmount!==''?letterMoney(m.dutyAmount):''],['balance','Balance (price less deposit)',m=>(m.price!=null&&m.price!==''&&m.deposit!=null&&m.deposit!=='')?letterMoney(m.price-m.deposit):''],['search_costs','Search costs (typed figure, or the Searches tab total if none is typed)',m=>{const v=searchCostsValue(m);return v!=null&&v!==''?letterMoney(v):'';}],['pexa_fees','PEXA fees',m=>m.pexaFees!=null&&m.pexaFees!==''?letterMoney(m.pexaFees):''],['lrs_lodgment_fees','NSW LRS lodgment fees',m=>m.lrsLodgmentFees!=null&&m.lrsLodgmentFees!==''?letterMoney(m.lrsLodgmentFees):'']]],
  ['Key dates',[['exchange_date','Exchange date (DD/MM/YYYY)',m=>fmtDate(m.dates&&m.dates.exchange)],['exchange_date_long','Exchange date (long)',m=>longDate(m.dates&&m.dates.exchange)],['contract_date','Date of contract (= exchange date, long)',m=>longDate(m.dates&&m.dates.exchange)],['cooling_off_end','Cooling-off ends (e.g. 5:00pm on Tuesday 8 December 2026)',m=>{const c=coolingOff(m);return c&&c.date?'5:00pm on '+weekdayLong(c.date):(c&&c.waived?'not applicable (waived)':(c&&c.auction?'not applicable (auction)':''));}],['finance_date','Finance approval due',m=>fmtDate(m.dates&&m.dates.finance)],['finance_date_long','Finance approval due (long)',m=>longDate(m.dates&&m.dates.finance)],['building_pest_date','Building and pest due',m=>fmtDate(m.dates&&m.dates.buildingPest)],['building_pest_date_long','Building and pest due (long)',m=>longDate(m.dates&&m.dates.buildingPest)],['settlement_date','Settlement date',m=>fmtDate(m.dates&&m.dates.settlement)],['settlement_date_long','Settlement date (long)',m=>longDate(m.dates&&m.dates.settlement)],['duty_due_date','Duty due date',m=>fmtDate(dutyDue(m))],['duty_due_date_long','Duty due date (long)',m=>longDate(dutyDue(m))]]],
@@ -11714,7 +11846,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.8-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.9-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';

@@ -1,11 +1,11 @@
-/* Auswide Matter Manager service worker  –  version 2.10.8-pwa  (build.py stamps the version; the cache name changes every release)
+/* Auswide Matter Manager service worker  –  version 2.10.9-pwa  (build.py stamps the version; the cache name changes every release)
    WHAT IT DOES: keeps only the static app shell (index.html, the web-app manifest and the icons) so the installed app opens
    and, if the network is down, still shows the app. index.html is NETWORK-FIRST so a new release arrives promptly.
    WHAT IT NEVER DOES: it never handles, reads or caches anything outside the app's own shell files. Microsoft Graph, SharePoint,
    login.microsoftonline.com, Xero, Hazletts and every other address are not intercepted at all (they go straight to the network),
    so no client data, token or sign-in response can end up in a cache. auth.html, the add-in pages and precedents-pack are not touched either. */
 'use strict';
-const VERSION = '2.10.8-pwa';
+const VERSION = '2.10.9-pwa';
 const CACHE_PREFIX = 'awmm-shell-';
 const CACHE = CACHE_PREFIX + VERSION;
 const SCOPE = self.registration.scope;                      /* e.g. https://auswideconveyancing.github.io/matters/ */
