@@ -1346,6 +1346,8 @@ async function graph(method,url,opt={}){
   if(body!=null&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)&&typeof body!=='string'){body=JSON.stringify(body);headers['Content-Type']=headers['Content-Type']||'application/json';}
   let res;try{res=await fetchT(full,{method,headers,body},tmo);}catch(e){if(e&&e.timeout)throw e;state.online=false;updateSyncBadge();throw new Error('Network error talking to Microsoft 365: '+e.message);}
   state.online=true;
+  /* 2.10.6: callers with their own throttle handling (the contact rebuild) get the 429 straight away, with the Retry-After time */
+  if((res.status===429||res.status===503||res.status===504)&&opt.noThrottleRetry){const h=(res.headers.get('Retry-After')||'').trim();const err=new Error('Microsoft 365 is busy ('+res.status+')'+(h?', asked to wait '+h+' s':''));err.status=res.status;err.retryAfterMs=h?(/^\d+(\.\d+)?$/.test(h)?Math.min(+h*1000,300000):(isNaN(Date.parse(h))?null:Math.max(1000,Math.min(Date.parse(h)-Date.now(),300000)))):null;throw err;}
   if((res.status===429||res.status===503||res.status===504)&&attempt<GRAPH_MAX_RETRY){const ms=retryDelayMs(res,attempt);graph.retries=(graph.retries||0)+1;graph.lastWait=ms;await new Promise(r=>setTimeout(r,ms));continue;}
   if(res.status===412)throw new ConflictError('Changed by someone else',412);
   if(res.status===409&&opt.conflict409)throw new ConflictError('Already exists',409);

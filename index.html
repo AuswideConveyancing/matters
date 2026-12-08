@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.5-pwa">
+<meta name="awmm-version" content="2.10.6-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2050,7 +2050,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return names;
   }
 
-  function listChildItems(graph, driveId, path) {
+  function listChildItems(graph, driveId, path, onPage) {
     return (async function () {
       var url = '/drives/' + driveId + '/root:/' + encPath(path) + ':/children?$select=name,eTag,id,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl&$top=999';
       var out = [];
@@ -2063,6 +2063,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
           if (it.folder) return;
           out.push({ name: it.name, id: it.id, eTag: it.eTag, size: it.size, downloadUrl: it['@microsoft.graph.downloadUrl'] || '' });
         });
+        if (onPage) { try { onPage(out.length); } catch (e) {} }
         url = j['@odata.nextLink'] || null;
       }
       return out;
@@ -2217,6 +2218,195 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return R;
   }
 
+  /* ---------------- 2.10.6: gentle access to Microsoft 365 for the rebuild ----------------
+     Live 2.10.5: Graph answered 429 activityLimitReached (Retry-After 5-42 s) and SharePoint download.aspx refused with net::ERR_FAILED, while the
+     rebuild kept firing 40 batched reads at a time (each batched read counts as one request against the limit, and Graph only answers it with a
+     302 to download.aspx anyway). One shared gate now holds EVERY request of the run while Microsoft has asked us to wait. */
+  function makeGate(o) {
+    o = o || {};
+    var G = { pausedUntil: 0, waits: 0, waitedMs: 0, sleep: o.sleep || sleep, now: o.now || function () { return Date.now(); }, onWait: o.onWait || null,
+      shouldStop: o.shouldStop || function () { return false; } };
+    G.pause = function (ms, why) {
+      ms = Math.max(0, Math.min(ms || 0, 300000));
+      var until = G.now() + ms;
+      if (until > G.pausedUntil) { G.pausedUntil = until; G.waits++; if (G.onWait) { try { G.onWait(ms, why || ''); } catch (e) {} } }
+    };
+    G.wait = async function () {
+      var w = G.pausedUntil - G.now();
+      if (w <= 0) return;
+      var steps = Math.ceil(w / 500) + 1;            /* bounded even when a test replaces sleep with a no-op */
+      for (var i = 0; i < steps; i++) {
+        var left = G.pausedUntil - G.now();
+        if (left <= 0 || G.shouldStop()) return;
+        var s = Math.min(left, 500); G.waitedMs += s; await G.sleep(s);
+      }
+    };
+    return G;
+  }
+  function isNetErr(e) { return !!(e && !e.status && (e.timeout || /network|failed to fetch|err_|load failed|abort/i.test(String(e.message || e)))); }
+  /* graph() wrapper: asks the app not to sit on 429s itself (noThrottleRetry), honours Retry-After through the shared gate, retries a few times. */
+  function gentleGraph(graph, G, maxTries) {
+    maxTries = maxTries || 6;
+    var gg = async function (method, url, opt) {
+      for (var a = 0; ; a++) {
+        await G.wait();
+        try { return await graph(method, url, Object.assign({}, opt || {}, { noThrottleRetry: true })); }
+        catch (e) {
+          var st = e && e.status, thr = st === 429 || st === 503 || st === 504;
+          if ((!thr && !isNetErr(e)) || a >= maxTries - 1 || G.shouldStop()) throw e;
+          G.pause(thr ? (e.retryAfterMs || Math.min(60000, 2000 * Math.pow(2, a))) : Math.min(30000, 1000 * Math.pow(2, a)), thr ? 'throttled' : 'network');
+        }
+      }
+    };
+    gg.gentle = true;
+    return gg;
+  }
+
+  /* 2.10.6 reader for the rebuild. Reads each contact file through its pre-authenticated download link (taken from the folder listing, so no
+     Graph request per file), 2 at a time, 1 after any failure, with a short gap between requests. Every download has a time limit.
+     - A failure (ERR_FAILED = SharePoint refusing/throttling, a time-out, 429/503) pauses the WHOLE reader (Retry-After when readable,
+       otherwise 1, 2, 4 … 30 s) and puts the file at the back of the queue; after maxAttempts it is "not read" (counted in the progress).
+     - After a few failures in a row it re-lists the folder for fresh links (they expire) and tries Graph $batch for the next files
+       (a body if Graph sends one, else the 302 Location it returns).
+     - Nothing read for stallMs (default 3 minutes) while every request fails = Microsoft is refusing right now: the run stops by itself
+       (the caller saves what was read; pressing Rebuild again resumes, skipping files already in the index).
+     - o.shouldStop() (the Stop button) ends the run after the requests in flight. */
+  function createLinkReader(graph, driveId, o) {
+    o = o || {};
+    var G = o.gate || makeGate(o);
+    var gg = graph && graph.gentle ? graph : gentleGraph(graph, G, 3);
+    var R = {
+      maxConc: Math.max(1, Math.min(o.concurrency || 2, 4)), cur: 0,
+      maxAttempts: o.maxAttempts || 4, timeoutMs: o.timeoutMs || 30000, batchTimeoutMs: o.batchTimeoutMs || 60000,
+      gapMs: o.gapMs == null ? 100 : o.gapMs, stallMs: o.stallMs || 180000, relistEveryMs: o.relistEveryMs || 600000,
+      linksAt: o.linksAt || G.now(), mode: 'links', switched: false, consecFail: 0, okRun: 0, lastOk: G.now(), lastStart: 0,
+      stalled: false, stopped: false, needRelist: false, relisting: null, lastRelist: 0, relists: 0,
+      retries: 0, batches: 0, linkTries: 0, gate: G
+    };
+    R.cur = R.maxConc;
+    Object.defineProperty(R, 'waits', { get: function () { return G.waits; } });
+    Object.defineProperty(R, 'waitedMs', { get: function () { return G.waitedMs; } });
+    function stopNow() { if (!R.stopped && o.shouldStop && o.shouldStop()) R.stopped = true; return R.stopped || R.stalled; }
+    function backoff() { return Math.min(30000, 1000 * Math.pow(2, Math.max(0, R.consecFail - 1))); }
+    async function fetchText(url) {
+      R.linkTries++;
+      var r = await fetchT(url, {}, R.timeoutMs);
+      if (!r.ok) { var e = new Error('Download failed ' + r.status); e.status = r.status; if (r.status === 429 || r.status === 503) e.retryAfterMs = retryAfterMs(r.headers, 0); throw e; }
+      return await withTimeout(r.text(), R.timeoutMs, 'download');
+    }
+    function failSignal(err) {
+      R.consecFail++; R.okRun = 0; R.cur = 1;
+      var st = err && err.status;
+      if ((st === 429 || st === 503 || st === 504) && err.retryAfterMs) G.pause(err.retryAfterMs, 'throttled');
+      else G.pause(backoff(), st === 429 || st === 503 ? 'throttled' : (st ? 'error ' + st : 'refused'));
+      if (st === 401 || st === 403) R.needRelist = true;
+      if (R.mode === 'links' && R.consecFail >= (R.switched ? 2 : 4)) {
+        R.mode = 'batch'; R.switched = true;
+        if (G.now() - R.linksAt > 60000) R.needRelist = true;
+      }
+      if (G.now() - R.lastOk > R.stallMs && R.consecFail >= 5) R.stalled = true;
+    }
+    function okSignal() { R.consecFail = 0; R.lastOk = G.now(); R.okRun++; if (R.okRun >= 25 && R.cur < R.maxConc) { R.cur++; R.okRun = 0; } }
+    async function maybeRelist() {
+      if (!o.refreshLinks) { R.needRelist = false; return; }
+      var due = R.needRelist || (G.now() - R.linksAt > 45 * 60000);
+      if (!due || G.now() - R.lastRelist < R.relistEveryMs && R.lastRelist) { R.needRelist = false; return; }
+      if (!R.relisting) {
+        R.relisting = (async function () {
+          try { await o.refreshLinks(gg); R.linksAt = G.now(); R.relists++; } catch (e) { /* keep the old links */ }
+          R.lastRelist = G.now(); R.needRelist = false; R.relisting = null;
+        })();
+      }
+      await R.relisting;
+    }
+    async function pace() {
+      var d = R.lastStart + R.gapMs - Date.now();
+      if (d > 0) await sleep(d);
+      R.lastStart = Date.now();
+    }
+    /* reads one file by its link: {ok:rec} | {dead:true} | {err} */
+    async function viaLink(e) {
+      var url = e.item && e.item.downloadUrl;
+      if (!url || typeof fetch !== 'function') return { err: Object.assign(new Error('no download link'), { nolink: true }) };
+      try {
+        var txt = await fetchText(url);
+        if (!txt || !String(txt).trim()) return { err: new Error('empty file') };
+        var rec = parseContactBody(txt);
+        return rec ? { ok: rec } : { dead: true };
+      } catch (err) { if (err && err.status === 404) return { dead: true }; return { err: err }; }
+    }
+    /* reads a few files with one Graph $batch: [{entry, result}] */
+    async function viaBatch(group) {
+      R.batches++;
+      var requests = group.map(function (e, i) { return { id: String(i + 1), method: 'GET', url: '/drives/' + driveId + '/items/' + encodeURIComponent(e.item.id) + '/content' }; });
+      var responses;
+      try {
+        var res = await gg('POST', '/$batch', { body: { requests: requests }, timeoutMs: R.batchTimeoutMs });
+        var data = typeof res.json === 'function' ? await res.json() : res.body || res;
+        responses = data.responses || data.value || [];
+      } catch (err) { return group.map(function (e) { return { e: e, r: { err: err } }; }); }
+      var byId = {}; responses.forEach(function (r) { byId[String(r.id)] = r; });
+      var out = [];
+      for (var i = 0; i < group.length; i++) {
+        var e = group[i], r = byId[String(i + 1)], st = r ? r.status : 0;
+        if (st === 200 && parseContactBody(r.body)) { out.push({ e: e, r: { ok: parseContactBody(r.body) } }); continue; }
+        if (st === 404) { out.push({ e: e, r: { dead: true } }); continue; }
+        if (st === 429 || st === 503 || st === 504) { var te = new Error('Throttled ' + st); te.status = st; te.retryAfterMs = retryAfterMs(r.headers, 0); out.push({ e: e, r: { err: te } }); continue; }
+        if (st === 200 || (st >= 301 && st <= 308)) {
+          var loc = headerOf(r.headers, 'Location');
+          if (loc) { if (e.item) e.item.downloadUrl = loc; out.push({ e: e, r: await viaLink(e) }); }   /* fresh link from Graph */
+          else out.push({ e: e, r: { err: new Error('empty answer from Microsoft Graph') } });
+          continue;
+        }
+        var oe = new Error('Microsoft 365 error ' + st); oe.status = st || undefined; out.push({ e: e, r: { err: oe } });
+      }
+      return out;
+    }
+    /* Reads all items ({id,item}); onRecord(id, rec) per file read, onFail(id) per file given up on.
+       Returns {failed, unreadable, notTried, stopped, stalled} */
+    R.read = async function (items, onRecord, onFail) {
+      var queue = items.map(function (x) { return { id: x.id, item: x.item, tries: 0 }; }), failed = [], unreadable = [], inflight = [], closed = false;
+      R.mode = 'links'; if (R.consecFail) R.consecFail = Math.min(R.consecFail, 1);
+      function settle(e, r) {
+        var k = inflight.indexOf(e); if (k >= 0) inflight.splice(k, 1);
+        if (closed) return;                           /* answered after Stop / stall: ignored (counted as not tried) */
+        if (r.ok) { okSignal(); onRecord(e.id, r.ok); return; }
+        if (r.dead) { unreadable.push(e.id); if (onFail) onFail(e.id); return; }
+        if (r.err && r.err.nolink) { R.mode = 'batch'; queue.push(e); return; }     /* no link: Graph $batch, not a failure */
+        failSignal(r.err); e.tries++; R.retries++;
+        if (e.tries >= R.maxAttempts) { failed.push(e.id); if (onFail) onFail(e.id); }
+        else queue.push(e);
+      }
+      async function worker(wi) {
+        while ((queue.length || inflight.length) && !stopNow()) {
+          if (wi >= R.cur || !queue.length) { await sleep(wi >= R.cur ? 150 : 50); continue; }   /* idle: fewer workers after a failure, or files still on their way (may come back) */
+          await G.wait(); if (stopNow()) break;
+          if (R.needRelist || G.now() - R.linksAt > 45 * 60000) await maybeRelist();
+          if (!queue.length) continue;
+          await pace();
+          if (!queue.length || stopNow()) continue;     /* another worker took the last files while this one waited */
+          if (R.mode === 'batch') {
+            var group = queue.splice(0, 10); inflight.push.apply(inflight, group);
+            var rs = await viaBatch(group);
+            rs.forEach(function (x) { settle(x.e, x.r); });
+          } else {
+            var e = queue.shift(); inflight.push(e);
+            settle(e, await viaLink(e));
+          }
+          if (G.now() - R.lastOk > R.stallMs && R.consecFail >= 5) R.stalled = true;
+        }
+      }
+      var ws = []; for (var w = 0; w < R.maxConc; w++) ws.push(worker(w));
+      var all = Promise.all(ws), finished = false; all.then(function () { finished = true; });
+      /* Stop / stall end the run straight away; requests still on their way are not waited for */
+      while (!finished) { await Promise.race([all, sleep(300)]); if (!finished && stopNow()) break; }
+      closed = true;
+      var left = inflight.concat(queue).map(function (e) { return e.id; });
+      return { failed: failed, unreadable: unreadable, notTried: left, stopped: R.stopped, stalled: R.stalled };
+    };
+    return R;
+  }
+
   /* Adds an index entry for every contact file that has none yet. Reads only the files that are missing.
      Writes nothing itself; o.onChunk(addedSoFar) is called after every chunk of files so the caller can save progress.
      Returns { added, fromMapped, downloaded, failed:[ids], unreadable:[ids], missing } */
@@ -2236,6 +2426,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     });
     var total = toRead.length, done = 0;
     if (o.onProgress) o.onProgress({ done: 0, total: total });
+    if (o.useLinks) return completeWithLinks(o, toRead, res, total);
     var reader = o.reader || createReader(o.graph, o.driveId, o.readerOptions || {});
     var chunkSize = o.chunkSize || 300;
     for (var start = 0; start < toRead.length; start += chunkSize) {
@@ -2254,6 +2445,37 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return res;
   }
 
+  /* 2.10.6: completeIndex for the rebuild, with the link reader. The progress moves with every file read AND every file given up on. */
+  async function completeWithLinks(o, toRead, res, total) {
+    var indexContacts = o.indexContacts, done = 0, failedN = 0;
+    var ro = Object.assign({}, o.readerOptions || {});
+    if (o.shouldStop) ro.shouldStop = o.shouldStop;
+    if (o.refreshLinks) ro.refreshLinks = o.refreshLinks;
+    if (o.linksAt) ro.linksAt = o.linksAt;
+    if (o.gate) ro.gate = o.gate;
+    var reader = o.reader || createLinkReader(o.graph, o.driveId, ro);
+    var chunkSize = o.chunkSize || 200;
+    res.notTried = [];
+    function tell() { if (o.onProgress) o.onProgress({ done: done, total: total, failed: failedN }); }
+    for (var start = 0; start < toRead.length; start += chunkSize) {
+      var part = toRead.slice(start, start + chunkSize);
+      var r = await reader.read(part, function (id, rec) {
+        indexContacts[id] = indexEntry(Object.assign({}, rec, { id: id }));
+        res.added++; res.downloaded++; done++; tell();
+      }, function () { done++; failedN++; tell(); });
+      res.failed = res.failed.concat(r.failed); res.unreadable = res.unreadable.concat(r.unreadable);
+      tell();
+      if (o.onChunk) await o.onChunk(res);
+      if (r.stopped || r.stalled) {
+        res.stopped = !!r.stopped; res.stalled = !!r.stalled;
+        res.notTried = r.notTried.concat(toRead.slice(start + chunkSize).map(function (m) { return m.id; }));
+        break;
+      }
+    }
+    res.reader = reader;
+    return res;
+  }
+
   function sydneyDate(ms) {
     try {
       var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
@@ -2264,7 +2486,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
   /* Cheap check: how many contact files are in the folder compared with the index. Writes nothing. */
   async function indexStatus(opts) {
     var root = opts.rootFolder || 'MatterManager', folder = root + '/contacts';
-    var ex = await loadExisting(opts.graph, opts.driveId, folder);
+    var ex = await loadExisting(opts.graph, opts.driveId, folder, opts.onList);
     var ids = Object.create(null), nFiles = 0;
     (ex.fileItems || []).forEach(function (it) { var id = contactFileId(it.name); if (id) { ids[id] = it; nFiles++; } });
     var inIndex = Object.create(null), nIndex = 0;
@@ -2287,10 +2509,16 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     var onProgress = opts.onProgress || function () {};
     var progress = { phase: 'list', done: 0, total: 0 };
     onProgress(progress);
-    var st = await indexStatus(opts), ex = st.existing;
+    /* 2.10.6: one gate for every request of the run (Retry-After honoured by all of them), and graph() calls that do not sit on 429s */
+    var ro = opts.readerOptions || {}, saving = false;
+    var G = makeGate({ sleep: ro.sleep, shouldStop: function () { return !saving && !!(opts.shouldStop && opts.shouldStop()); },
+      onWait: function (ms, why) { progress.waitMs = ms; progress.waitWhy = why; progress.waitUntil = Date.now() + ms; onProgress(progress); } });
+    var gg = opts.graph.gentle ? opts.graph : gentleGraph(opts.graph, G, 6);
+    var st = opts.status || await indexStatus(Object.assign({}, opts, { graph: gg, onList: function (n) { progress.listed = n; onProgress(progress); } })), ex = st.existing;
     if (ex.indexError) throw new Error('Could not read the current contact index (' + (ex.indexError.message || ex.indexError) + '). Nothing was changed. Try again in a few minutes.');
     if (ex.listError) throw new Error('Could not list the contacts folder (' + (ex.listError.message || ex.listError) + '). Nothing was changed. Try again in a few minutes.');
     var out = { files: st.files, indexedBefore: st.indexed, missing: st.missing, indexOnly: st.indexOnly, added: 0, failedFiles: [], unreadableFiles: [], backup: null, indexFailed: false, wrote: false, indexCount: st.indexed, index: null, saves: 0 };
+    out.status = st;
     if (opts.dryRun || !st.missing) return out;
     var indexContacts = {};
     ((ex.index && ex.index.contacts) || []).forEach(function (c) { if (c && c.id && c.id !== '_index') indexContacts[c.id] = c; });
@@ -2299,22 +2527,26 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     async function backupOnce() {
       if (backedUp || !ex.index) { backedUp = true; return; }
       var base = '_index.backup-' + sydneyDate(now), name = base + '.json';
-      var bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+      var bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
       if (bk.skipped) {
         var t = new Date(now), hh = ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2) + ('0' + t.getSeconds()).slice(-2);
         name = base + '-' + hh + '.json';
-        bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
-        if (bk.skipped) { name = base + '-' + hh + '-' + String(now % 1000) + '.json'; bk = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 }); }
+        bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+        if (bk.skipped) { name = base + '-' + hh + '-' + String(now % 1000) + '.json'; bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 }); }
       }
       if (bk.failed.length || !bk.written) throw new Error('Could not save the backup copy of the index, so nothing was changed.');
       out.backup = name; backedUp = true;
     }
     /* Saves the merged index. Reads the index on disk first and keeps anything another user added meanwhile. Never shrinks. */
     async function saveIndex() {
+      saving = true;
+      try { return await saveIndexNow(); } finally { saving = false; }
+    }
+    async function saveIndexNow() {
       await backupOnce();
       var cur = null, readOk = false;
       for (var tries = 0; tries < 4 && !readOk; tries++) {
-        try { cur = await getJson(opts.graph, opts.driveId, folder + '/' + INDEX_NAME, true); readOk = true; }
+        try { cur = await getJson(gg, opts.driveId, folder + '/' + INDEX_NAME, true); readOk = true; }
         catch (e) { cur = null; await sleep(Math.min(15000, 1000 * Math.pow(2, tries))); }
       }
       if (!readOk) { out.saveSkipped = (out.saveSkipped || 0) + 1; return false; }   /* cannot see what is on disk: do not risk overwriting it */
@@ -2327,18 +2559,24 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       var index = buildIndex(Object.keys(merged).map(function (k) { return merged[k]; }), { updated: Date.now() });
       if (index.count < diskCount) throw new Error('Refusing to write a smaller index than the current one.');
       Object.keys(merged).forEach(function (k) { indexContacts[k] = merged[k]; });
-      var put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false, etag: diskEtag }], batchSize: 1 });
-      if (put.failed.length || put.skipped) put = await putJsonBatches({ graph: opts.graph, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false }], batchSize: 1 });
+      var put = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false, etag: diskEtag }], batchSize: 1 });
+      if (put.failed.length || put.skipped) put = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false }], batchSize: 1 });
       if (put.failed.length) { out.indexFailed = true; return false; }
       diskCount = index.count; out.indexCount = index.count; out.index = index; out.wrote = true; out.saves++;
       return true;
     }
 
     progress.phase = 'read'; progress.total = st.missing; onProgress(progress);
+    var useLinks = opts.readMode !== 'batch';
     var fill = await completeIndex({
-      graph: opts.graph, driveId: opts.driveId, folder: folder, indexContacts: indexContacts, fileItems: ex.fileItems, concurrency: opts.concurrency,
-      readerOptions: opts.readerOptions, chunkSize: opts.chunkSize,
-      onProgress: function (p) { progress.done = p.done; progress.total = p.total; progress.saved = out.indexCount; onProgress(progress); },
+      graph: useLinks ? gg : opts.graph, driveId: opts.driveId, folder: folder, indexContacts: indexContacts, fileItems: ex.fileItems, concurrency: opts.concurrency,
+      readerOptions: opts.readerOptions, chunkSize: opts.chunkSize, useLinks: useLinks, gate: G, shouldStop: opts.shouldStop, linksAt: ex.listedAt,
+      refreshLinks: async function (g) {      /* fresh download links (they expire after about an hour) */
+        var fresh = await listChildItems(g, opts.driveId, folder), byName = {};
+        fresh.forEach(function (f) { byName[f.name] = f; });
+        (ex.fileItems || []).forEach(function (it) { var f = byName[it.name]; if (f && f.downloadUrl) it.downloadUrl = f.downloadUrl; });
+      },
+      onProgress: function (p) { progress.done = p.done; progress.total = p.total; progress.failed = p.failed || 0; progress.saved = out.indexCount; onProgress(progress); },
       onChunk: async function (res) {
         if (res.added > savedAdded) {           /* something new was read: keep it safe */
           progress.phase = 'save'; onProgress(progress);
@@ -2349,6 +2587,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       }
     });
     out.added = fill.added; out.failedFiles = fill.failed.concat(fill.unreadable); out.unreadableFiles = fill.unreadable;
+    out.stopped = !!fill.stopped; out.stalled = !!fill.stalled; out.notTriedFiles = fill.notTried || [];
     out.waits = fill.reader ? fill.reader.waits : 0; out.waitedMs = fill.reader ? fill.reader.waitedMs : 0;
     if (fill.added > savedAdded) { progress.phase = 'write'; onProgress(progress); await saveIndex(); }
     progress.phase = 'done'; onProgress(progress);
@@ -2486,7 +2725,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     };
   }
 
-  async function loadExisting(graph, driveId, folder) {
+  async function loadExisting(graph, driveId, folder, onList) {
     var out = { index: null, indexEtag: null, contacts: [], fileNames: [], fileItems: [] };
     for (var t1 = 0; t1 < 4; t1++) {
       try {
@@ -2501,7 +2740,8 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     }
     for (var t2 = 0; t2 < 4; t2++) {
       try {
-        out.fileItems = await listChildItems(graph, driveId, folder);
+        out.fileItems = await listChildItems(graph, driveId, folder, onList);
+        out.listedAt = Date.now();
         out.fileNames = out.fileItems.map(function (i) { return i.name; });
         out.listError = null;
         break;
@@ -2997,6 +3237,8 @@ async function graph(method,url,opt={}){
   if(body!=null&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)&&typeof body!=='string'){body=JSON.stringify(body);headers['Content-Type']=headers['Content-Type']||'application/json';}
   let res;try{res=await fetchT(full,{method,headers,body},tmo);}catch(e){if(e&&e.timeout)throw e;state.online=false;updateSyncBadge();throw new Error('Network error talking to Microsoft 365: '+e.message);}
   state.online=true;
+  /* 2.10.6: callers with their own throttle handling (the contact rebuild) get the 429 straight away, with the Retry-After time */
+  if((res.status===429||res.status===503||res.status===504)&&opt.noThrottleRetry){const h=(res.headers.get('Retry-After')||'').trim();const err=new Error('Microsoft 365 is busy ('+res.status+')'+(h?', asked to wait '+h+' s':''));err.status=res.status;err.retryAfterMs=h?(/^\d+(\.\d+)?$/.test(h)?Math.min(+h*1000,300000):(isNaN(Date.parse(h))?null:Math.max(1000,Math.min(Date.parse(h)-Date.now(),300000)))):null;throw err;}
   if((res.status===429||res.status===503||res.status===504)&&attempt<GRAPH_MAX_RETRY){const ms=retryDelayMs(res,attempt);graph.retries=(graph.retries||0)+1;graph.lastWait=ms;await new Promise(r=>setTimeout(r,ms));continue;}
   if(res.status===412)throw new ConflictError('Changed by someone else',412);
   if(res.status===409&&opt.conflict409)throw new ConflictError('Already exists',409);
@@ -5694,7 +5936,7 @@ function contactsImportCard(){
   :'<p class="hint">Sign in to shared mode to import contacts into SharePoint.</p>'}
   ${cloud?`<div id="contactIndexBox" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Contact index</b>
    <p class="hint">The Contacts page loads from one small index file (<span class="mono">contacts/_index.json</span>). If the index lists fewer contacts than there are contact files, some contacts will not show. This reads the contact files and adds the missing ones to the index. It never changes, moves or deletes a contact file; it first saves a copy of the current index as <span class="mono">_index.backup-DATE.json</span>.</p>
-   <div class="row"><button class="btn" id="btnRebuildContactIndex" data-lib="rebuildIdx">Rebuild contact index</button><span class="hint" id="contactIndexMsg">${esc(contactIndexHint())}</span></div></div>`:''}
+   <div class="row"><button class="btn" id="btnRebuildContactIndex" data-lib="rebuildIdx"${RBX.running?' disabled':''}>Rebuild contact index</button><button class="btn" id="btnStopContactIndex" data-lib="stopIdx"${RBX.running?'':' hidden'}>Stop</button><span class="hint" id="contactIndexMsg">${esc(RBX.running||RBX.msg?RBX.msg:contactIndexHint())}</span></div></div>`:''}
   <div id="smkProgress" class="hint" style="margin-top:8px"></div>
   <div id="smkPreview" style="margin-top:12px"></div>
  </div>`;
@@ -5811,34 +6053,49 @@ async function ensureFullContact(id){
  return c;
 }
 
-/* ---- Rebuild contact index (adds every contact file the index is missing; writes only _index.json and a dated backup copy) ---- */
+/* ---- Rebuild contact index (adds every contact file the index is missing; writes only _index.json and a dated backup copy) ----
+   2.10.6: the run's state lives here, not in the button, so leaving Settings and coming back shows the live progress (the Settings page is
+   re-drawn) and a second press while it runs does not start a second run. Stop ends it; it always gives the button back. */
+var RBX={running:false,stop:false,msg:''};
+function rbxSay(t){RBX.msg=t;const m=document.getElementById('contactIndexMsg');if(m)m.textContent=t;rbxButtons();}
+function rbxButtons(){const b=document.getElementById('btnRebuildContactIndex'),s=document.getElementById('btnStopContactIndex');if(b)b.disabled=RBX.running;if(s){s.hidden=!RBX.running||RBX.stop;}}
 async function rebuildContactIndexUi(){
- const Imp=window.AwmmContactImport;const btn=$('#btnRebuildContactIndex'),msg=$('#contactIndexMsg');
+ const Imp=window.AwmmContactImport;
  if(!Imp||state.mode!=='cloud'){alert('Sign in to shared mode first.');return;}
- const say=t=>{if(msg)msg.textContent=t;};
- if(btn)btn.disabled=true;
+ if(RBX.running){rbxSay(RBX.msg||'The rebuild is already running…');return;}
+ RBX.running=true;RBX.stop=false;
+ const say=rbxSay;const fmt=n=>Number(n||0).toLocaleString('en-AU');
+ const waitTxt=p=>{const left=p&&p.waitUntil?Math.round((p.waitUntil-Date.now())/1000):0;return left>0?' · Microsoft 365 asked us to slow down – waiting '+left+' s':'';};
+ say('Checking the contacts folder…');
  try{
-  say('Checking the contacts folder…');
-  const base={graph:graph,driveId:GraphStore.driveId,rootFolder:GraphStore.root};
-  const st=await Imp.rebuildIndex(Object.assign({dryRun:true},base));
+  const base={graph:graph,driveId:GraphStore.driveId,rootFolder:GraphStore.root,shouldStop:()=>RBX.stop};
+  const extra=window.__AWMM_REBUILD_OPTS||null;   /* test hook only (e.g. a shorter stall limit) */
+  if(extra)base.readerOptions=Object.assign({},extra);
+  const st=await Imp.rebuildIndex(Object.assign({dryRun:true,onProgress:p=>{if(p.phase==='list')say('Checking the contacts folder…'+(p.listed?' '+fmt(p.listed)+' files listed':'')+waitTxt(p));}},base));
+  if(RBX.stop){say('Stopped. Nothing was changed.');return;}
   if(!st.missing){say('The index is complete: '+st.indexedBefore+' contacts, '+st.files+' contact files.');return;}
-  if(!confirm('The contact index lists '+st.indexedBefore+' contacts, but the folder holds '+st.files+' contact files ('+st.missing+' missing from the index).\n\nRebuild the index? This reads the '+st.missing+' missing files (a few minutes; keep this tab open), saves a backup copy of the current index first, and then writes only the index file. No contact file is changed or deleted.')){say('Cancelled. Nothing was changed.');return;}
-  const fmt=n=>Number(n||0).toLocaleString('en-AU');
-  const r=await Imp.rebuildIndex(Object.assign({onProgress:p=>{
-    const prog='Read '+fmt(p.done)+' of '+fmt(p.total||st.missing)+' contact files';
-    if(p.phase==='read')say(prog+(p.saved?' · index saved with '+fmt(p.saved)+' contacts':'')+' · you can leave this running (keep this tab open).');
+  if(!confirm('The contact index lists '+st.indexedBefore+' contacts, but the folder holds '+st.files+' contact files ('+st.missing+' missing from the index).\n\nRebuild the index? This reads the '+st.missing+' missing files (keep this tab open; it slows down when Microsoft 365 asks it to), saves a backup copy of the current index first, and then writes only the index file. No contact file is changed or deleted. You can press Stop at any time and carry on later.')){say('Cancelled. Nothing was changed.');return;}
+  say('Read 0 of '+fmt(st.missing)+' contact files · starting…');
+  const r=await Imp.rebuildIndex(Object.assign({status:st.status,onProgress:p=>{
+    const prog='Read '+fmt(p.done)+' of '+fmt(p.total||st.missing)+' contact files'+(p.failed?' ('+fmt(p.failed)+' not read)':'');
+    if(p.phase==='read')say(prog+(p.saved?' · index saved with '+fmt(p.saved)+' contacts':'')+waitTxt(p)+' · keep this tab open.');
     else if(p.phase==='save')say(prog+' · saving progress to the index…');
-    else if(p.phase==='write')say('Saving the index…');else say('Checking…');
+    else if(p.phase==='write')say(prog+' · saving the index…');
+    else if(p.phase==='list')say('Checking the contacts folder…'+waitTxt(p));
   }},base));
-  if(r.indexFailed){say('WARNING: the index could not be saved. Nothing was changed except the backup copy'+(r.backup?' ('+r.backup+')':'')+'. Try again.');alert('The contact index could not be saved. Your contact files are untouched. Try again, or tell Nicole.');return;}
   if(r.index)applyImportedContactsIndex(r.index);
-  if(typeof GraphStore!=='undefined'){GraphStore.contactsIndexCount=r.indexCount;}
-  say('Done: the index now lists '+r.indexCount+' contacts (added '+r.added+'). Backup copy: '+(r.backup||'none (there was no index)')+'.'+(r.failedFiles.length?' WARNING: '+r.failedFiles.length+' file(s) could not be read; press the button again to retry.':''));
-  if(r.failedFiles.length)alert(r.failedFiles.length+' contact file(s) could not be read and are still missing from the index. Press "Rebuild contact index" again to retry.');
+  if(typeof GraphStore!=='undefined'&&r.indexCount){GraphStore.contactsIndexCount=r.indexCount;}
+  if(r.indexFailed){say('WARNING: the index could not be saved. Nothing was changed except the backup copy'+(r.backup?' ('+r.backup+')':'')+'. Press Rebuild again later.');alert('The contact index could not be saved. Your contact files are untouched. Try again later, or tell Nicole.');return;}
+  const left=(r.notTriedFiles||[]).length+r.failedFiles.length;
+  const tail=' The index now lists '+fmt(r.indexCount)+' contacts (added '+fmt(r.added)+')'+(r.backup?'; backup copy '+r.backup:'')+'.';
+  if(r.stalled){say('Stopped: Microsoft 365 is refusing or not answering the file downloads right now (nothing could be read for several minutes).'+tail+' '+fmt(left)+' file(s) still to read. Press Rebuild again later to resume – files already in the index are skipped.');return;}
+  if(r.stopped){say('Stopped.'+tail+' '+fmt(left)+' file(s) still to read. Press Rebuild again to resume – files already in the index are skipped.');return;}
+  say('Done:'+tail+(r.failedFiles.length?' WARNING: '+r.failedFiles.length+' file(s) could not be read; press Rebuild again to retry them (files already in the index are skipped).':''));
   toast('Contact index rebuilt: '+r.indexCount+' contacts');
- }catch(e){say('Did not finish: '+(e.message||e));alert('Rebuild did not finish: '+(e.message||e)+'\nNothing was changed except possibly the backup copy.');}
- finally{if(btn)btn.disabled=false;}
+ }catch(e){say('Did not finish: '+(e.message||e)+' Nothing was changed except possibly the backup copy. Press Rebuild again later.');}
+ finally{RBX.running=false;RBX.stop=false;rbxButtons();}
 }
+document.addEventListener('click',function(e){const s=e.target.closest&&e.target.closest('[data-lib=stopIdx]');if(s){e.preventDefault();if(RBX.running){RBX.stop=true;rbxSay('Stopping… (saving what has been read)');}}});
 document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('[data-lib=rebuildIdx]');if(b){e.preventDefault();rebuildContactIndexUi();}});
 /* warning on the Contacts page when the index lists fewer contacts than the folder holds */
 if(typeof viewContacts==='function'){
@@ -10955,7 +11212,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.5-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.6-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
