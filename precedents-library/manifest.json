@@ -1,0 +1,5808 @@
+{
+ "package": "Auswide precedent library (E: drive import)",
+ "version": "lib-20261208-refiled",
+ "generated": "2026-12-07T23:27:33",
+ "topFolders": [
+  "Sale",
+  "Purchase",
+  "Transfer",
+  "Off the Plan",
+  "Commercial",
+  "Court Cases and Legislation",
+  "Tenancy",
+  "Mortgages",
+  "Forms Deeds and Statements",
+  "Call Option",
+  "Court & Authority Forms",
+  "General"
+ ],
+ "folders": [
+  "Call Option",
+  "Commercial",
+  "Commercial/Contracts",
+  "Commercial/Replies to requisitions",
+  "Court & Authority Forms",
+  "Court Cases and Legislation",
+  "Court Cases and Legislation/Strata by-laws",
+  "Forms Deeds and Statements",
+  "Forms Deeds and Statements/Verification of identity",
+  "Forms Deeds and Statements/Verification of identity/_Old versions",
+  "General",
+  "Mortgages",
+  "Mortgages/Discharge authorities",
+  "Off the Plan",
+  "Off the Plan/Agent letters",
+  "Off the Plan/Bank letters",
+  "Off the Plan/Client letters",
+  "Off the Plan/Client letters/1. File set up",
+  "Off the Plan/Client letters/1. File set up/_Old versions",
+  "Off the Plan/Council and authorities",
+  "Off the Plan/Forms",
+  "Off the Plan/Other",
+  "Off the Plan/Solicitor letters",
+  "Off the Plan/Special conditions",
+  "Off the Plan/Strata letters",
+  "Purchase",
+  "Purchase/Agent letters",
+  "Purchase/Bank letters",
+  "Purchase/Client letters",
+  "Purchase/Client letters/1. File set up",
+  "Purchase/Client letters/1. File set up/_Old versions",
+  "Purchase/Client letters/2. Pre exchange and cooling off",
+  "Purchase/Client letters/3. Exchange to settlement",
+  "Purchase/Client letters/4. Settlement",
+  "Purchase/Client letters/5. Post settlement",
+  "Purchase/Council and authorities",
+  "Purchase/Forms",
+  "Purchase/Information sheets",
+  "Purchase/Information sheets/Title insurance",
+  "Purchase/Letter of Advice items",
+  "Purchase/Other",
+  "Purchase/Solicitor letters",
+  "Purchase/Special conditions",
+  "Purchase/Strata letters",
+  "Sale",
+  "Sale/Agent letters",
+  "Sale/Bank letters",
+  "Sale/Client letters",
+  "Sale/Client letters/1. File set up",
+  "Sale/Client letters/1. File set up/_Old versions",
+  "Sale/Client letters/2. Pre exchange and cooling off",
+  "Sale/Client letters/3. Exchange to settlement",
+  "Sale/Client letters/4. Settlement",
+  "Sale/Client letters/5. Post settlement",
+  "Sale/Contracts",
+  "Sale/Council and authorities",
+  "Sale/Forms",
+  "Sale/Information sheets",
+  "Sale/Other",
+  "Sale/Replies to requisitions",
+  "Sale/Replies to requisitions/_Old versions",
+  "Sale/Solicitor letters",
+  "Sale/Special conditions",
+  "Sale/Special conditions/_Old versions",
+  "Sale/Strata letters",
+  "Tenancy",
+  "Transfer",
+  "Transfer/Agent letters",
+  "Transfer/Bank letters",
+  "Transfer/Client letters",
+  "Transfer/Client letters/Adding a spouse or partner",
+  "Transfer/Client letters/Divorce or separation",
+  "Transfer/Council and authorities",
+  "Transfer/Forms",
+  "Transfer/Information sheets",
+  "Transfer/Other",
+  "Transfer/Solicitor letters",
+  "Transfer/Strata letters"
+ ],
+ "items": [
+  {
+   "id": "lib-9ab65e5c5d51",
+   "name": "Adaptable Unit information",
+   "folder": "Court & Authority Forms",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-9ab65e5c5d51.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Court & Authority Forms"
+  },
+  {
+   "id": "lib-20a316ee9518",
+   "name": "Cladding requirements",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-20a316ee9518.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Court & Authority Forms"
+  },
+  {
+   "id": "lib-73a65ebabf39",
+   "name": "Transfer of Rental Bond form",
+   "folder": "Tenancy",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-73a65ebabf39.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Court & Authority Forms"
+  },
+  {
+   "id": "lib-93fcbd4d41da",
+   "name": "Warranties for building work under ACT",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-93fcbd4d41da.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Court & Authority Forms"
+  },
+  {
+   "id": "lib-64c61d687274",
+   "name": "AGENT - Purchaser has terminated Contract under cooling off",
+   "folder": "Purchase/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-64c61d687274.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Purchase/Agent letters"
+  },
+  {
+   "id": "lib-cfa7c4e706cf",
+   "name": "Authority to waive cooling off rights",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-cfa7c4e706cf.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-32ec68b62fa2",
+   "name": "BROKER - exchange confirmation",
+   "folder": "Purchase/Bank letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-32ec68b62fa2.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "bank",
+   "oldFolder": "Purchase/Bank letters"
+  },
+  {
+   "id": "lib-d52dab0ad222",
+   "name": "CLIENT - Email confirming contracts exchanged with cool off - advice already given",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d52dab0ad222.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-494961c3c73d",
+   "name": "CLIENT - not proceeding",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-494961c3c73d.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-c9f6b1492587",
+   "name": "Letter to purchaser acknowledging we act for both parties",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c9f6b1492587.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-249a13fb2741",
+   "name": "Notice of Rescission during cooling off period",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-249a13fb2741.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-f6612fe3d549",
+   "name": "SOLICITOR - contract negotiation - home OTP",
+   "folder": "Off the Plan/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f6612fe3d549.docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Off the Plan/Solicitor letters"
+  },
+  {
+   "id": "lib-0ce7a48c5d38",
+   "name": "SOLICITOR - contract negotiation - strata",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-0ce7a48c5d38.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-844cee3b34ae",
+   "name": "SOLICITOR - letter attaching Notice of Rescission under 66U",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-844cee3b34ae.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-cbd6c0c39235",
+   "name": "SOLICITOR - request to extend cooling off period",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-cbd6c0c39235.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-5b637ecd26a7",
+   "name": "Special Condition - Subject to Finance",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5b637ecd26a7.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Special conditions"
+  },
+  {
+   "id": "lib-74fe620c8d62",
+   "name": "Subject to sale - interdependancy clause",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-74fe620c8d62.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Special conditions"
+  },
+  {
+   "id": "lib-549d7391a678",
+   "name": "Vendor's strata authority",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-549d7391a678.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-d934fca31bd3",
+   "name": "Authority to act for more than one party to a transaction",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d934fca31bd3.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-e54d7f720d0f",
+   "name": "CLIENT - instructions and forms - WEB VOI",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e54d7f720d0f.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-3bbf7d5e81e7",
+   "name": "CLIENT - instructions and forms - WEB VOI AML",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3bbf7d5e81e7.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-ca3cda390457",
+   "name": "Communicate Information Sheet",
+   "folder": "Purchase/Information sheets",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-ca3cda390457.pdf",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets"
+  },
+  {
+   "id": "lib-e59edb5c623b",
+   "name": "Costs disclosure and Agreement - July 2026 (2)",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e59edb5c623b.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-eb23e92c8363",
+   "name": "Costs disclosure and Agreement - Land fixed fee - Jan 24 - SUPERSEDED",
+   "folder": "Purchase/Client letters/1. File set up/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-eb23e92c8363.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up/_Old versions"
+  },
+  {
+   "id": "lib-a4facba2193a",
+   "name": "Costs disclosure and Agreement - OTP HOME - January 24 - SUPERSEDED",
+   "folder": "Off the Plan/Client letters/1. File set up/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a4facba2193a.docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Off the Plan/Client letters/1. File set up/_Old versions"
+  },
+  {
+   "id": "lib-f19361d761a2",
+   "name": "Costs disclosure and Agreement - OTP HOME - January 26 (2)",
+   "folder": "Off the Plan/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f19361d761a2.docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Off the Plan/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-9237c623aa4e",
+   "name": "Cyber warning email",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9237c623aa4e.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-e787a94194a4",
+   "name": "Email requesting visa grant and movements records",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e787a94194a4.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-a998ff84ed70",
+   "name": "ID verification instructions for Overseas Persons",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a998ff84ed70.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-76437642ef07",
+   "name": "Identity Agent Certification",
+   "folder": "Forms Deeds and Statements/Verification of identity",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-76437642ef07.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements/Verification of identity"
+  },
+  {
+   "id": "lib-8b38f5b27d00",
+   "name": "Letter to client - ID verification overseas",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8b38f5b27d00.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-294d74f80e5e",
+   "name": "Letter to client advising acting for both parties",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-294d74f80e5e.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-10e8611e5f1b",
+   "name": "Offer to translate",
+   "folder": "General",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-10e8611e5f1b.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets"
+  },
+  {
+   "id": "lib-931ad7967047",
+   "name": "Privacy Policy (2)",
+   "folder": "General",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-931ad7967047.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets"
+  },
+  {
+   "id": "lib-c894848bfcf8",
+   "name": "Quote Email - SUPERSEDED",
+   "folder": "Purchase/Client letters/1. File set up/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c894848bfcf8.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up/_Old versions"
+  },
+  {
+   "id": "lib-85415e733dab",
+   "name": "Quote Email (version 2)",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-85415e733dab.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-f846f2f5656c",
+   "name": "Register of Building Work Orders",
+   "folder": "Purchase/Information sheets",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f846f2f5656c.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets"
+  },
+  {
+   "id": "lib-d3aa33d033ec",
+   "name": "Verification of Identity Certificate - Electronic Conveyancing (1) - SUPERSEDED",
+   "folder": "Forms Deeds and Statements/Verification of identity/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d3aa33d033ec.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements/Verification of identity/_Old versions"
+  },
+  {
+   "id": "lib-f560691e25af",
+   "name": "Witness Certificate - overseas ID verification",
+   "folder": "Forms Deeds and Statements/Verification of identity",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-f560691e25af.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements/Verification of identity"
+  },
+  {
+   "id": "lib-b249b284485c",
+   "name": "90 Day vendor's warranty on new",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b249b284485c.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-4a5db3c1de9c",
+   "name": "Altogether Group blurb",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-4a5db3c1de9c.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-76d98541459d",
+   "name": "BAL ratings",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-76d98541459d.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-5f84d8abddca",
+   "name": "Badgerys Creek Airport",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5f84d8abddca.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-ed3beff5dd1e",
+   "name": "By Laws",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ed3beff5dd1e.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-6dc763c50951",
+   "name": "Cladding",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6dc763c50951.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-ab16100b1657",
+   "name": "Claims for Compensation - clause 7.1.1",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ab16100b1657.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-543ac86e5d83",
+   "name": "Crown Land Licence (Jetty)",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-543ac86e5d83.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-ca52ce356263",
+   "name": "Decking rules",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ca52ce356263.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-7cacb49724f6",
+   "name": "Drainage Easement",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7cacb49724f6.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-beda34c8055e",
+   "name": "Embedded Network",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-beda34c8055e.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-921657a68d9a",
+   "name": "GST going concern",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-921657a68d9a.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-a8a18db2a6ff",
+   "name": "Guarantee and Indemnity",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a8a18db2a6ff.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-85ad8f0b42cd",
+   "name": "HOW insurance builder warranties",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-85ad8f0b42cd.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-8ed97afd58d2",
+   "name": "Heritage listing",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8ed97afd58d2.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-79bb797e3386",
+   "name": "Imperfection in inclusions",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-79bb797e3386.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-6545a06182d7",
+   "name": "Land Excludes minerals",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6545a06182d7.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-25a41cea167a",
+   "name": "Land Tax to be adjusted",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-25a41cea167a.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-20a3348fd306",
+   "name": "Land excludes minerals and subject to rights to mine",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-20a3348fd306.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-ca72f2dbe455",
+   "name": "Limitation on Title",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ca72f2dbe455.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-c5dd7d07300e",
+   "name": "Maintenance Easement",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c5dd7d07300e.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-eccafcbcd4bd",
+   "name": "Mine Subsidence",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-eccafcbcd4bd.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-c1fe468118c9",
+   "name": "Mixed Use Strata",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c1fe468118c9.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-8986798ffe35",
+   "name": "Overhead power line easement",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8986798ffe35.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-c237ff611ba5",
+   "name": "Padmount Station",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c237ff611ba5.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-7702eb4af5f7",
+   "name": "Party Walls",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7702eb4af5f7.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-f18e292fede7",
+   "name": "Property Identification Code (PIC for livestock)",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f18e292fede7.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-526cf01d4709",
+   "name": "Purchasing from an Owner Builder",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-526cf01d4709.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-8cae5f5d0baf",
+   "name": "Purchasing in trust",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8cae5f5d0baf.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-6d5bc8d91f28",
+   "name": "Rain Garden",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6d5bc8d91f28.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-e7677b26dbea",
+   "name": "Register of Foreign Ownership of Australian Assets",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e7677b26dbea.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-129a4ef32957",
+   "name": "Reservations and conditions in the crown grant",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-129a4ef32957.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-66a9b7dfde52",
+   "name": "Scheduled Lands - Riverstone (land not affected)",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-66a9b7dfde52.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-26b678a9b9c4",
+   "name": "Short Term Holiday Letting Regulations",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-26b678a9b9c4.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-1a37c218c3e9",
+   "name": "Strata Common Property dealings",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-1a37c218c3e9.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-d48b20fe2516",
+   "name": "Tractor Registration",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d48b20fe2516.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-a60025dd14e0",
+   "name": "Western Sydney Flight Paths",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a60025dd14e0.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-c4b91583fe95",
+   "name": "What is a Stratum",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c4b91583fe95.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-dbad7309fa4f",
+   "name": "tenancy agreement",
+   "folder": "Purchase/Letter of Advice items",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-dbad7309fa4f.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Purchase/Letter of Advice items"
+  },
+  {
+   "id": "lib-6be2eb2a4698",
+   "name": "Letter of Advice - Strata - no cool off",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6be2eb2a4698.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-8afaef2dc141",
+   "name": "Letter of Advice - Strata - with cool off",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8afaef2dc141.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-b7ab8cfa3f3b",
+   "name": "Letter of Advice - Torrens - NO cool off",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b7ab8cfa3f3b.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-9b184a0766db",
+   "name": "Letter of Advice - Torrens auction",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9b184a0766db.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-f47e5e2e14de",
+   "name": "Authority to Exchange Contracts",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f47e5e2e14de.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-0ee964ee8053",
+   "name": "Authority to forfeit remainder of cool off",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-0ee964ee8053.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-9a368c3d996a",
+   "name": "BANK - intro attach contract for finance",
+   "folder": "Purchase/Bank letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9a368c3d996a.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "bank",
+   "oldFolder": "Purchase/Bank letters"
+  },
+  {
+   "id": "lib-8f9b4fd4a04e",
+   "name": "CLIENT - confirmation of rescission",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8f9b4fd4a04e.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-ecf5ebbbd4c1",
+   "name": "CLIENT - instructions requesting ID and forms",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ecf5ebbbd4c1.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-4c249d3282f8",
+   "name": "Initial letter to Agent",
+   "folder": "Purchase/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-4c249d3282f8.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Purchase/Agent letters"
+  },
+  {
+   "id": "lib-b6b1972a1dce",
+   "name": "Initial letter to Purchaser with Costs Disclosure",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b6b1972a1dce.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-161ceeac388a",
+   "name": "Letter to Purchaser - not proceeding",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-161ceeac388a.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-2c4d7ab05ca1",
+   "name": "Letter to agent requesting full refund of deposit",
+   "folder": "Purchase/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2c4d7ab05ca1.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Purchase/Agent letters"
+  },
+  {
+   "id": "lib-2b0bfc2a7878",
+   "name": "BANK - intro attach contract for finance (version 2)",
+   "folder": "Purchase/Bank letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2b0bfc2a7878.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "bank",
+   "oldFolder": "Purchase/Bank letters"
+  },
+  {
+   "id": "lib-088084cb0ab2",
+   "name": "Letter to Vendor's representative forwarding Contract for exchange",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-088084cb0ab2.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-e46a6ff17488",
+   "name": "Letter to Vendor's representative seeking Contract",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e46a6ff17488.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-08ae49480766",
+   "name": "SOLICITOR - contract negotiation - land",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-08ae49480766.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-41b3e76ab049",
+   "name": "SOLICITOR - contract negotiation - land OTP",
+   "folder": "Off the Plan/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-41b3e76ab049.docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Off the Plan/Solicitor letters"
+  },
+  {
+   "id": "lib-49127144d7b9",
+   "name": "SOLICITOR - contract negotiation - rural",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-49127144d7b9.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-5a35c9170fdd",
+   "name": "SOLICITOR - contract negotiation - strata (version 2)",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5a35c9170fdd.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-009c2f07f1ab",
+   "name": "Section 66W certificate - Signed",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-009c2f07f1ab.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-d3dd6d3b859a",
+   "name": "Section 66W certificate",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d3dd6d3b859a.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-484ffca02197",
+   "name": "Deposit Confirmation to Agent",
+   "folder": "Purchase/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-484ffca02197.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Purchase/Agent letters"
+  },
+  {
+   "id": "lib-cc8a25c9d7a2",
+   "name": "Email requesting bond and rent adjustment",
+   "folder": "Purchase/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-cc8a25c9d7a2.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Purchase/Agent letters"
+  },
+  {
+   "id": "lib-7b24bd3ca635",
+   "name": "Email to Mortgagee regarding document preparation",
+   "folder": "Purchase/Bank letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7b24bd3ca635.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "bank",
+   "oldFolder": "Purchase/Bank letters"
+  },
+  {
+   "id": "lib-836f86d3ea61",
+   "name": "Email attached transfer and ENOS",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-836f86d3ea61.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-16935dcc2018",
+   "name": "Email attached transfer and ENOS - one purchaser",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-16935dcc2018.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-e3fd433f4b23",
+   "name": "Email attaching documents for Unconditional Exchange",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e3fd433f4b23.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-bef39471d521",
+   "name": "Email requesting visa grant and movements records",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-bef39471d521.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-6b57d2730f37",
+   "name": "Enquiry Authority",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6b57d2730f37.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-750240fa3ad5",
+   "name": "Letter explaining transfer - Joint Tenants",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-750240fa3ad5.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-01716d9c76a9",
+   "name": "Letter explaining transfer - TIC",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-01716d9c76a9.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-c24f76bd59db",
+   "name": "Request for First Home Buyer Form and supporting documents",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c24f76bd59db.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-227920891fd8",
+   "name": "Stewart Title - Home Buyer Torrens Bundle",
+   "folder": "Purchase/Information sheets/Title insurance",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-227920891fd8.pdf",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets/Title insurance"
+  },
+  {
+   "id": "lib-eefefd4b464d",
+   "name": "Stewart Title - Rural Bundle",
+   "folder": "Purchase/Information sheets/Title insurance",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-eefefd4b464d.pdf",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets/Title insurance"
+  },
+  {
+   "id": "lib-abbdd942a060",
+   "name": "Stewart Title - Strata Bundle",
+   "folder": "Purchase/Information sheets/Title insurance",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-abbdd942a060.pdf",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets/Title insurance"
+  },
+  {
+   "id": "lib-80a01d4be2c2",
+   "name": "Stewart Title - Vacant Land Bundle",
+   "folder": "Purchase/Information sheets/Title insurance",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-80a01d4be2c2.pdf",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets/Title insurance"
+  },
+  {
+   "id": "lib-d11879933de4",
+   "name": "Title Insurance Acknowledgement",
+   "folder": "Purchase/Information sheets/Title insurance",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d11879933de4.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Information sheets/Title insurance"
+  },
+  {
+   "id": "lib-3c9650e9be83",
+   "name": "Unconditional Exchange Letter",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3c9650e9be83.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Purchase/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-de6602bb17b6",
+   "name": "Letter to Revenue with contract for stamping - option agreement",
+   "folder": "Call Option",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-de6602bb17b6.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "revenue",
+   "oldFolder": "Call Option"
+  },
+  {
+   "id": "lib-d7e442e37bff",
+   "name": "Letter to Vendor's representative - Requisitions on Title",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d7e442e37bff.docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Purchase/Solicitor letters"
+  },
+  {
+   "id": "lib-a15b5b090b6a",
+   "name": "Residential Requisitions on Title - 2026",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-a15b5b090b6a.pdf",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-18",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Purchase/Forms"
+  },
+  {
+   "id": "lib-34bd291ff54e",
+   "name": "Email confirming instructions - contract to be sent",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-34bd291ff54e.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-1da5f0d049f6",
+   "name": "Email requesting tenancy agreement for contract preparation",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-1da5f0d049f6.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-5a531fc5bf51",
+   "name": "Email with DRAFT marketing Contract",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5a531fc5bf51.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-d295e3cd4cad",
+   "name": "Email with marketing Contract",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d295e3cd4cad.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-8f53ee52d273",
+   "name": "Email with marketing contract- onsale",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8f53ee52d273.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-85d725a017ad",
+   "name": "Altogether Group sewer plan instructions",
+   "folder": "Sale/Council and authorities",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-85d725a017ad.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "council",
+   "oldFolder": "Sale/Council and authorities"
+  },
+  {
+   "id": "lib-0d289c3318f9",
+   "name": "By Laws 1997 - STRATA SCHEMES MANAGEMENT REGULATION 1997 - SCHEDULE 1 (1)",
+   "folder": "Court Cases and Legislation/Strata by-laws",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-0d289c3318f9.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Court Cases and Legislation/Strata by-laws"
+  },
+  {
+   "id": "lib-b968135eead0",
+   "name": "Email confirm instructions received and $330 receipt attached",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b968135eead0.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-5f7b51b15827",
+   "name": "Letter to Vendor attaching marketing Contract - no agent, self selling",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5f7b51b15827.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-9f8e3e2d1d33",
+   "name": "Letter to Vendor confirming marketing Contract sent to Agent",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9f8e3e2d1d33.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-419eab974ce7",
+   "name": "Contract for sale of shares company title lot",
+   "folder": "Commercial/Contracts",
+   "formNo": "BLFL-NSW-CNV-001",
+   "kind": "docx",
+   "file": "files/lib-419eab974ce7.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Commercial/Contracts"
+  },
+  {
+   "id": "lib-1b21e90761e8",
+   "name": "Contract for sale of shares of a company owning property",
+   "folder": "Commercial/Contracts",
+   "formNo": "BLFL-CPAU-CNV-148",
+   "kind": "docx",
+   "file": "files/lib-1b21e90761e8.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Commercial/Contracts"
+  },
+  {
+   "id": "lib-c37b3818407a",
+   "name": "Contract negotiation advice",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c37b3818407a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-76e1c7c61d07",
+   "name": "Special Conditions 2022 - OTP land",
+   "folder": "Off the Plan/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-76e1c7c61d07.docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Off the Plan/Special conditions"
+  },
+  {
+   "id": "lib-e02daa65e7ed",
+   "name": "Special Conditions 2026 - amended for equity (2)",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e02daa65e7ed.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-09",
+   "verify": true,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-39e72af4335c",
+   "name": "1. Completion subject to the vendor carrying out repairs",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-39e72af4335c.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-88045914de22",
+   "name": "Aborginal Claims",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-88045914de22.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-6d749ea2fd4d",
+   "name": "Builder warranty",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6d749ea2fd4d.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-eabc606ce0b7",
+   "name": "Building Minor Defects Period",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-eabc606ce0b7.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-9b6a3c1b6900",
+   "name": "Completion subject to Foreign Investment Review Board (FIRB) approval",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9b6a3c1b6900.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-7aea68772dad",
+   "name": "Completion subject to purchase by vendor",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7aea68772dad.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-f4395acc0d52",
+   "name": "Completion subject to purchaser obtaining a building certificate under s 6.25",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f4395acc0d52.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-7395ac088d12",
+   "name": "Completion subject to sale by purchaser",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7395ac088d12.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-bb1113570cf9",
+   "name": "Completion subject to the vendor carrying out repairs",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-bb1113570cf9.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-2d2a166ed9af",
+   "name": "Conditions of Sale by Auction",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2d2a166ed9af.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-10e41c1d836a",
+   "name": "Confidentiality",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-10e41c1d836a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-d800d2a0a072",
+   "name": "DA consent prior to settlement",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d800d2a0a072.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-b0601b401a9c",
+   "name": "Defence Housing Australia clause",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b0601b401a9c.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-fd094a38ee8b",
+   "name": "Director Guarantee",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-fd094a38ee8b.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-2ffb64517721",
+   "name": "Disclosure of agent’s interest",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2ffb64517721.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-c5f38bb3e838",
+   "name": "Disclosure of unapproved works",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c5f38bb3e838.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-eceeac8ed40f",
+   "name": "Dispute Resolution",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-eceeac8ed40f.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-9c4656f3c61c",
+   "name": "Events Beyond Control",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9c4656f3c61c.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-ec22b3211e47",
+   "name": "GST clause",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ec22b3211e47.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-319450b7b514",
+   "name": "GST included in price margin scheme applies no input tax credit",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-319450b7b514.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-0b3825642f54",
+   "name": "GST-free because the sale of farm land supplied for farming (1) - SUPERSEDED",
+   "folder": "Sale/Special conditions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-0b3825642f54.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions/_Old versions"
+  },
+  {
+   "id": "lib-4f2fec0ff6c2",
+   "name": "GST-free because the sale of farm land supplied for farming",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-4f2fec0ff6c2.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-a708da5a68d8",
+   "name": "General release and indemnity",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a708da5a68d8.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-7324a062242d",
+   "name": "Goods and services tax (GST) payable by purchaser in addition to price",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7324a062242d.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-9f4adc9affba",
+   "name": "Guarantee Clause",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9f4adc9affba.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-f3dcb1ffe091",
+   "name": "Interdependent contracts",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f3dcb1ffe091.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-e33e06ce48b4",
+   "name": "Interpretation",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e33e06ce48b4.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-1a2c53567f46",
+   "name": "Land Tax into New Year",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-1a2c53567f46.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-587570b2fbc0",
+   "name": "No requirement on vendor in relation to limitation on folio identifier",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-587570b2fbc0.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-920db6f0b176",
+   "name": "No sewer connections diagram",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-920db6f0b176.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-2c279adca85e",
+   "name": "Notices",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2c279adca85e.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-df81cc61db5f",
+   "name": "Off the plan conditions",
+   "folder": "Off the Plan/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-df81cc61db5f.docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Off the Plan/Special conditions"
+  },
+  {
+   "id": "lib-8806004b5a77",
+   "name": "Owner Builder Consumer Warning",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8806004b5a77.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-8e92e3402569",
+   "name": "Pest report - Completion subject to satisfactory report",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8e92e3402569.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-f253f4a6c73f",
+   "name": "Possession before completion",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f253f4a6c73f.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-cdfc2213851d",
+   "name": "Purchaser to bring settlement forward",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-cdfc2213851d.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-2fc7909db1f0",
+   "name": "Purchaser will comply with outstanding notices",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2fc7909db1f0.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-fbcd1e7a44c6",
+   "name": "Rural - Special conditions_2",
+   "folder": "Sale/Special conditions",
+   "formNo": "BLFL-CPAU-CNV-052",
+   "kind": "docx",
+   "file": "files/lib-fbcd1e7a44c6.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-76d30485a536",
+   "name": "Rural Matters",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-76d30485a536.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-a49eeb400ef5",
+   "name": "Sale by mortgagee - Conditions",
+   "folder": "Sale/Special conditions",
+   "formNo": "BLFL-NSW-CNV-036",
+   "kind": "docx",
+   "file": "files/lib-a49eeb400ef5.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-c91f02020ed3",
+   "name": "Settlement subject to change of name on title",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c91f02020ed3.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-bb406d296aa4",
+   "name": "Severence",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-bb406d296aa4.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-26d53ea0b777",
+   "name": "Solar panels",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-26d53ea0b777.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-3cb3d8fd58ac",
+   "name": "Special Condition - Subject to Finance",
+   "folder": "Purchase/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3cb3d8fd58ac.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-d9fc9ed2aa8d",
+   "name": "Special Conditions OTP - Torrens Duplex",
+   "folder": "Off the Plan/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d9fc9ed2aa8d.docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Off the Plan/Special conditions"
+  },
+  {
+   "id": "lib-b0e26d93a43b",
+   "name": "Tenancies 43",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b0e26d93a43b.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-35a19168efc5",
+   "name": "Tenancies 44",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-35a19168efc5.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-b9ee5e65ba10",
+   "name": "Trustee Purchaser",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b9ee5e65ba10.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-ef5a2d29e0ca",
+   "name": "Vendor Disclosure - alterations",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ef5a2d29e0ca.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-289a723b171f",
+   "name": "Vendor Finance",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-289a723b171f.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-36a431a7e744",
+   "name": "Vendor not required to prove old system title when old caution on folio identifier",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-36a431a7e744.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-d749e131d89a",
+   "name": "Vendor not required to prove old system title when old caution on folio identifierendor not required to prove old system title when old caution on folio identifier - SUPERSEDED",
+   "folder": "Sale/Special conditions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d749e131d89a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions/_Old versions"
+  },
+  {
+   "id": "lib-82acacf43a44",
+   "name": "Vendor remain in possession after completion",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-82acacf43a44.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-9d938b61cd77",
+   "name": "Vendor the executor and not yet the registered proprietor",
+   "folder": "Sale/Special conditions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9d938b61cd77.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "clause / letter-of-advice item",
+   "recipient": "",
+   "oldFolder": "Sale/Special conditions"
+  },
+  {
+   "id": "lib-163d6cd6bd83",
+   "name": "Strata By Laws - 2016",
+   "folder": "Court Cases and Legislation/Strata by-laws",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-163d6cd6bd83.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Court Cases and Legislation/Strata by-laws"
+  },
+  {
+   "id": "lib-d4d6990158b3",
+   "name": "Strata By Laws - Schedule 2 - 1996",
+   "folder": "Court Cases and Legislation/Strata by-laws",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d4d6990158b3.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Court Cases and Legislation/Strata by-laws"
+  },
+  {
+   "id": "lib-0b6c440ce4ca",
+   "name": "Strata By laws - 2008 Residential",
+   "folder": "Court Cases and Legislation/Strata by-laws",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-0b6c440ce4ca.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Court Cases and Legislation/Strata by-laws"
+  },
+  {
+   "id": "lib-1dc7bcdaf5a5",
+   "name": "retirement village contract",
+   "folder": "Sale/Contracts",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-1dc7bcdaf5a5.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Contracts"
+  },
+  {
+   "id": "lib-7c28f698d47e",
+   "name": "Auswide_Conveyancing_Costs_Disclosure for sale",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7c28f698d47e.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-11-11",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-948797fbede0",
+   "name": "Authority for Strata records inspection by Purchaser",
+   "folder": "Sale/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-948797fbede0.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Forms"
+  },
+  {
+   "id": "lib-805bdba780df",
+   "name": "CLIENT - email for instructions - WEBVOI - SUPERSEDED",
+   "folder": "Sale/Client letters/1. File set up/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-805bdba780df.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up/_Old versions"
+  },
+  {
+   "id": "lib-f744d08483c6",
+   "name": "CLIENT - email for instructions - WEBVOI for July 26",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f744d08483c6.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-4b6eddb7fc8c",
+   "name": "Communicate Information Sheet (1)",
+   "folder": "Sale/Information sheets",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-4b6eddb7fc8c.pdf",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Sale/Information sheets"
+  },
+  {
+   "id": "lib-79b97261065e",
+   "name": "Communicate Information Sheet",
+   "folder": "Sale/Information sheets",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-79b97261065e.pdf",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Sale/Information sheets"
+  },
+  {
+   "id": "lib-17873a409b1f",
+   "name": "Costs Disclosure and Terms of Engagement - July 2026",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-17873a409b1f.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-c5458c9661ae",
+   "name": "Cyber warning email",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c5458c9661ae.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-e03f33832057",
+   "name": "Information Sheet.2025",
+   "folder": "Sale/Information sheets",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-e03f33832057.pdf",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Sale/Information sheets"
+  },
+  {
+   "id": "lib-e252683bd1da",
+   "name": "Initial letter to Agent before sending Contract",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e252683bd1da.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-5567cfea3391",
+   "name": "Letter to client advising acting for both parties",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5567cfea3391.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-51dd26da44fd",
+   "name": "Quote for sale of property",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-51dd26da44fd.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-baf79b22cb17",
+   "name": "Seller's Guide",
+   "folder": "Sale/Information sheets",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-baf79b22cb17.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Sale/Information sheets"
+  },
+  {
+   "id": "lib-6fbe9ccbec7d",
+   "name": "Swimming Pool Certificate required (1) - SUPERSEDED",
+   "folder": "Sale/Client letters/1. File set up/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6fbe9ccbec7d.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up/_Old versions"
+  },
+  {
+   "id": "lib-158ff82877e5",
+   "name": "Swimming Pool Certificate required",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-158ff82877e5.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/1. File set up"
+  },
+  {
+   "id": "lib-5beb5eb43717",
+   "name": "Verification of Identity Certificate - Electronic Conveyancing",
+   "folder": "Forms Deeds and Statements/Verification of identity",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5beb5eb43717.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements/Verification of identity"
+  },
+  {
+   "id": "lib-5b3ce5f2e448",
+   "name": "Deed - disbursement of sale proceeds",
+   "folder": "Sale/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5b3ce5f2e448.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements"
+  },
+  {
+   "id": "lib-67860a920093",
+   "name": "Email - land tax to be paid",
+   "folder": "Sale/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-67860a920093.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-5577730b873a",
+   "name": "Email attaching requisitions for the vendors approval",
+   "folder": "Sale/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5577730b873a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-b209ee9a6190",
+   "name": "Email in relation to FRCGT clearance middle name",
+   "folder": "Sale/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b209ee9a6190.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-609b2aeb8e58",
+   "name": "Email requesting bond and rent adjustment",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-609b2aeb8e58.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-cb8b39dd3d80",
+   "name": "Email to agent confirming early possession",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-cb8b39dd3d80.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-13036de752db",
+   "name": "Email to bank with discharge authority",
+   "folder": "Sale/Bank letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-13036de752db.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "bank",
+   "oldFolder": "Sale/Bank letters"
+  },
+  {
+   "id": "lib-449871d41b58",
+   "name": "Email upload account details in PEXA",
+   "folder": "Sale/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-449871d41b58.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-358a8a8cbf4d",
+   "name": "FRCGW Clearance Certificate Application",
+   "folder": "Sale/Forms",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-358a8a8cbf4d.pdf",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Forms"
+  },
+  {
+   "id": "lib-649bf362367a",
+   "name": "Letter sending licence agreement to other side",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-649bf362367a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-a9096d28dc6d",
+   "name": "Letter to Vendor for Foreign Resident Capital Gains Clearance Certificate",
+   "folder": "Sale/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a9096d28dc6d.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-60cab98d2cb1",
+   "name": "Licence agreement - Possession before completion",
+   "folder": "Purchase/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-60cab98d2cb1.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements"
+  },
+  {
+   "id": "lib-6fb1b9bc8697",
+   "name": "Licence agreement - Seller retains possession after completion",
+   "folder": "Sale/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6fb1b9bc8697.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements"
+  },
+  {
+   "id": "lib-943ab81b2391",
+   "name": "Loan Agreement",
+   "folder": "Sale/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-943ab81b2391.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements"
+  },
+  {
+   "id": "lib-8498fdc317e7",
+   "name": "Australian Law Stationers - Strata Title form 800 - 2008 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "800",
+   "kind": "docx",
+   "file": "files/lib-8498fdc317e7.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-24088a3c9914",
+   "name": "HWL Ebsworth - Residential Strata - 2019 - 54 questions - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-24088a3c9914.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-3057afb861ae",
+   "name": "HWL Ebsworth - Residential Strata - 2023 - 52 questions",
+   "folder": "Sale/Replies to requisitions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3057afb861ae.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions"
+  },
+  {
+   "id": "lib-f8cd8de0236a",
+   "name": "Law Society - Residential - 2017 - 31 questions - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f8cd8de0236a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-42441261c100",
+   "name": "Law Society - Residential Strata - 2017 - 51 questions - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-42441261c100.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-1a77e8ba36d2",
+   "name": "Law Society - Residential Strata - 2018 - 53 questions - HWL Ebsworth - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-1a77e8ba36d2.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-82b68284877b",
+   "name": "Law Society - Residential Strata - 2020 - 54 questions - HWL Ebsworth - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-82b68284877b.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-de9c80c42f07",
+   "name": "Replies to Requisitions - Residential - 2004 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-de9c80c42f07.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-511e92dfb2f2",
+   "name": "Replies to Requisitions - Residential - 2013 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-511e92dfb2f2.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-5e51b3d45ea1",
+   "name": "Replies to Requisitions - Residential - 2017 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5e51b3d45ea1.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-93ca31c9d0df",
+   "name": "Replies to Requisitions - Residential - 2018 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-93ca31c9d0df.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-e526ec695117",
+   "name": "Replies to Requisitions - Residential - 2019 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e526ec695117.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-541efe5682e8",
+   "name": "Replies to Requisitions - Residential - 2022 HWL 33Q - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-541efe5682e8.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-b14a242f54f3",
+   "name": "Replies to Requisitions - Residential - 2023 HWL 32Q - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b14a242f54f3.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-3d18569b3a63",
+   "name": "Replies to Requisitions - Residential - 2026",
+   "folder": "Sale/Replies to requisitions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3d18569b3a63.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions"
+  },
+  {
+   "id": "lib-b808534f421b",
+   "name": "Replies to Requisitions - Residential - Law Society 2007 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b808534f421b.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-54c26ef005b8",
+   "name": "Replies to Requisitions - Residential - Law Society 2008 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-54c26ef005b8.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-e6bffd8b083a",
+   "name": "Replies to Requisitions - Residential - Law Society 2011 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-e6bffd8b083a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-fcab069f117c",
+   "name": "Replies to Requisitions - Rural - Law Society 2009",
+   "folder": "Sale/Replies to requisitions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-fcab069f117c.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions"
+  },
+  {
+   "id": "lib-5bd536e9e7c3",
+   "name": "Replies to Requisitions - Strata - Law Society 2011 - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5bd536e9e7c3.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-ab1dc91b0715",
+   "name": "Replies to Requisitions - Strata - Law Society 2013 - 29 questions - SUPERSEDED",
+   "folder": "Sale/Replies to requisitions/_Old versions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ab1dc91b0715.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Replies to requisitions/_Old versions"
+  },
+  {
+   "id": "lib-3831289f5ef1",
+   "name": "Replies to requisitions - Strata Title (commercial)",
+   "folder": "Commercial/Replies to requisitions",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3831289f5ef1.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Commercial/Replies to requisitions"
+  },
+  {
+   "id": "lib-90d1c5440eb8",
+   "name": "Statutory Declaration - One and same person",
+   "folder": "Sale/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-90d1c5440eb8.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Forms Deeds and Statements"
+  },
+  {
+   "id": "lib-c1f6c6a3f901",
+   "name": "Transfer of Rental Bond form",
+   "folder": "Tenancy",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-c1f6c6a3f901.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "other_side",
+   "oldFolder": "Tenancy"
+  },
+  {
+   "id": "lib-a88458cf2afa",
+   "name": "Altogether Group change of ownership",
+   "folder": "Sale/Council and authorities",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a88458cf2afa.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "council",
+   "oldFolder": "Sale/Council and authorities"
+  },
+  {
+   "id": "lib-2c57ce943cde",
+   "name": "Email attached settlement letter",
+   "folder": "Sale/Client letters/5. Post settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2c57ce943cde.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/5. Post settlement"
+  },
+  {
+   "id": "lib-78ec1f4fbfd0",
+   "name": "STRATA - attached section 22 notice PEXA notification",
+   "folder": "Sale/Strata letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-78ec1f4fbfd0.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "strata",
+   "oldFolder": "Sale/Strata letters"
+  },
+  {
+   "id": "lib-8bae417f7edf",
+   "name": "STRATA - attached section 26 notice",
+   "folder": "Sale/Strata letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8bae417f7edf.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "strata",
+   "oldFolder": "Sale/Strata letters"
+  },
+  {
+   "id": "lib-fda112243824",
+   "name": "Settlement letter (1)",
+   "folder": "Sale/Client letters/5. Post settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-fda112243824.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/5. Post settlement"
+  },
+  {
+   "id": "lib-8a9343a50dad",
+   "name": "Contract exchanged with cool off",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8a9343a50dad.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-c472e5c56282",
+   "name": "contract rescinded (1)",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c472e5c56282.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-88c0b765e143",
+   "name": "Contract negotiation advice (1)",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-88c0b765e143.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-0bf0ebdd4c44",
+   "name": "Letter to vendor acknowledging we act for both parties",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-0bf0ebdd4c44.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-4d6da97d9b92",
+   "name": "Pre Auction Advice",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-4d6da97d9b92.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-6f15cd120c24",
+   "name": "Send contract for review before electronic signing",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6f15cd120c24.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-8570a182e1c4",
+   "name": "Send contract for electronic signing",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8570a182e1c4.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-87c6a8e0c2fa",
+   "name": "contract rescinded",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-87c6a8e0c2fa.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-8370836445d0",
+   "name": "exchange with COOL OFF and contract negotiations",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-8370836445d0.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-b38422ffa197",
+   "name": "exchange with COOL OFF",
+   "folder": "Sale/Client letters/2. Pre exchange and cooling off",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b38422ffa197.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/2. Pre exchange and cooling off"
+  },
+  {
+   "id": "lib-ada739f37e5e",
+   "name": "Contracts exchanged with cool off",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-ada739f37e5e.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-4b7193eb53da",
+   "name": "Email attaching exchanged contract",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-4b7193eb53da.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-6d05a0c1e492",
+   "name": "Email attaching strata authority and details of exchange",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-6d05a0c1e492.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-771ba2ee006e",
+   "name": "Letter attaching exchanged contract",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-771ba2ee006e.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-a113c2a7e89f",
+   "name": "Letter to Purchaser's representative with Contract for signing",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a113c2a7e89f.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-9355e0c37a1f",
+   "name": "Strata Authority",
+   "folder": "Sale/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9355e0c37a1f.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Sale/Forms"
+  },
+  {
+   "id": "lib-545ba5fd60d5",
+   "name": "Sale of Property - information for conveyancers",
+   "folder": "Sale/Information sheets",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-545ba5fd60d5.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "brochure/info sheet",
+   "recipient": "",
+   "oldFolder": "Sale/Information sheets"
+  },
+  {
+   "id": "lib-40cfe05d1637",
+   "name": "AGENT - Request for early release of deposit to PEXA",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-40cfe05d1637.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-0ecc51c6e3e8",
+   "name": "AGENT - email attaching order on agent",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-0ecc51c6e3e8.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-075193aeba06",
+   "name": "CLIENT email attaching pre settlement letter",
+   "folder": "Sale/Client letters/4. Settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-075193aeba06.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/4. Settlement"
+  },
+  {
+   "id": "lib-d79f127dd31b",
+   "name": "Email advising agent settlement booked",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-d79f127dd31b.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-f82f97c41277",
+   "name": "Email authorising early release of keys",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-f82f97c41277.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-576eebbab384",
+   "name": "Notice of Attornment to Tenant",
+   "folder": "Tenancy",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-576eebbab384.docx",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Tenancy"
+  },
+  {
+   "id": "lib-91ec96f58afa",
+   "name": "Pre settlement letter",
+   "folder": "Sale/Client letters/4. Settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-91ec96f58afa.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/4. Settlement"
+  },
+  {
+   "id": "lib-c5c40b850421",
+   "name": "SOLICITOR - email requesting release of deposit to PEXA",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-c5c40b850421.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-3eaee027fec7",
+   "name": "Email to Campaign Agent",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3eaee027fec7.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-3d1ac959c47a",
+   "name": "Letter to Agent requesting release of deposit",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3d1ac959c47a.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-487cf9b616fb",
+   "name": "email requesting deposit confirmation",
+   "folder": "Sale/Agent letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-487cf9b616fb.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "agent",
+   "oldFolder": "Sale/Agent letters"
+  },
+  {
+   "id": "lib-5a71043c068b",
+   "name": "Email - unconditional exchange",
+   "folder": "Sale/Client letters/3. Exchange to settlement",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-5a71043c068b.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Sale/Client letters/3. Exchange to settlement"
+  },
+  {
+   "id": "lib-1d81d1cb5614",
+   "name": "Commonwealth-Bank-of-Australia",
+   "folder": "Mortgages/Discharge authorities",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-1d81d1cb5614.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Mortgages/Discharge authorities"
+  },
+  {
+   "id": "lib-b9477356c8e5",
+   "name": "Discharge authority- Liberty",
+   "folder": "Mortgages/Discharge authorities",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-b9477356c8e5.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Mortgages/Discharge authorities"
+  },
+  {
+   "id": "lib-ea123fac9a4a",
+   "name": "Mortgage-House-Discharge-Authority",
+   "folder": "Mortgages/Discharge authorities",
+   "formNo": "",
+   "kind": "pdf",
+   "file": "files/lib-ea123fac9a4a.pdf",
+   "matterTypes": [],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": true,
+   "libKind": "fillable form",
+   "recipient": "",
+   "oldFolder": "Mortgages/Discharge authorities"
+  },
+  {
+   "id": "lib-91768ec6ac85",
+   "name": "Email to purchaser solicitor with exchanged contract",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-91768ec6ac85.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-3b1fe8c067f6",
+   "name": "Letter confirming unconditonal exchange",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-3b1fe8c067f6.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "other_side",
+   "oldFolder": "Sale/Solicitor letters"
+  },
+  {
+   "id": "lib-2fdc816548bf",
+   "name": "Email - Request account details for 184 cert",
+   "folder": "Sale/Strata letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-2fdc816548bf.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "strata",
+   "oldFolder": "Sale/Strata letters"
+  },
+  {
+   "id": "lib-acf5142afcc1",
+   "name": "Request for 184 certificate and attaching payment receipt",
+   "folder": "Sale/Strata letters",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-acf5142afcc1.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-09-27",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "strata",
+   "oldFolder": "Sale/Strata letters"
+  },
+  {
+   "id": "lib-7e10ccf21df3",
+   "name": "Costs disclosure and Agreement - Transfer under court order or financial agreement",
+   "folder": "Transfer/Client letters/Divorce or separation",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-7e10ccf21df3.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Transfer/Client letters/Divorce or separation"
+  },
+  {
+   "id": "lib-dd4dff8dd855",
+   "name": "Email attaching instructions for transfer (1)",
+   "folder": "Transfer/Client letters/Divorce or separation",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-dd4dff8dd855.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Transfer/Client letters/Divorce or separation"
+  },
+  {
+   "id": "lib-efd909b36983",
+   "name": "Email for instructions",
+   "folder": "Transfer/Client letters/Divorce or separation",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-efd909b36983.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": false,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Transfer/Client letters/Divorce or separation"
+  },
+  {
+   "id": "lib-4cb8d85c4438",
+   "name": "Information",
+   "folder": "Transfer/Information sheets",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-4cb8d85c4438.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "client",
+   "oldFolder": "Transfer/Information sheets"
+  },
+  {
+   "id": "lib-a1a9ddf62c18",
+   "name": "Section 163B Duties Act rules",
+   "folder": "Transfer/Information sheets",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-a1a9ddf62c18.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": false,
+   "libKind": "brochure/info sheet",
+   "recipient": "client",
+   "oldFolder": "Transfer/Information sheets"
+  },
+  {
+   "id": "lib-17aa644c6e8e",
+   "name": "Costs disclosure and Agreement - Transfer add name to title de facto or married",
+   "folder": "Transfer/Client letters/Adding a spouse or partner",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-17aa644c6e8e.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Transfer/Client letters/Adding a spouse or partner"
+  },
+  {
+   "id": "lib-9ae1274a3da8",
+   "name": "DEED as to transfer proceeds",
+   "folder": "Transfer/Forms",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-9ae1274a3da8.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": false,
+   "libKind": "fillable form",
+   "recipient": "client",
+   "oldFolder": "Transfer/Forms"
+  },
+  {
+   "id": "lib-b186de4cfbd2",
+   "name": "Email attaching instructions for transfer (1)",
+   "folder": "Transfer/Client letters/Adding a spouse or partner",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-b186de4cfbd2.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Transfer/Client letters/Adding a spouse or partner"
+  },
+  {
+   "id": "lib-1fbac6e61fd6",
+   "name": "Letter for Initial instructions",
+   "folder": "Transfer/Client letters/Adding a spouse or partner",
+   "formNo": "",
+   "kind": "docx",
+   "file": "files/lib-1fbac6e61fd6.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Nicole Yeaman (E: drive import)",
+   "modified": "2026-10-29",
+   "verify": true,
+   "libKind": "letter template",
+   "recipient": "client",
+   "oldFolder": "Transfer/Client letters/Adding a spouse or partner"
+  },
+  {
+   "id": "lib-ns-c01",
+   "name": "C01 Instructions Questionnaire (Sale, Purchase, Transfer)",
+   "folder": "General",
+   "formNo": "AW-C01",
+   "kind": "docx",
+   "file": "files/lib-ns-c01.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c02",
+   "name": "C02 Taking Instructions Letter",
+   "folder": "General",
+   "formNo": "AW-C02",
+   "kind": "docx",
+   "file": "files/lib-ns-c02.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c03",
+   "name": "C03 Costs Disclosure and Costs Agreement",
+   "folder": "General",
+   "formNo": "AW-C03",
+   "kind": "docx",
+   "file": "files/lib-ns-c03.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c04",
+   "name": "C04 Retainer and Engagement Letter",
+   "folder": "General",
+   "formNo": "AW-C04",
+   "kind": "docx",
+   "file": "files/lib-ns-c04.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c05",
+   "name": "C05 Verification of Identity and AML Request",
+   "folder": "General",
+   "formNo": "AW-C05",
+   "kind": "docx",
+   "file": "files/lib-ns-c05.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c06",
+   "name": "C06 Request for Payment into Trust (Deposit or Fees)",
+   "folder": "General",
+   "formNo": "AW-C06",
+   "kind": "docx",
+   "file": "files/lib-ns-c06.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c07",
+   "name": "C07 Trust Receipt and Payment Acknowledgement",
+   "folder": "General",
+   "formNo": "AW-C07",
+   "kind": "docx",
+   "file": "files/lib-ns-c07.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c08",
+   "name": "C08 Cover Letter – Paid Tax Invoice",
+   "folder": "General",
+   "formNo": "AW-C08",
+   "kind": "docx",
+   "file": "files/lib-ns-c08.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-c09",
+   "name": "C09 File Closing Letter",
+   "folder": "General",
+   "formNo": "AW-C09",
+   "kind": "docx",
+   "file": "files/lib-ns-c09.docx",
+   "matterTypes": [],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Common"
+  },
+  {
+   "id": "lib-ns-p01",
+   "name": "P01 Purchase Welcome Letter",
+   "folder": "Purchase/Client letters/1. File set up",
+   "formNo": "AW-P01",
+   "kind": "docx",
+   "file": "files/lib-ns-p01.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p02",
+   "name": "P02 Contract Review Advice Letter",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "AW-P02",
+   "kind": "docx",
+   "file": "files/lib-ns-p02.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p03",
+   "name": "P03 Auction Advice Letter",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "AW-P03",
+   "kind": "docx",
+   "file": "files/lib-ns-p03.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p04",
+   "name": "P04 Off-the-Plan Purchase Advice Letter",
+   "folder": "Off the Plan/Client letters",
+   "formNo": "AW-P04",
+   "kind": "docx",
+   "file": "files/lib-ns-p04.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p05",
+   "name": "P05 Section 66W Certificate and Client Acknowledgement",
+   "folder": "Purchase/Client letters/2. Pre exchange and cooling off",
+   "formNo": "AW-P05",
+   "kind": "docx",
+   "file": "files/lib-ns-p05.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p06",
+   "name": "P06 Exchange Confirmation (Purchase)",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "AW-P06",
+   "kind": "docx",
+   "file": "files/lib-ns-p06.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p07",
+   "name": "P07 Requisitions on Title Cover Letter",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "AW-P07",
+   "kind": "docx",
+   "file": "files/lib-ns-p07.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p08",
+   "name": "P08 Letter to Client Enclosing Transfer for Approval",
+   "folder": "Purchase/Client letters/3. Exchange to settlement",
+   "formNo": "AW-P08",
+   "kind": "docx",
+   "file": "files/lib-ns-p08.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p09",
+   "name": "P09 Letter to Vendor's Representative Sending Transfer",
+   "folder": "Purchase/Solicitor letters",
+   "formNo": "AW-P09",
+   "kind": "docx",
+   "file": "files/lib-ns-p09.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p10",
+   "name": "P10 Pre-Settlement Advice Letter",
+   "folder": "Purchase/Client letters/4. Settlement",
+   "formNo": "AW-P10",
+   "kind": "docx",
+   "file": "files/lib-ns-p10.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p11",
+   "name": "P11 Settlement Confirmation (Purchase)",
+   "folder": "Purchase/Client letters/5. Post settlement",
+   "formNo": "AW-P11",
+   "kind": "docx",
+   "file": "files/lib-ns-p11.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p12",
+   "name": "P12 Notice of Purchase Letter to Council",
+   "folder": "Purchase/Council and authorities",
+   "formNo": "AW-P12",
+   "kind": "docx",
+   "file": "files/lib-ns-p12.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p13",
+   "name": "P13 Rates and Water Adjustment Letter to Client",
+   "folder": "Purchase/Client letters/5. Post settlement",
+   "formNo": "AW-P13",
+   "kind": "docx",
+   "file": "files/lib-ns-p13.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-p14",
+   "name": "P14 Notice of Purchase Letter to Water Authority",
+   "folder": "Purchase/Council and authorities",
+   "formNo": "AW-P14",
+   "kind": "docx",
+   "file": "files/lib-ns-p14.docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Purchase"
+  },
+  {
+   "id": "lib-ns-s01",
+   "name": "S01 Sale Welcome Letter",
+   "folder": "Sale/Client letters/1. File set up",
+   "formNo": "AW-S01",
+   "kind": "docx",
+   "file": "files/lib-ns-s01.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s02",
+   "name": "S02 Contract Preparation Instructions",
+   "folder": "Sale/Forms",
+   "formNo": "AW-S02",
+   "kind": "docx",
+   "file": "files/lib-ns-s02.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s03",
+   "name": "S03 Letter to Agent Enclosing Contract",
+   "folder": "Sale/Agent letters",
+   "formNo": "AW-S03",
+   "kind": "docx",
+   "file": "files/lib-ns-s03.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s04",
+   "name": "S04 Section 66W Certificate Cover Letter",
+   "folder": "Sale/Agent letters",
+   "formNo": "AW-S04",
+   "kind": "docx",
+   "file": "files/lib-ns-s04.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s05",
+   "name": "S05 Exchange Confirmation (Sale)",
+   "folder": "Sale/Client letters/3. Exchange to settlement",
+   "formNo": "AW-S05",
+   "kind": "docx",
+   "file": "files/lib-ns-s05.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s06",
+   "name": "S06 Replies to Requisitions on Title (Shell)",
+   "folder": "Sale/Replies to requisitions",
+   "formNo": "AW-S06",
+   "kind": "docx",
+   "file": "files/lib-ns-s06.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s07",
+   "name": "S07 Discharge of Mortgage Authority Request to Lender",
+   "folder": "Sale/Bank letters",
+   "formNo": "AW-S07",
+   "kind": "docx",
+   "file": "files/lib-ns-s07.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s08",
+   "name": "S08 Settlement Figures and Payment Directions Letter",
+   "folder": "Sale/Solicitor letters",
+   "formNo": "AW-S08",
+   "kind": "docx",
+   "file": "files/lib-ns-s08.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s09",
+   "name": "S09 Settlement Sheet",
+   "folder": "Sale/Client letters/4. Settlement",
+   "formNo": "AW-S09",
+   "kind": "docx",
+   "file": "files/lib-ns-s09.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s10",
+   "name": "S10 Vendor Settlement Directions Authority",
+   "folder": "Sale/Forms",
+   "formNo": "AW-S10",
+   "kind": "docx",
+   "file": "files/lib-ns-s10.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": false,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s11",
+   "name": "S11 Settlement Confirmation to Client (Sale)",
+   "folder": "Sale/Client letters/5. Post settlement",
+   "formNo": "AW-S11",
+   "kind": "docx",
+   "file": "files/lib-ns-s11.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s12",
+   "name": "S12 Settlement Confirmation to Agent and Release of Deposit Request",
+   "folder": "Sale/Agent letters",
+   "formNo": "AW-S12",
+   "kind": "docx",
+   "file": "files/lib-ns-s12.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-s13",
+   "name": "S13 Notice of Sale Letter to Council",
+   "folder": "Sale/Council and authorities",
+   "formNo": "AW-S13",
+   "kind": "docx",
+   "file": "files/lib-ns-s13.docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Sale"
+  },
+  {
+   "id": "lib-ns-t01",
+   "name": "T01 Family Law Transfer Advice Letter",
+   "folder": "Transfer/Client letters/Divorce or separation",
+   "formNo": "AW-T01",
+   "kind": "docx",
+   "file": "files/lib-ns-t01.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Transfer"
+  },
+  {
+   "id": "lib-ns-t02",
+   "name": "T02 Adding a Partner to Title Advice Letter",
+   "folder": "Transfer/Client letters/Adding a spouse or partner",
+   "formNo": "AW-T02",
+   "kind": "docx",
+   "file": "files/lib-ns-t02.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Transfer"
+  },
+  {
+   "id": "lib-ns-t03",
+   "name": "T03 Transfer for Signature Cover Letter",
+   "folder": "Transfer/Client letters",
+   "formNo": "AW-T03",
+   "kind": "docx",
+   "file": "files/lib-ns-t03.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Transfer"
+  },
+  {
+   "id": "lib-ns-t04",
+   "name": "T04 Letter to Mortgagee Seeking Consent",
+   "folder": "Transfer/Bank letters",
+   "formNo": "AW-T04",
+   "kind": "docx",
+   "file": "files/lib-ns-t04.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Transfer"
+  },
+  {
+   "id": "lib-ns-t05",
+   "name": "T05 Revenue NSW Duty Assessment Cover Letter",
+   "folder": "Transfer/Council and authorities",
+   "formNo": "AW-T05",
+   "kind": "docx",
+   "file": "files/lib-ns-t05.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Transfer"
+  },
+  {
+   "id": "lib-ns-t06",
+   "name": "T06 Registration Complete Letter",
+   "folder": "Transfer/Client letters",
+   "formNo": "AW-T06",
+   "kind": "docx",
+   "file": "files/lib-ns-t06.docx",
+   "matterTypes": [
+    "Property Transfer"
+   ],
+   "createdBy": "Auswide precedent set (AC-42)",
+   "modified": "2026-12-08",
+   "verify": true,
+   "libKind": "letter",
+   "recipient": "",
+   "oldFolder": "Auswide precedent set/Transfer"
+  }
+ ]
+}
