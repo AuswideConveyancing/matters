@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.9-pwa">
+<meta name="awmm-version" content="2.10.10-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1990,6 +1990,20 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     return data.responses || data.value || [];
   }
 
+  async function putOneDirect(graph, driveId, one) {
+    var ph = { 'Content-Type': 'application/json' };
+    /* conflictBehavior goes in the query string: '@...' is not a legal HTTP header name, so fetch() would throw */
+    if (one.etag && one.isNew === false) ph['If-Match'] = one.etag;
+    try {
+      var pr = await graph('PUT', '/drives/' + driveId + '/root:/' + encPath(one.path) + ':/content' + (one.isNew !== false ? '?@microsoft.graph.conflictBehavior=fail' : ''), { body: JSON.stringify(one.body), headers: ph });
+      var pj = null; try { pj = typeof pr.json === 'function' ? await pr.json() : pr.body || null; } catch (e) { pj = null; }
+      return { id: '1', status: pr.status || 200, body: pj };
+    } catch (pe) {
+      if (pe && (pe.status === 409 || pe.status === 412 || pe.name === 'ConflictError')) return { id: '1', status: pe.status || 412 };
+      throw pe;
+    }
+  }
+  var batchState = { broken: false, netFails: 0 };   /* 2.10.9: Graph $batch counted as silent after 2 network failures / time-outs IN A ROW (reset by any answer and at the start of a rebuild) */
   async function putJsonBatches(opts) {
     var graph = opts.graph;
     var driveId = opts.driveId;
@@ -2018,7 +2032,10 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
         });
         var responses;
         try {
-          responses = await sendBatch(graph, requests);
+          /* 2.10.9: a single file (the index or its backup) is written with a plain PUT, never through $batch: on the live tenant $batch
+             went unanswered, and a hanging $batch held the save. Same If-Match / conflictBehavior=fail rules as the batched PUT. */
+          if (batch.length === 1 && opts.direct) { responses = [await putOneDirect(graph, driveId, batch[0])]; }
+          else responses = await sendBatch(graph, requests);
         } catch (err) {
           if (isRetryStatus(err) && attempt < GRAPH_MAX_RETRY) {
             var wait = retryDelayMs(err.res || err, attempt++);
@@ -2145,7 +2162,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
         var j = typeof res.json === 'function' ? await res.json() : res.body || res;
         (j.value || []).forEach(function (it) {
           if (it.folder) return;
-          out.push({ name: it.name, id: it.id, eTag: it.eTag, size: it.size, downloadUrl: it['@microsoft.graph.downloadUrl'] || '' });
+          out.push({ name: it.name, id: it.id, eTag: it.eTag, size: it.size, downloadUrl: it['@microsoft.graph.downloadUrl'] || it['@content.downloadUrl'] || '' });
         });
         if (onPage) { try { onPage(out.length); } catch (e) {} }
         url = j['@odata.nextLink'] || null;
@@ -2181,7 +2198,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
   }
   function parseContactBody(b) {
     if (b == null) return null;
-    if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { return null; } }
+    if (typeof b === 'string') { b = b.replace(/^\uFEFF/, ''); try { b = JSON.parse(b); } catch (e) { return null; } }   /* 2.10.9: a UTF-8 BOM is not a broken file */
     if (typeof b !== 'object' || Array.isArray(b)) return null;
     return b;
   }
@@ -2321,7 +2338,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       var steps = Math.ceil(w / 500) + 1;            /* bounded even when a test replaces sleep with a no-op */
       for (var i = 0; i < steps; i++) {
         var left = G.pausedUntil - G.now();
-        if (left <= 0 || G.shouldStop()) return;
+        if (left <= 0 || G.shouldStop() || (G.abortWait && G.abortWait())) return;
         var s = Math.min(left, 500); G.waitedMs += s; await G.sleep(s);
       }
     };
@@ -2334,15 +2351,19 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     var gg = async function (method, url, opt) {
       for (var a = 0; ; a++) {
         await G.wait();
-        try { return await graph(method, url, Object.assign({}, opt || {}, { noThrottleRetry: true })); }
+        try { var gres = await graph(method, url, Object.assign({}, opt || {}, { noThrottleRetry: true })); if (method === 'POST' && /\/\$batch$/.test(String(url))) { batchState.netFails = 0; batchState.broken = false; } return gres; }
         catch (e) {
           var st = e && e.status, thr = st === 429 || st === 503 || st === 504;
+          /* 2.10.9: once Graph $batch has gone unanswered (time-out / network error), do not keep retrying it: the callers fall back to
+             plain requests (one file's download link, one plain PUT). Throttling (429) is still waited out as before. */
+          if (!thr && isNetErr(e) && method === 'POST' && /\/\$batch$/.test(String(url))) { batchState.netFails++; if (batchState.netFails >= 2) { batchState.broken = true; throw e; } }
           if ((!thr && !isNetErr(e)) || a >= maxTries - 1 || G.shouldStop()) throw e;
           G.pause(thr ? (e.retryAfterMs || Math.min(60000, 2000 * Math.pow(2, a))) : Math.min(30000, 1000 * Math.pow(2, a)), thr ? 'throttled' : 'network');
         }
       }
     };
     gg.gentle = true;
+    gg.raw = graph && graph.raw ? graph.raw : graph;
     return gg;
   }
 
@@ -2359,6 +2380,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     o = o || {};
     var G = o.gate || makeGate(o);
     var gg = graph && graph.gentle ? graph : gentleGraph(graph, G, 3);
+    var g1 = gentleGraph(graph && graph.raw ? graph.raw : graph, G, 1);   /* 2.10.9: single try, for one-file link lookups */
     var R = {
       maxConc: Math.max(1, Math.min(o.concurrency || 2, 4)), cur: 0,
       maxAttempts: o.maxAttempts || 4, timeoutMs: o.timeoutMs || 30000, batchTimeoutMs: o.batchTimeoutMs || 60000,
@@ -2370,7 +2392,13 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     R.cur = R.maxConc;
     Object.defineProperty(R, 'waits', { get: function () { return G.waits; } });
     Object.defineProperty(R, 'waitedMs', { get: function () { return G.waitedMs; } });
-    function stopNow() { if (!R.stopped && o.shouldStop && o.shouldStop()) R.stopped = true; return R.stopped || R.stalled; }
+    function stopNow() {
+      if (!R.stopped && o.shouldStop && o.shouldStop()) R.stopped = true;
+      /* 2.10.9: nothing read for stallMs while reads keep failing = Microsoft is not answering: stop, even while waiting between tries */
+      if (!R.stalled && R.consecFail >= 5 && G.now() - R.lastOk > R.stallMs) R.stalled = true;
+      return R.stopped || R.stalled;
+    }
+    G.abortWait = function () { return R.stopped || R.stalled || (R.consecFail >= 5 && G.now() - R.lastOk > R.stallMs); };
     function backoff() { return Math.min(30000, 1000 * Math.pow(2, Math.max(0, R.consecFail - 1))); }
     async function fetchText(url) {
       R.linkTries++;
@@ -2411,6 +2439,10 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     /* reads one file by its link: {ok:rec} | {dead:true} | {err} */
     async function viaLink(e) {
       var url = e.item && e.item.downloadUrl;
+      if (!url && typeof fetch === 'function' && !batchState.broken && e.item && e.item.id) {
+        R.linkLookups = (R.linkLookups || 0) + 1;
+        return await linkSingle(e);          /* 2.10.9: listing had no link -> ask Graph for this one file's link */
+      }
       if (!url || typeof fetch !== 'function') return { err: Object.assign(new Error('no download link'), { nolink: true }) };
       try {
         var txt = await fetchText(url);
@@ -2419,33 +2451,52 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
         return rec ? { ok: rec } : { dead: true };
       } catch (err) { if (err && err.status === 404) return { dead: true }; return { err: err }; }
     }
-    /* reads a few files with one Graph $batch: [{entry, result}] */
-    async function viaBatch(group) {
+    /* 2.10.9: one Graph $batch asks for the DOWNLOAD LINKS of up to 20 files (GET /items/{id}?$select=id,@microsoft.graph.downloadUrl),
+       never for /content. A batched /content read only answers 302 + Location (download.aspx), and on the live tenant $batch went
+       unanswered (net::ERR_TIMED_OUT) - which is what stopped 2.10.6 at "Read 0". Each link is then fetched plainly (download.aspx, 200 JSON).
+       Returns [{e, r}] with r = {ok:rec} | {dead:true} | {err}. */
+    async function linkBatch(group) {
       R.batches++;
+      /* /content: some Microsoft 365 answers carry the file itself (200 + body); SharePoint answers 302 + Location (download.aspx). */
       var requests = group.map(function (e, i) { return { id: String(i + 1), method: 'GET', url: '/drives/' + driveId + '/items/' + encodeURIComponent(e.item.id) + '/content' }; });
       var responses;
       try {
         var res = await gg('POST', '/$batch', { body: { requests: requests }, timeoutMs: R.batchTimeoutMs });
         var data = typeof res.json === 'function' ? await res.json() : res.body || res;
         responses = data.responses || data.value || [];
-      } catch (err) { return group.map(function (e) { return { e: e, r: { err: err } }; }); }
+      } catch (err) { err.batchFailed = true; return group.map(function (e) { return { e: e, r: { err: err } }; }); }
       var byId = {}; responses.forEach(function (r) { byId[String(r.id)] = r; });
       var out = [];
       for (var i = 0; i < group.length; i++) {
         var e = group[i], r = byId[String(i + 1)], st = r ? r.status : 0;
-        if (st === 200 && parseContactBody(r.body)) { out.push({ e: e, r: { ok: parseContactBody(r.body) } }); continue; }
         if (st === 404) { out.push({ e: e, r: { dead: true } }); continue; }
         if (st === 429 || st === 503 || st === 504) { var te = new Error('Throttled ' + st); te.status = st; te.retryAfterMs = retryAfterMs(r.headers, 0); out.push({ e: e, r: { err: te } }); continue; }
-        if (st === 200 || (st >= 301 && st <= 308)) {
-          var loc = headerOf(r.headers, 'Location');
-          if (loc) { if (e.item) e.item.downloadUrl = loc; out.push({ e: e, r: await viaLink(e) }); }   /* fresh link from Graph */
-          else out.push({ e: e, r: { err: new Error('empty answer from Microsoft Graph') } });
-          continue;
-        }
-        var oe = new Error('Microsoft 365 error ' + st); oe.status = st || undefined; out.push({ e: e, r: { err: oe } });
+        var b = r && r.body;
+        if (typeof b === 'string') { try { b = JSON.parse(b); } catch (x) { b = null; } }
+        if (st === 200 && parseContactBody(b) && !looksLikeDriveItem(b)) { out.push({ e: e, r: { ok: parseContactBody(b) } }); continue; }   /* the file itself */
+        var loc = headerOf(r && r.headers, 'Location');
+        if (loc && (st === 200 || (st >= 301 && st <= 308))) { if (e.item) e.item.downloadUrl = loc; out.push({ e: e, r: await viaLink(e) }); continue; }
+        var link = b && typeof b === 'object' ? (b['@microsoft.graph.downloadUrl'] || b['@content.downloadUrl'] || '') : '';
+        if (st === 200 && link) { if (e.item) e.item.downloadUrl = link; out.push({ e: e, r: await viaLink(e) }); continue; }
+        var oe = new Error(st === 200 ? 'Microsoft Graph gave no download link for this file' : 'Microsoft 365 error ' + st); oe.status = st && st !== 200 ? st : undefined; oe.nolinkAnswer = true;
+        out.push({ e: e, r: { err: oe } });
       }
       return out;
     }
+    function looksLikeDriveItem(b) { return !!(b && typeof b === 'object' && (b['@odata.context'] || b['@odata.etag'] || b['@microsoft.graph.downloadUrl'] || b.file || b.folder || b.parentReference)); }
+    /* 2.10.9: one plain Graph request for ONE file's download link (the same request the app uses to read _index.json on page load). */
+    async function linkSingle(e) {
+      if (!e.item || !e.item.id) return { err: Object.assign(new Error('no download link'), { nolink: true }) };
+      try {
+        var m = await g1('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(e.item.id) + '?$select=id,name,@microsoft.graph.downloadUrl', { timeoutMs: R.timeoutMs });
+        var mj = typeof m.json === 'function' ? await m.json() : m.body || m;
+        var link = mj && (mj['@microsoft.graph.downloadUrl'] || mj['@content.downloadUrl']);
+        if (!link) return { err: Object.assign(new Error('Microsoft Graph gave no download link for this file'), { nolinkAnswer: true }) };
+        e.item.downloadUrl = link;
+        return await viaLink(e);
+      } catch (err) { if (err && err.status === 404) return { dead: true }; return { err: err }; }
+    }
+
     /* Reads all items ({id,item}); onRecord(id, rec) per file read, onFail(id) per file given up on.
        Returns {failed, unreadable, notTried, stopped, stalled} */
     R.read = async function (items, onRecord, onFail) {
@@ -2456,7 +2507,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
         if (closed) return;                           /* answered after Stop / stall: ignored (counted as not tried) */
         if (r.ok) { okSignal(); onRecord(e.id, r.ok); return; }
         if (r.dead) { unreadable.push(e.id); if (onFail) onFail(e.id); return; }
-        if (r.err && r.err.nolink) { R.mode = 'batch'; queue.push(e); return; }     /* no link: Graph $batch, not a failure */
+        if (r.err && r.err.nolink) { if (!batchState.broken) { R.mode = 'batch'; queue.push(e); return; } }   /* no link and no id: try the link batch once */
         failSignal(r.err); e.tries++; R.retries++;
         if (e.tries >= R.maxAttempts) { failed.push(e.id); if (onFail) onFail(e.id); }
         else queue.push(e);
@@ -2469,10 +2520,17 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
           if (!queue.length) continue;
           await pace();
           if (!queue.length || stopNow()) continue;     /* another worker took the last files while this one waited */
-          if (R.mode === 'batch') {
-            var group = queue.splice(0, 10); inflight.push.apply(inflight, group);
-            var rs = await viaBatch(group);
-            rs.forEach(function (x) { settle(x.e, x.r); });
+          if (R.mode === 'batch' && batchState.broken) {
+            var e1 = queue.shift(); inflight.push(e1);
+            settle(e1, await linkSingle(e1));
+          } else if (R.mode === 'batch') {
+            var group = queue.splice(0, 20); inflight.push.apply(inflight, group);
+            var rs = await linkBatch(group);
+            if (rs.length && rs.every(function (x) { return x.r.err && x.r.err.batchFailed; })) {
+              /* 2.10.9: $batch itself did not answer: stop using it for this run, get links one file at a time */
+              R.batchFailures = (R.batchFailures || 0) + 1; failSignal(rs[0].r.err);
+              rs.forEach(function (x) { var k = inflight.indexOf(x.e); if (k >= 0) inflight.splice(k, 1); queue.push(x.e); });
+            } else rs.forEach(function (x) { settle(x.e, x.r); });
           } else {
             var e = queue.shift(); inflight.push(e);
             settle(e, await viaLink(e));
@@ -2592,11 +2650,14 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     var now = opts.now || Date.now();
     var onProgress = opts.onProgress || function () {};
     var progress = { phase: 'list', done: 0, total: 0 };
+    batchState.broken = false; batchState.netFails = 0;
     onProgress(progress);
     /* 2.10.6: one gate for every request of the run (Retry-After honoured by all of them), and graph() calls that do not sit on 429s */
     var ro = opts.readerOptions || {}, saving = false;
+    /* 2.10.9: the "Microsoft 365 asked us to slow down" line only for a real throttle (429/503 + Retry-After). 2.10.6 showed it after ANY
+       failed read (a refusal, a time-out, a missing link), which made plain failures look like throttling. */
     var G = makeGate({ sleep: ro.sleep, shouldStop: function () { return !saving && !!(opts.shouldStop && opts.shouldStop()); },
-      onWait: function (ms, why) { progress.waitMs = ms; progress.waitWhy = why; progress.waitUntil = Date.now() + ms; onProgress(progress); } });
+      onWait: function (ms, why) { if (why !== 'throttled') return; progress.waitMs = ms; progress.waitWhy = why; progress.waitUntil = Date.now() + ms; onProgress(progress); } });
     var gg = opts.graph.gentle ? opts.graph : gentleGraph(opts.graph, G, 6);
     var st = opts.status || await indexStatus(Object.assign({}, opts, { graph: gg, onList: function (n) { progress.listed = n; onProgress(progress); } })), ex = st.existing;
     if (ex.indexError) throw new Error('Could not read the current contact index (' + (ex.indexError.message || ex.indexError) + '). Nothing was changed. Try again in a few minutes.');
@@ -2611,12 +2672,12 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     async function backupOnce() {
       if (backedUp || !ex.index) { backedUp = true; return; }
       var base = '_index.backup-' + sydneyDate(now), name = base + '.json';
-      var bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+      var bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, direct: true, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
       if (bk.skipped) {
         var t = new Date(now), hh = ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2) + ('0' + t.getSeconds()).slice(-2);
         name = base + '-' + hh + '.json';
-        bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
-        if (bk.skipped) { name = base + '-' + hh + '-' + String(now % 1000) + '.json'; bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 }); }
+        bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, direct: true, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 });
+        if (bk.skipped) { name = base + '-' + hh + '-' + String(now % 1000) + '.json'; bk = await putJsonBatches({ graph: gg, driveId: opts.driveId, direct: true, items: [{ path: folder + '/' + name, body: ex.index, isNew: true }], batchSize: 1 }); }
       }
       if (bk.failed.length || !bk.written) throw new Error('Could not save the backup copy of the index, so nothing was changed.');
       out.backup = name; backedUp = true;
@@ -2643,8 +2704,8 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       var index = buildIndex(Object.keys(merged).map(function (k) { return merged[k]; }), { updated: Date.now() });
       if (index.count < diskCount) throw new Error('Refusing to write a smaller index than the current one.');
       Object.keys(merged).forEach(function (k) { indexContacts[k] = merged[k]; });
-      var put = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false, etag: diskEtag }], batchSize: 1 });
-      if (put.failed.length || put.skipped) put = await putJsonBatches({ graph: gg, driveId: opts.driveId, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false }], batchSize: 1 });
+      var put = await putJsonBatches({ graph: gg, driveId: opts.driveId, direct: true, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false, etag: diskEtag }], batchSize: 1 });
+      if (put.failed.length || put.skipped) put = await putJsonBatches({ graph: gg, driveId: opts.driveId, direct: true, items: [{ path: folder + '/' + INDEX_NAME, body: index, isNew: false }], batchSize: 1 });
       if (put.failed.length) { out.indexFailed = true; return false; }
       diskCount = index.count; out.indexCount = index.count; out.index = index; out.wrote = true; out.saves++;
       return true;
@@ -11846,7 +11907,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.9-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.10-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
