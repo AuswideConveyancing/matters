@@ -1408,7 +1408,7 @@ function retryDelayMs(res,attempt){
 async function fetchT(url,init,ms){
  if(!ms)return fetch(url,init);
  const ac=typeof AbortController==='function'?new AbortController():null;let timer;
- const limit=new Promise((_,rej)=>{timer=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}const err=new Error('No answer from Microsoft 365 after '+Math.round(ms/1000)+' seconds');err.timeout=true;rej(err);},ms);});
+ const limit=new Promise((_,rej)=>{timer=setTimeout(()=>{const err=new Error('No answer from Microsoft 365 after '+Math.round(ms/1000)+' seconds');err.timeout=true;rej(err);try{ac&&ac.abort();}catch(e){}},ms);});
  try{return await Promise.race([fetch(url,Object.assign({},init,ac?{signal:ac.signal}:{})),limit]);}finally{clearTimeout(timer);}
 }
 /* 2.10.8: while a one-off bulk job runs (rename tool) every Graph request waits for this shared gate (Retry-After honoured by ALL requests). null normally. */

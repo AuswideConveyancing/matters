@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.12-pwa">
+<meta name="awmm-version" content="2.10.13-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1955,7 +1955,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
   function fetchT(url, init, ms) {
     if (!ms) return fetch(url, init);
     var ac = typeof AbortController === 'function' ? new AbortController() : null, timer;
-    var limit = new Promise(function (_, rej) { timer = setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} var er = new Error('no answer after ' + Math.round(ms / 1000) + ' seconds'); er.timeout = true; rej(er); }, ms); });
+    var limit = new Promise(function (_, rej) { timer = setTimeout(function () { var er = new Error('no answer after ' + Math.round(ms / 1000) + ' seconds'); er.timeout = true; rej(er); try { if (ac) ac.abort(); } catch (e) {} }, ms);   /* reject FIRST: abort() makes the fetch itself reject (AbortError) and that one would win the race and hide that it was a time-out */ });
     var f = fetch(url, Object.assign({}, init || {}, ac ? { signal: ac.signal } : {}));
     return Promise.race([f, limit]).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
   }
@@ -2380,45 +2380,97 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     o = o || {};
     var G = o.gate || makeGate(o);
     var gg = graph && graph.gentle ? graph : gentleGraph(graph, G, 3);
-    var g1 = gentleGraph(graph && graph.raw ? graph.raw : graph, G, 1);   /* 2.10.9: single try, for one-file link lookups */
+    var g1 = gentleGraph(graph && graph.raw ? graph.raw : graph, G, 1);   /* single try, for one-file link lookups and the first $batch */
     var R = {
       maxConc: Math.max(1, Math.min(o.concurrency || 2, 4)), cur: 0,
-      maxAttempts: o.maxAttempts || 4, timeoutMs: o.timeoutMs || 30000, batchTimeoutMs: o.batchTimeoutMs || 60000,
-      gapMs: o.gapMs == null ? 100 : o.gapMs, stallMs: o.stallMs || 180000, relistEveryMs: o.relistEveryMs || 600000,
-      linksAt: o.linksAt || G.now(), mode: 'links', switched: false, consecFail: 0, okRun: 0, lastOk: G.now(), lastStart: 0,
+      maxAttempts: o.maxAttempts || 4, timeoutMs: o.timeoutMs || 30000, batchTimeoutMs: o.batchTimeoutMs || 45000,
+      gapMs: o.gapMs == null ? 100 : o.gapMs, stallMs: o.stallMs || 180000, throttleCapMs: o.throttleCapMs || 1200000, lastThrottle: 0, throttled: false, throttleHits: 0, relistEveryMs: o.relistEveryMs || 600000,
+      linksAt: o.linksAt || G.now(), okRun: 0, lastOk: G.now(), lastStart: 0,
       stalled: false, stopped: false, needRelist: false, relisting: null, lastRelist: 0, relists: 0,
-      retries: 0, batches: 0, linkTries: 0, gate: G
+      retries: 0, batches: 0, linkTries: 0, gate: G,
+      /* 2.10.11x: three ways to read a file - 'link' (download link already in the folder listing), 'lookup' (ask Graph for that one file's
+         fresh link), 'batch' (Graph $batch for 20 links). Each is tried LIMIT times in a row before it counts as down; the reader moves
+         on to the next one, and only stops when ALL of them are down and nothing has been read for stallMs. */
+      path: 'link', fails: { link: 0, lookup: 0, batch: 0 }, everDown: {}, rounds: 0, avail: ['link', 'lookup', 'batch'], diag: {}
     };
+    var LIMIT = { link: 3, lookup: 3, batch: 2 };
+    var LABEL = { link: 'listing link', lookup: 'link lookup', lookupdl: 'download after lookup', batch: 'batch', batchdl: 'download after batch' };
     R.cur = R.maxConc;
     Object.defineProperty(R, 'waits', { get: function () { return G.waits; } });
     Object.defineProperty(R, 'waitedMs', { get: function () { return G.waitedMs; } });
+    function isTimeout(err) { return !!(err && (err.timeout || /time|no answer|abort/i.test(String(err.message || '')))); }
+    function note(key, ok, err, ms) {
+      var d = R.diag[key] || (R.diag[key] = { tries: 0, ok: 0, timeout: 0, refused: 0, status: 0, last: '', okMs: 0 });
+      d.tries++;
+      if (ok) { d.ok++; d.okMs += ms || 0; return; }
+      var st = err && err.status;
+      if (isTimeout(err)) d.timeout++; else if (st) { d.status++; d.last = 'error ' + st; } else d.refused++;
+      if (!st) d.last = isTimeout(err) ? 'no answer in time' : 'refused / blocked (browser gave no detail)';
+    }
+    function down(p) { return (p === 'batch' && batchState.broken) || R.fails[p] >= LIMIT[p]; }
+    function allDown() { return R.avail.every(down); }
+    /* v7: a 429/503/504 answer means Microsoft IS answering and asked us to wait: it never counts towards the "not answering" stop.
+       Only a long unbroken throttle (throttleCapMs, 20 min, nothing read) ends the run, with its own message. */
+    function stallDue() {
+      var now = G.now();
+      if (R.lastThrottle && now - R.lastThrottle < R.stallMs && now - R.lastOk > R.throttleCapMs) { R.throttled = true; return true; }
+      return allDown() && now - Math.max(R.lastOk, R.lastThrottle) > R.stallMs;
+    }
     function stopNow() {
       if (!R.stopped && o.shouldStop && o.shouldStop()) R.stopped = true;
-      /* 2.10.9: nothing read for stallMs while reads keep failing = Microsoft is not answering: stop, even while waiting between tries */
-      if (!R.stalled && R.consecFail >= 5 && G.now() - R.lastOk > R.stallMs) R.stalled = true;
+      /* nothing read for stallMs and EVERY way of reading has failed: Microsoft is not answering, stop even while waiting between tries */
+      if (!R.stalled && stallDue()) R.stalled = true;
       return R.stopped || R.stalled;
     }
-    G.abortWait = function () { return R.stopped || R.stalled || (R.consecFail >= 5 && G.now() - R.lastOk > R.stallMs); };
-    function backoff() { return Math.min(30000, 1000 * Math.pow(2, Math.max(0, R.consecFail - 1))); }
+    G.abortWait = function () { return R.stopped || R.stalled || stallDue(); };
+    /* the way to read the next file: the current one unless it is down, then the next one that is not */
+    function pickPath() {
+      if (!down(R.path)) return R.path;
+      var i = R.avail.indexOf(R.path);
+      for (var k = 1; k <= R.avail.length; k++) { var p = R.avail[(i + k) % R.avail.length]; if (!down(p)) { R.path = p; return p; } }
+      return null;
+    }
+    R.summary = function () {
+      var out = [];
+      ['link', 'lookup', 'lookupdl', 'batch', 'batchdl'].forEach(function (k) {
+        var d = R.diag[k]; if (!d) return;
+        var bad = d.tries - d.ok, parts = [];
+        if (d.timeout) parts.push(d.timeout + ' no answer in time'); if (d.refused) parts.push(d.refused + ' refused/blocked'); if (d.status) parts.push(d.status + ' ' + d.last);
+        out.push({ key: k, label: LABEL[k], tries: d.tries, ok: d.ok, failed: bad, text: LABEL[k] + ': ' + d.ok + ' of ' + d.tries + ' worked' + (parts.length ? ' (' + parts.join(', ') + ')' : '') + (d.ok ? ', about ' + Math.round(d.okMs / d.ok / 100) / 10 + ' s each' : '') });
+      });
+      return out;
+    };
     async function fetchText(url) {
       R.linkTries++;
       var r = await fetchT(url, {}, R.timeoutMs);
       if (!r.ok) { var e = new Error('Download failed ' + r.status); e.status = r.status; if (r.status === 429 || r.status === 503) e.retryAfterMs = retryAfterMs(r.headers, 0); throw e; }
       return await withTimeout(r.text(), R.timeoutMs, 'download');
     }
-    function failSignal(err) {
-      R.consecFail++; R.okRun = 0; R.cur = 1;
+    function failSignal(err, path) {
+      path = path || R.path;
+      var wasDown = down(path);
       var st = err && err.status;
-      if ((st === 429 || st === 503 || st === 504) && err.retryAfterMs) G.pause(err.retryAfterMs, 'throttled');
-      else G.pause(backoff(), st === 429 || st === 503 ? 'throttled' : (st ? 'error ' + st : 'refused'));
+      var thr = st === 429 || st === 503 || st === 504;
+      if (thr) { R.lastThrottle = G.now(); R.throttleHits++; } else R.fails[path]++;   /* v7: throttling does not make a way "down" */
+      R.okRun = 0; R.cur = 1;
+      if (thr && err.retryAfterMs) G.pause(err.retryAfterMs, 'throttled');
+      else if (thr) G.pause(Math.min(60000, 2000 * Math.pow(2, Math.min(5, R.throttleHits - 1))), 'throttled');   /* throttled with no Retry-After */
+      else G.pause(Math.min(30000, 1000 * Math.pow(2, Math.max(0, R.fails[path] - 1))), st === 429 || st === 503 ? 'throttled' : (st ? 'error ' + st : 'refused'));
       if (st === 401 || st === 403) R.needRelist = true;
-      if (R.mode === 'links' && R.consecFail >= (R.switched ? 2 : 4)) {
-        R.mode = 'batch'; R.switched = true;
-        if (G.now() - R.linksAt > 60000) R.needRelist = true;
+      if (!wasDown && down(path)) R.everDown[path] = true;
+      if (!wasDown && down(path) && path === 'link' && G.now() - R.linksAt > 60000) R.needRelist = true;   /* listing links may have expired */
+      if (stallDue()) R.stalled = true;
+      else if (allDown()) {
+        { R.rounds++; R.avail.forEach(function (p) { R.fails[p] = 0; }); if (batchState.broken) R.fails.batch = LIMIT.batch; }   /* every way failed, but not for long enough yet: another round */
       }
-      if (G.now() - R.lastOk > R.stallMs && R.consecFail >= 5) R.stalled = true;
+      if (o.onStatus) { try { o.onStatus(R); } catch (x) { /* display only */ } }
     }
-    function okSignal() { R.consecFail = 0; R.lastOk = G.now(); R.okRun++; if (R.okRun >= 25 && R.cur < R.maxConc) { R.cur++; R.okRun = 0; } }
+    function okSignal(path) {
+      R.avail.forEach(function (p) { R.fails[p] = 0; });
+      if (path && R.avail.indexOf(path) >= 0) { R.path = path; R.everDown[path] = false; }
+      R.lastOk = G.now(); R.okRun++; if (R.okRun >= 25 && R.cur < R.maxConc) { R.cur++; R.okRun = 0; }
+      if (o.onStatus && (R.okRun === 1 || R.okRun % 50 === 0)) { try { o.onStatus(R); } catch (x) { /* display only */ } }
+    }
     async function maybeRelist() {
       if (!o.refreshLinks) { R.needRelist = false; return; }
       var due = R.needRelist || (G.now() - R.linksAt > 45 * 60000);
@@ -2436,80 +2488,93 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       if (d > 0) await sleep(d);
       R.lastStart = Date.now();
     }
-    /* reads one file by its link: {ok:rec} | {dead:true} | {err} */
-    async function viaLink(e) {
+    /* reads one file by the link in e.item.downloadUrl: {ok:rec} | {dead:true} | {err}. key = which counter to use. */
+    async function viaLink(e, key) {
       var url = e.item && e.item.downloadUrl;
-      if (!url && typeof fetch === 'function' && !batchState.broken && e.item && e.item.id) {
-        R.linkLookups = (R.linkLookups || 0) + 1;
-        return await linkSingle(e);          /* 2.10.9: listing had no link -> ask Graph for this one file's link */
-      }
       if (!url || typeof fetch !== 'function') return { err: Object.assign(new Error('no download link'), { nolink: true }) };
+      var t0 = Date.now();
       try {
         var txt = await fetchText(url);
-        if (!txt || !String(txt).trim()) return { err: new Error('empty file') };
+        if (!txt || !String(txt).trim()) { note(key, false, new Error('empty file')); return { err: new Error('empty file') }; }
         var rec = parseContactBody(txt);
+        note(key, true, null, Date.now() - t0);
         return rec ? { ok: rec } : { dead: true };
-      } catch (err) { if (err && err.status === 404) return { dead: true }; return { err: err }; }
+      } catch (err) { if (err && err.status === 404) { note(key, true, null, Date.now() - t0); return { dead: true }; } note(key, false, err); return { err: err }; }
     }
-    /* 2.10.9: one Graph $batch asks for the DOWNLOAD LINKS of up to 20 files (GET /items/{id}?$select=id,@microsoft.graph.downloadUrl),
-       never for /content. A batched /content read only answers 302 + Location (download.aspx), and on the live tenant $batch went
-       unanswered (net::ERR_TIMED_OUT) - which is what stopped 2.10.6 at "Read 0". Each link is then fetched plainly (download.aspx, 200 JSON).
-       Returns [{e, r}] with r = {ok:rec} | {dead:true} | {err}. */
+    /* One Graph $batch asks for up to 20 files via /content: SharePoint answers 302 + Location (download.aspx) per file, other tenants the body. */
     async function linkBatch(group) {
       R.batches++;
-      /* /content: some Microsoft 365 answers carry the file itself (200 + body); SharePoint answers 302 + Location (download.aspx). */
       var requests = group.map(function (e, i) { return { id: String(i + 1), method: 'GET', url: '/drives/' + driveId + '/items/' + encodeURIComponent(e.item.id) + '/content' }; });
-      var responses;
+      var responses, t0 = Date.now();
       try {
-        var res = await gg('POST', '/$batch', { body: { requests: requests }, timeoutMs: R.batchTimeoutMs });
+        var res = await gg('POST', '/$batch', { body: { requests: requests }, timeoutMs: R.batchTimeoutMs });   /* as 2.10.10: gg waits out 429/503 (Retry-After) and retries; a single-try g1 turned a throttled batch into a failed one */
         var data = typeof res.json === 'function' ? await res.json() : res.body || res;
         responses = data.responses || data.value || [];
-      } catch (err) { err.batchFailed = true; return group.map(function (e) { return { e: e, r: { err: err } }; }); }
+        note('batch', true, null, Date.now() - t0);
+      } catch (err) { note('batch', false, err); err.batchFailed = true; return group.map(function (e) { return { e: e, r: { err: err } }; }); }
       var byId = {}; responses.forEach(function (r) { byId[String(r.id)] = r; });
-      var out = [];
+      var out = [], dlFails = 0;
       for (var i = 0; i < group.length; i++) {
         var e = group[i], r = byId[String(i + 1)], st = r ? r.status : 0;
+        if (dlFails >= 2) { out.push({ e: e, r: { skip: true } }); continue; }   /* two downloads in a row failed: do not sit through 18 more time-outs, send the rest back */
         if (st === 404) { out.push({ e: e, r: { dead: true } }); continue; }
         if (st === 429 || st === 503 || st === 504) { var te = new Error('Throttled ' + st); te.status = st; te.retryAfterMs = retryAfterMs(r.headers, 0); out.push({ e: e, r: { err: te } }); continue; }
         var b = r && r.body;
         if (typeof b === 'string') { try { b = JSON.parse(b); } catch (x) { b = null; } }
         if (st === 200 && parseContactBody(b) && !looksLikeDriveItem(b)) { out.push({ e: e, r: { ok: parseContactBody(b) } }); continue; }   /* the file itself */
         var loc = headerOf(r && r.headers, 'Location');
-        if (loc && (st === 200 || (st >= 301 && st <= 308))) { if (e.item) e.item.downloadUrl = loc; out.push({ e: e, r: await viaLink(e) }); continue; }
+        if (loc && (st === 200 || (st >= 301 && st <= 308))) { if (e.item) e.item.downloadUrl = loc; var rl = await viaLink(e, 'batchdl'); dlFails = rl.err ? dlFails + 1 : 0; out.push({ e: e, r: rl }); continue; }
         var link = b && typeof b === 'object' ? (b['@microsoft.graph.downloadUrl'] || b['@content.downloadUrl'] || '') : '';
-        if (st === 200 && link) { if (e.item) e.item.downloadUrl = link; out.push({ e: e, r: await viaLink(e) }); continue; }
+        if (st === 200 && link) { if (e.item) e.item.downloadUrl = link; var rk = await viaLink(e, 'batchdl'); dlFails = rk.err ? dlFails + 1 : 0; out.push({ e: e, r: rk }); continue; }
         var oe = new Error(st === 200 ? 'Microsoft Graph gave no download link for this file' : 'Microsoft 365 error ' + st); oe.status = st && st !== 200 ? st : undefined; oe.nolinkAnswer = true;
         out.push({ e: e, r: { err: oe } });
       }
       return out;
     }
     function looksLikeDriveItem(b) { return !!(b && typeof b === 'object' && (b['@odata.context'] || b['@odata.etag'] || b['@microsoft.graph.downloadUrl'] || b.file || b.folder || b.parentReference)); }
-    /* 2.10.9: one plain Graph request for ONE file's download link (the same request the app uses to read _index.json on page load). */
+    /* One plain Graph request for ONE file's fresh download link (the same request the app uses to read _index.json on page load), then the download. */
     async function linkSingle(e) {
       if (!e.item || !e.item.id) return { err: Object.assign(new Error('no download link'), { nolink: true }) };
+      var t0 = Date.now(), link = '';
       try {
         var m = await g1('GET', '/drives/' + driveId + '/items/' + encodeURIComponent(e.item.id) + '?$select=id,name,@microsoft.graph.downloadUrl', { timeoutMs: R.timeoutMs });
         var mj = typeof m.json === 'function' ? await m.json() : m.body || m;
-        var link = mj && (mj['@microsoft.graph.downloadUrl'] || mj['@content.downloadUrl']);
-        if (!link) return { err: Object.assign(new Error('Microsoft Graph gave no download link for this file'), { nolinkAnswer: true }) };
-        e.item.downloadUrl = link;
-        return await viaLink(e);
-      } catch (err) { if (err && err.status === 404) return { dead: true }; return { err: err }; }
+        link = mj && (mj['@microsoft.graph.downloadUrl'] || mj['@content.downloadUrl']);
+        if (!link) { var ne = new Error('Microsoft Graph gave no download link for this file'); ne.nolinkAnswer = true; note('lookup', false, ne); return { err: ne }; }
+        note('lookup', true, null, Date.now() - t0);
+      } catch (err) { if (err && err.status === 404) return { dead: true }; note('lookup', false, err); return { err: err }; }
+      e.item.downloadUrl = link;
+      return await viaLink(e, 'lookupdl');
     }
 
     /* Reads all items ({id,item}); onRecord(id, rec) per file read, onFail(id) per file given up on.
        Returns {failed, unreadable, notTried, stopped, stalled} */
     R.read = async function (items, onRecord, onFail) {
       var queue = items.map(function (x) { return { id: x.id, item: x.item, tries: 0 }; }), failed = [], unreadable = [], inflight = [], closed = false;
-      R.mode = 'links'; if (R.consecFail) R.consecFail = Math.min(R.consecFail, 1);
-      function settle(e, r) {
+      R.listingLinks = items.filter(function (x) { return x.item && x.item.downloadUrl; }).length; R.listingItems = items.length;
+      /* Order of the ways: listing link (if the listing has links) -> $batch -> fresh link for one file.
+         The per-file lookup comes LAST when the listing had links: it ends in the same kind of download link, so if those are refused it fails too,
+         and trying it in the middle used up a file's 4 tries before the batch (which can hand back the file itself) was reached. */
+      R.avail = R.listingLinks ? ['link', 'batch', 'lookup'] : ['lookup', 'batch'];
+      if (R.chunkNo) {   /* later 200-file chunks: do not start again with a way that already failed earlier in this run */
+        R.avail = R.avail.filter(function (p) { return !R.everDown[p]; }).concat(R.avail.filter(function (p) { return R.everDown[p]; }));
+      }
+      R.chunkNo = (R.chunkNo || 0) + 1;
+      R.avail.forEach(function (p) { R.fails[p] = 0; }); if (batchState.broken) R.fails.batch = LIMIT.batch;
+      if (!R.chunkNo || R.chunkNo === 1 || R.avail.indexOf(R.path) < 0 || R.everDown[R.path]) R.path = R.avail[0];   /* later chunks carry on with the way that worked */
+      function settle(e, r, path) {
         var k = inflight.indexOf(e); if (k >= 0) inflight.splice(k, 1);
         if (closed) return;                           /* answered after Stop / stall: ignored (counted as not tried) */
-        if (r.ok) { okSignal(); onRecord(e.id, r.ok); return; }
+        if (r.skip) { queue.push(e); return; }        /* not attempted (rest of a batch group after two failed downloads): back in the queue, no try used */
+        if (r.ok) { okSignal(path); onRecord(e.id, r.ok); return; }
         if (r.dead) { unreadable.push(e.id); if (onFail) onFail(e.id); return; }
-        if (r.err && r.err.nolink) { if (!batchState.broken) { R.mode = 'batch'; queue.push(e); return; } }   /* no link and no id: try the link batch once */
-        failSignal(r.err); e.tries++; R.retries++;
-        if (e.tries >= R.maxAttempts) { failed.push(e.id); if (onFail) onFail(e.id); }
+        failSignal(r.err, path); R.retries++;
+        var thrE = r.err && (r.err.status === 429 || r.err.status === 503 || r.err.status === 504);
+        if (!thrE) e.tries++;                 /* Microsoft asking us to slow down (429/503) is not the file failing: no try used */
+        e.tried = e.tried || {}; if (path && !thrE) e.tried[path] = true;
+        /* a file is only given up on when it has had its tries AND every way of reading has been tried on it (or is down / not available) */
+        var untried = R.avail.some(function (p) { return !e.tried[p] && !down(p); });
+        if (e.tries >= R.maxAttempts && (!untried || e.tries >= R.maxAttempts + 4)) { failed.push(e.id); if (onFail) onFail(e.id); }
         else queue.push(e);
       }
       async function worker(wi) {
@@ -2520,22 +2585,24 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
           if (!queue.length) continue;
           await pace();
           if (!queue.length || stopNow()) continue;     /* another worker took the last files while this one waited */
-          if (R.mode === 'batch' && batchState.broken) {
-            var e1 = queue.shift(); inflight.push(e1);
-            settle(e1, await linkSingle(e1));
-          } else if (R.mode === 'batch') {
+          var p = pickPath();
+          if (!p) { await sleep(200); continue; }
+          if (p === 'batch') {
             var group = queue.splice(0, 20); inflight.push.apply(inflight, group);
             var rs = await linkBatch(group);
             if (rs.length && rs.every(function (x) { return x.r.err && x.r.err.batchFailed; })) {
-              /* 2.10.9: $batch itself did not answer: stop using it for this run, get links one file at a time */
-              R.batchFailures = (R.batchFailures || 0) + 1; failSignal(rs[0].r.err);
+              /* $batch itself did not answer: counts once against the batch way, the files go back to the queue */
+              R.batchFailures = (R.batchFailures || 0) + 1; failSignal(rs[0].r.err, 'batch');
               rs.forEach(function (x) { var k = inflight.indexOf(x.e); if (k >= 0) inflight.splice(k, 1); queue.push(x.e); });
-            } else rs.forEach(function (x) { settle(x.e, x.r); });
+            } else rs.forEach(function (x) { settle(x.e, x.r, 'batch'); });
+          } else if (p === 'lookup') {
+            var e2 = queue.shift(); inflight.push(e2); R.linkLookups = (R.linkLookups || 0) + 1;
+            settle(e2, await linkSingle(e2), 'lookup');
           } else {
             var e = queue.shift(); inflight.push(e);
-            settle(e, await viaLink(e));
+            var r1 = e.item && e.item.downloadUrl ? await viaLink(e, 'link') : await linkSingle(e);
+            settle(e, r1, e.item && e.item.downloadUrl && r1 && !(r1.err && r1.err.nolink) ? 'link' : 'lookup');
           }
-          if (G.now() - R.lastOk > R.stallMs && R.consecFail >= 5) R.stalled = true;
         }
       }
       var ws = []; for (var w = 0; w < R.maxConc; w++) ws.push(worker(w));
@@ -2544,7 +2611,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       while (!finished) { await Promise.race([all, sleep(300)]); if (!finished && stopNow()) break; }
       closed = true;
       var left = inflight.concat(queue).map(function (e) { return e.id; });
-      return { failed: failed, unreadable: unreadable, notTried: left, stopped: R.stopped, stalled: R.stalled };
+      return { failed: failed, unreadable: unreadable, notTried: left, stopped: R.stopped, stalled: R.stalled, throttled: R.throttled };
     };
     return R;
   }
@@ -2595,6 +2662,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     if (o.refreshLinks) ro.refreshLinks = o.refreshLinks;
     if (o.linksAt) ro.linksAt = o.linksAt;
     if (o.gate) ro.gate = o.gate;
+    if (o.onStatus) ro.onStatus = o.onStatus;
     var reader = o.reader || createLinkReader(o.graph, o.driveId, ro);
     var chunkSize = o.chunkSize || 200;
     res.notTried = [];
@@ -2609,7 +2677,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       tell();
       if (o.onChunk) await o.onChunk(res);
       if (r.stopped || r.stalled) {
-        res.stopped = !!r.stopped; res.stalled = !!r.stalled;
+        res.stopped = !!r.stopped; res.stalled = !!r.stalled; res.throttled = !!r.throttled;
         res.notTried = r.notTried.concat(toRead.slice(start + chunkSize).map(function (m) { return m.id; }));
         break;
       }
@@ -2667,6 +2735,7 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
     if (opts.dryRun || !st.missing) return out;
     var indexContacts = {};
     ((ex.index && ex.index.contacts) || []).forEach(function (c) { if (c && c.id && c.id !== '_index') indexContacts[c.id] = c; });
+    var indexContactsBefore = Object.assign({}, indexContacts);
 
     var diskCount = st.indexed, diskEtag = ex.indexEtag, backedUp = false, savedAdded = 0;
     async function backupOnce() {
@@ -2711,6 +2780,8 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       return true;
     }
 
+    function missingItems() { return (ex.fileItems || []).filter(function (it) { var id = contactFileId(it.name); return id && !indexContactsBefore[id]; }); }
+    var miss0 = missingItems(); progress.listingLinks = miss0.filter(function (it) { return it.downloadUrl; }).length; progress.listingItems = miss0.length;
     progress.phase = 'read'; progress.total = st.missing; onProgress(progress);
     var useLinks = opts.readMode !== 'batch';
     var fill = await completeIndex({
@@ -2721,7 +2792,8 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
         fresh.forEach(function (f) { byName[f.name] = f; });
         (ex.fileItems || []).forEach(function (it) { var f = byName[it.name]; if (f && f.downloadUrl) it.downloadUrl = f.downloadUrl; });
       },
-      onProgress: function (p) { progress.done = p.done; progress.total = p.total; progress.failed = p.failed || 0; progress.saved = out.indexCount; onProgress(progress); },
+      onStatus: function (R) { progress.diag = R.summary().map(function (x) { return x.text; }); progress.path = R.path; onProgress(progress); },
+      onProgress: function (p) { progress.done = p.done; progress.total = p.total; progress.failed = p.failed || 0; progress.saved = out.saves ? out.indexCount : 0; onProgress(progress); },   /* v7: 'index saved with N' only after a real save */
       onChunk: async function (res) {
         if (res.added > savedAdded) {           /* something new was read: keep it safe */
           progress.phase = 'save'; onProgress(progress);
@@ -2732,7 +2804,10 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
       }
     });
     out.added = fill.added; out.failedFiles = fill.failed.concat(fill.unreadable); out.unreadableFiles = fill.unreadable;
-    out.stopped = !!fill.stopped; out.stalled = !!fill.stalled; out.notTriedFiles = fill.notTried || [];
+    out.stopped = !!fill.stopped; out.stalled = !!fill.stalled; out.throttled = !!fill.throttled; out.throttleHits = fill.reader ? fill.reader.throttleHits || 0 : 0; out.notTriedFiles = fill.notTried || [];
+    if (fill.reader && fill.reader.summary) { out.diag = fill.reader.summary();
+      var missItems = missingItems();
+      out.listingLinks = missItems.filter(function (it) { return it.downloadUrl; }).length; out.listingItems = missItems.length; out.readRounds = fill.reader.rounds; }
     out.waits = fill.reader ? fill.reader.waits : 0; out.waitedMs = fill.reader ? fill.reader.waitedMs : 0;
     if (fill.added > savedAdded) { progress.phase = 'write'; onProgress(progress); await saveIndex(); }
     progress.phase = 'done'; onProgress(progress);
@@ -3372,7 +3447,7 @@ function retryDelayMs(res,attempt){
 async function fetchT(url,init,ms){
  if(!ms)return fetch(url,init);
  const ac=typeof AbortController==='function'?new AbortController():null;let timer;
- const limit=new Promise((_,rej)=>{timer=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}const err=new Error('No answer from Microsoft 365 after '+Math.round(ms/1000)+' seconds');err.timeout=true;rej(err);},ms);});
+ const limit=new Promise((_,rej)=>{timer=setTimeout(()=>{const err=new Error('No answer from Microsoft 365 after '+Math.round(ms/1000)+' seconds');err.timeout=true;rej(err);try{ac&&ac.abort();}catch(e){}},ms);});
  try{return await Promise.race([fetch(url,Object.assign({},init,ac?{signal:ac.signal}:{})),limit]);}finally{clearTimeout(timer);}
 }
 /* 2.10.8: while a one-off bulk job runs (rename tool) every Graph request waits for this shared gate (Retry-After honoured by ALL requests). null normally. */
@@ -6626,6 +6701,7 @@ async function rebuildContactIndexUi(){
  RBX.running=true;RBX.stop=false;
  const say=rbxSay;const fmt=n=>Number(n||0).toLocaleString('en-AU');
  const waitTxt=p=>{const left=p&&p.waitUntil?Math.round((p.waitUntil-Date.now())/1000):0;return left>0?' · Microsoft 365 asked us to slow down – waiting '+left+' s':'';};
+ const diagTxt=(d,ll,li)=>{const a=(d||[]).filter(Boolean);return (li!=null?' [Download links in the folder listing: '+fmt(ll)+' of '+fmt(li)+'.]':'')+(a.length?' [What Microsoft 365 answered – '+a.join('; ')+'.]':'');};
  say('Checking the contacts folder…');
  try{
   const base={graph:graph,driveId:GraphStore.driveId,rootFolder:GraphStore.root,shouldStop:()=>RBX.stop};
@@ -6635,10 +6711,11 @@ async function rebuildContactIndexUi(){
   if(RBX.stop){say('Stopped. Nothing was changed.');return;}
   if(!st.missing){say('The index is complete: '+st.indexedBefore+' contacts, '+st.files+' contact files.');return;}
   if(!confirm('The contact index lists '+st.indexedBefore+' contacts, but the folder holds '+st.files+' contact files ('+st.missing+' missing from the index).\n\nRebuild the index? This reads the '+st.missing+' missing files (keep this tab open; it slows down when Microsoft 365 asks it to), saves a backup copy of the current index first, and then writes only the index file. No contact file is changed or deleted. You can press Stop at any time and carry on later.')){say('Cancelled. Nothing was changed.');return;}
-  say('Read 0 of '+fmt(st.missing)+' contact files · starting…');
+  const cFiles=((st.status&&st.status.existing&&st.status.existing.fileItems)||[]).filter(it=>!/^_index/.test(it.name));const nLinks=cFiles.filter(it=>it.downloadUrl).length,nItems=cFiles.length;   /* the index file and its backups are not contact files */
+  say('Read 0 of '+fmt(st.missing)+' contact files · starting… [Download links in the folder listing: '+fmt(nLinks)+' of '+fmt(nItems)+'.]');
   const r=await Imp.rebuildIndex(Object.assign({status:st.status,onProgress:p=>{
     const prog='Read '+fmt(p.done)+' of '+fmt(p.total||st.missing)+' contact files'+(p.failed?' ('+fmt(p.failed)+' not read)':'');
-    if(p.phase==='read')say(prog+(p.saved?' · index saved with '+fmt(p.saved)+' contacts':'')+waitTxt(p)+' · keep this tab open.');
+    if(p.phase==='read')say(prog+(p.saved?' · index saved with '+fmt(p.saved)+' contacts':'')+waitTxt(p)+' · keep this tab open.'+(p.diag&&p.diag.length?diagTxt(p.diag,p.listingLinks,p.listingItems):''));
     else if(p.phase==='save')say(prog+' · saving progress to the index…');
     else if(p.phase==='write')say(prog+' · saving the index…');
     else if(p.phase==='list')say('Checking the contacts folder…'+waitTxt(p));
@@ -6648,7 +6725,9 @@ async function rebuildContactIndexUi(){
   if(r.indexFailed){say('WARNING: the index could not be saved. Nothing was changed except the backup copy'+(r.backup?' ('+r.backup+')':'')+'. Press Rebuild again later.');alert('The contact index could not be saved. Your contact files are untouched. Try again later, or tell Nicole.');return;}
   const left=(r.notTriedFiles||[]).length+r.failedFiles.length;
   const tail=' The index now lists '+fmt(r.indexCount)+' contacts (added '+fmt(r.added)+')'+(r.backup?'; backup copy '+r.backup:'')+'.';
-  if(r.stalled){say('Stopped: Microsoft 365 is refusing or not answering the file downloads right now (nothing could be read for several minutes).'+tail+' '+fmt(left)+' file(s) still to read. Press Rebuild again later to resume – files already in the index are skipped.');return;}
+  const dg=diagTxt((r.diag||[]).map(x=>x.text),r.listingLinks,r.listingItems);
+  if(r.stalled&&r.throttled){say('Stopped for now: Microsoft 365 has kept asking the app to slow down (busy / too many requests) and nothing could be read for 20 minutes. This is Microsoft limiting requests, not a problem with the contact files.'+tail+' '+fmt(left)+' file(s) still to read.'+dg+' Press Rebuild again in an hour or so (or tomorrow morning) to resume – files already in the index are skipped.');return;}
+  if(r.stalled){say('Stopped: Microsoft 365 is refusing or not answering the file downloads right now (nothing could be read for several minutes; every way of reading a file was tried – the listing link, a fresh link for each file, and a batch).'+tail+' '+fmt(left)+' file(s) still to read.'+dg+' Press Rebuild again later to resume – files already in the index are skipped.');return;}
   if(r.stopped){say('Stopped.'+tail+' '+fmt(left)+' file(s) still to read. Press Rebuild again to resume – files already in the index are skipped.');return;}
   say('Done:'+tail+(r.failedFiles.length?' WARNING: '+r.failedFiles.length+' file(s) could not be read; press Rebuild again to retry them (files already in the index are skipped).':''));
   toast('Contact index rebuilt: '+r.indexCount+' contacts');
@@ -12487,7 +12566,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.12-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.13-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
