@@ -1082,6 +1082,16 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
 
 /* phone: the summary's text sits beside the triangle and wraps as one block (the global phone rule makes summary display:flex, which overlapped) */
 @media (max-width:760px){.fa-box summary{display:list-item}.fa-box summary b{white-space:normal}}
+/* 2.10.15 PREVIEW: MyAuswide "Put on MyAuswide for the client" choice */
+#ptChoice .pt-choices{list-style:none;padding-left:0;margin:6px 0}
+#ptChoice .pt-choices li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid #e3e7ee;border-radius:6px;margin:4px 0}
+#ptChoice .pt-choices label.mc-chk{display:block;flex:1 1 100%;margin:0}
+#ptChoice .pt-choices .mono{font-size:12px}
+/* 2.10.16 PREVIEW: send documents from the matter file */
+#ptChoice .pt-sub{margin:10px 0 2px}
+#ptSend .row{gap:8px;flex-wrap:wrap;align-items:center}
+#ptSend select{max-width:420px}
+#ptSentList .badge{margin-left:4px}
 
 body{background:#fff}
 #tpApp{padding:12px 14px;max-width:520px}

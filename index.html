@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.13-pwa">
+<meta name="awmm-version" content="2.10.14-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1091,6 +1091,16 @@ main .mx-fhead h2{margin:0;padding:0;background:none;border:0}
 
 /* phone: the summary's text sits beside the triangle and wraps as one block (the global phone rule makes summary display:flex, which overlapped) */
 @media (max-width:760px){.fa-box summary{display:list-item}.fa-box summary b{white-space:normal}}
+/* 2.10.15 PREVIEW: MyAuswide "Put on MyAuswide for the client" choice */
+#ptChoice .pt-choices{list-style:none;padding-left:0;margin:6px 0}
+#ptChoice .pt-choices li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid #e3e7ee;border-radius:6px;margin:4px 0}
+#ptChoice .pt-choices label.mc-chk{display:block;flex:1 1 100%;margin:0}
+#ptChoice .pt-choices .mono{font-size:12px}
+/* 2.10.16 PREVIEW: send documents from the matter file */
+#ptChoice .pt-sub{margin:10px 0 2px}
+#ptSend .row{gap:8px;flex-wrap:wrap;align-items:center}
+#ptSend select{max-width:420px}
+#ptSentList .badge{margin-left:4px}
 
 </style>
 </head>
@@ -11511,19 +11521,172 @@ const PtMock={
  raw(p){const it=this.db().items[p];return it?(it.raw||''):'';}
 };
 const PT_HOOK={beforeWrite:null};const PT_STATS={retries:0};
+/* ================= 2.10.14 PREVIEW: publish matters to the real MyAuswide site =================
+   Layout = the MyAuswide Worker (client-portal-live/worker/src/portal.js):
+     Clients/<email>.json {"matters":[..]}, Matters/<no>/access.json {"clients":[{email,name}]},
+     Matters/<no>/firm/matter.json (keyDates shared:true only), firm/updates.json (shared:true + approvedBy only),
+     firm/threads.json (ONE file; threads kind "external", messages from "firm"), firm/documents/.
+     The Worker writes client/threads.json, client/uploads/, client/forms/<vendor|purchase>-questionnaire.json and state/.
+   Real matters use the site ONLY when Settings > MyAuswide client site is switched on, the sign-in service (gate) says
+   configured:true and the site answers (PT_LIVE.on). Otherwise real matters show "not set up" and nothing is written or sent.
+   DEMO matters always use the local mock store (PtMock) and are never written to Microsoft 365.
+   Staff-only data (internal threads, alerts, read state, audit) stays on the staff side (MatterManager/portal-internal/, portal-audit/).
+   Nothing here sends an email, a text or a guest invitation. Signing in MyAuswide is NOT live (the Worker returns an empty list). */
+PtMock.listItems=async function(prefix){return this.list(prefix).filter(k=>k.slice(prefix.length).indexOf('/')<0).map(p=>Object.assign({path:p,name:p.slice(p.lastIndexOf('/')+1)},this.meta(p)));};
+PtMock.putBlob=async function(p,blob,meta){return this.putNewFile(p,await blobToB64(blob),blob.type||'application/octet-stream',meta);};
+const PT_MID=/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
+function ptSafe(s){return String(s||'').replace(/[\u0000-\u001f\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,120);} /* same as the Worker's safeName */
+const PT_CFG_DEF={on:true, /* 2.10.14 live: on by default; real matters still need shared mode + gate configured:true + the site answering */ siteUrl:'https://auswideconveyancing.sharepoint.com/sites/MyAuswide',gateUrl:'https://gate.auswideconveyancing.com.au',appUrl:'https://my.auswideconveyancing.com.au'};
+function ptCfg(){return Object.assign({},PT_CFG_DEF,LS.get('portal.'+state.company,{}));}
+const PT_LIVE={on:false,at:0,why:'',driveId:null,siteKey:''};
+/* Graph drive store with the same shape as PtMock (eTag / If-Match, conflictBehavior=fail, never overwrites new files) */
+function ptDrive(name,driveFn,map){
+ const url=async p=>'/drives/'+(await driveFn())+'/root:/'+encPath(map(p));
+ return {name,calls:[],
+  async item(p){const r=await graph('GET',await url(p),{allow404:true});if(r.status===404)return null;return r.json();},
+  async blobOf(it){const u=it['@microsoft.graph.downloadUrl'];if(u){const r=await fetchT(u,{cache:'no-store'},60000);if(!r.ok)throw new Error('MyAuswide: could not read '+it.name+' ('+r.status+')');return r.blob();}
+   const r=await graph('GET','/drives/'+(await driveFn())+'/items/'+encodeURIComponent(it.id)+'/content');return r.blob();},
+  async getJson(p){this.calls.push(['GET',p]);const it=await this.item(p);if(!it||it.folder)return null;const t=await (await this.blobOf(it)).text();if(!t)throw new Error('MyAuswide: empty read of '+p);return {data:JSON.parse(t),eTag:it.eTag};},
+  async putJson(p,data,ifMatch){this.calls.push(['PUT',p,ifMatch]);const h={'Content-Type':'application/json'};let q='';if(ifMatch==='*new')q='?@microsoft.graph.conflictBehavior=fail';else if(ifMatch)h['If-Match']=ifMatch;
+   try{const r=await graph('PUT',(await url(p))+':/content'+q,{headers:h,body:JSON.stringify(data),conflict409:true});const j=await r.json();return {eTag:j.eTag};}
+   catch(e){if(e instanceof ConflictError)throw new PtConflict(e.status);throw e;}},
+  async putBlob(p,blob){const i=p.lastIndexOf('/'),dir=p.slice(0,i),file=p.slice(i+1);const dot=file.lastIndexOf('.');const stem=dot>0?file.slice(0,dot):file,ext=dot>0?file.slice(dot):'';
+   for(let n=1;n<=50;n++){const nm=n===1?file:stem+' ('+n+')'+ext;
+    try{const r=await graph('PUT',(await url(dir+'/'+nm))+':/content?@microsoft.graph.conflictBehavior=fail',{headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob,conflict409:true});const j=await r.json();this.calls.push(['PUT-new',dir+'/'+nm]);return {path:dir+'/'+nm,name:nm,itemId:j.id};}
+    catch(e){if(e instanceof ConflictError&&e.status===409)continue;throw e;}}
+   throw new Error('Could not find a free file name for '+file);},
+  async getFile(p){this.calls.push(['GET-file',p]);const it=await this.item(p);return it&&!it.folder?this.blobOf(it):null;},
+  async listItems(prefix){const dir=prefix.replace(/\/$/,'');const r=await graph('GET',(await url(dir))+':/children?$top=200',{allow404:true});if(r.status===404)return [];const j=await r.json();
+   return (j.value||[]).filter(x=>x.file).map(x=>({path:dir+'/'+x.name,name:x.name,at:Date.parse(x.createdDateTime||x.lastModifiedDateTime||'')||0,size:x.size||0,type:(x.file&&x.file.mimeType)||'',by:(((x.createdBy||x.lastModifiedBy)||{}).user||{}).displayName||'',itemId:x.id}));},
+  async append(p,line){for(let i=0;i<3;i++){const it=await this.item(p);const txt=it?await (await this.blobOf(it)).text():'';const h={'Content-Type':'text/plain'};let q='';if(it)h['If-Match']=it.eTag;else q='?@microsoft.graph.conflictBehavior=fail';
+    try{await graph('PUT',(await url(p))+':/content'+q,{headers:h,body:txt+line+'\n',conflict409:true});return;}catch(e){if(!(e instanceof ConflictError))throw e;}}}
+ };
+}
+async function ptSiteDrive(){const c=ptCfg();if(PT_LIVE.driveId&&PT_LIVE.siteKey===c.siteUrl)return PT_LIVE.driveId;
+ const u=new URL(c.siteUrl);const site=await (await graph('GET','/sites/'+u.hostname+':'+u.pathname.replace(/\/$/,''))).json();
+ const drives=(await (await graph('GET','/sites/'+site.id+'/drives?$select=id,name')).json()).value||[];
+ const d=drives.find(x=>/^(documents|shared documents)$/i.test(x.name))||drives[0];if(!d)throw new Error('The MyAuswide site has no document library');
+ PT_LIVE.driveId=d.id;PT_LIVE.siteKey=c.siteUrl;return d.id;}
+const PtSite=ptDrive('site',ptSiteDrive,p=>p);
+const PtStaff=ptDrive('staff',async()=>{if(!GraphStore.driveId)throw new Error('Shared storage is not open');return GraphStore.driveId;},
+ p=>p.replace(/^staff\/MatterManager\//,(GraphStore.base||'MatterManager')+'/').replace(/^Audit\//,(GraphStore.base||'MatterManager')+'/portal-audit/'));
+/* which store: DEMO matters -> local mock; real matters -> the MyAuswide site, ONLY when live. Real + not live = refused. */
+function ptS(m){if(m&&m.demo)return PtMock;if(PT_LIVE.on)return PtSite;throw new Error('MyAuswide is not set up yet.');}
+function ptStaffIO(m){if(m&&m.demo)return PtMock;if(PT_LIVE.on)return PtStaff;throw new Error('MyAuswide is not set up yet.');}
+function ptGlobalIO(){return PT_LIVE.on?PtStaff:PtMock;}
+let ptLiveP=null;
+async function ptCheckLive(force){const c=ptCfg();
+ const off=why=>{Object.assign(PT_LIVE,{on:false,why,at:Date.now()});return false;};
+ if(!c.on)return off('MyAuswide is switched off in Settings > MyAuswide client site.');
+ if(state.mode!=='cloud')return off('MyAuswide needs shared (Microsoft 365) mode.');
+ if(!force&&PT_LIVE.at&&Date.now()-PT_LIVE.at<300000)return PT_LIVE.on;
+ if(ptLiveP)return ptLiveP;
+ ptLiveP=(async()=>{await 0;try{
+  if(!/^https:\/\//i.test(c.siteUrl)||!/^https:\/\//i.test(c.gateUrl))return off('The MyAuswide addresses in Settings must start with https://');
+  if(String(cloudConfig().siteUrl||'').replace(/\/$/,'').toLowerCase()===c.siteUrl.replace(/\/$/,'').toLowerCase())return off('The MyAuswide site must be its own SharePoint site, not the Matter Manager site.');
+  let j={};
+  try{const r=await fetchT(c.gateUrl.replace(/\/$/,'')+'/v1/portal/status',{cache:'no-store',credentials:'omit'},15000);j=await r.json().catch(()=>({}));if(!r.ok)return off('The sign-in service answered '+r.status+'.');}
+  catch(e){return off('Could not reach the sign-in service from Matter Manager. Its allowed addresses may need the Matter Manager address added.');}
+  if(!j.configured)return off('The sign-in service says MyAuswide is not open yet (the Microsoft 365 app, site access or secret is still missing).');
+  PT_LIVE.driveId=null;
+  try{await ptSiteDrive();}catch(e){return off('The MyAuswide SharePoint site did not answer ('+String((e&&e.message)||e).slice(0,120)+').');}
+  Object.assign(PT_LIVE,{on:true,why:'',at:Date.now()});return true;
+ }finally{ptLiveP=null;}})();
+ return ptLiveP;}
+/* the sign-in service (gate) staff routes: Microsoft ID token of the signed-in staff member (audience = Matter Manager app) */
+async function ptStaffIdToken(force){const t=AUTH.test();if(t)return t.idToken||t.token;if(!AUTH.pca||!AUTH.account)throw new AuthError('Not signed in');
+ const r=await AUTH.pca.acquireTokenSilent({scopes:GRAPH_SCOPES,account:AUTH.account,forceRefresh:!!force});if(!r||!r.idToken)throw new AuthError('No Microsoft sign-in token for the sign-in service');return r.idToken;}
+async function ptGate(method,path,body){const c=ptCfg();
+ for(let i=0;i<2;i++){
+  const r=await fetchT(c.gateUrl.replace(/\/$/,'')+path,{method,headers:{Authorization:'Bearer '+(await ptStaffIdToken(i>0)),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'omit'},20000);
+  const j=await r.json().catch(()=>({}));if(r.status===401&&i===0)continue;
+  if(!r.ok){const e=new Error(j.message||('The sign-in service answered '+r.status));e.status=r.status;throw e;}return j;}}
+const PT_FORMS={vendor:'Information for sale of property',purchase:'Information for purchase of property'};
+/* same rule as the client app (vq-schema.js forType): Sale -> vendor form; Purchase / Off-the-Plan Purchase -> purchase form */
+function ptFormFor(type){const t=String(type||'');if(/^sale$/i.test(t))return 'vendor';if(/^(purchase|off-the-plan purchase|off the plan purchase|off-the-plan)$/i.test(t))return 'purchase';return '';}
+/* July 2026 terms in the Auswide precedent library (E: drive import) */
+const PT_TERMS={'Sale':{importId:'lib-17873a409b1f',name:'Costs Disclosure and Terms of Engagement'},'Purchase':{importId:'lib-e59edb5c623b',name:'Costs disclosure and Agreement'},'Off-the-Plan Purchase':{importId:'lib-e59edb5c623b',name:'Costs disclosure and Agreement',verify:true}};
+function ptTermsPrec(m,key){const k=key||(m&&m.type);const t=PT_TERMS[k];if(!t)return null;return {key:k,t,p:(state.precedents||[]).find(x=>x.importId===t.importId&&!x.deleted)||null};}
+/* ===== 2.10.15 PREVIEW: staff choose what goes on MyAuswide (purchase enquiry, sale enquiry, terms of engagement) =====
+   The choice is kept in the staff-only internal file (int.offer = {forms:['purchase','vendor'], terms:['Sale'|'Purchase'|...]})
+   and published to firm/matter.json as offeredForms (only 'purchase' / 'vendor') and offeredTerms (true / false).
+   No saved choice = the automatic form for the matter type, exactly as before. These are the BUILT-IN forms and the July 2026 terms
+   in Precedents; nothing is uploaded from a computer. Signing in MyAuswide is NOT live. */
+const PT_FORM_LABEL={purchase:'Purchase enquiry',vendor:'Sale enquiry'};
+const PT_FORM_ORDER=['purchase','vendor'];
+function ptTermsKeyFor(type){return PT_TERMS[type]?type:'';}
+/* matter type with its own terms -> that one; no match (e.g. Property Transfer) -> both, as clearly labelled separate choices, none ticked */
+function ptTermsChoices(m){const k=ptTermsKeyFor(m&&m.type);return k?[k]:['Sale','Purchase'];}
+/* ===== 2.10.16 PREVIEW: send documents FROM THE MATTER FILE for signing or for completion =====
+   Nicole 9 Dec 2026 3:44pm: enquiry forms are just chosen in the app (for completion). Every other file - terms of engagement and
+   further documents - comes from the matter file (Documents & letters), because those copies already carry the client's names
+   and details. No blank precedent and no file from the computer is sent. Signing in MyAuswide is NOT live: "For signing" documents
+   are placed for the client to open and read only. int.sent = [{id,docId,name,path,purpose:'sign'|'complete',at,by,source}];
+   published to firm/matter.json as sentDocs [{name,purpose}]. */
+const PT_APP_URL='https://my.auswideconveyancing.com.au'; /* the page clients open - never the gate (sign-in service) */
+const PT_PURPOSE={sign:'For signing',complete:'For completion'};
+function ptIsPdf(d){return /\.pdf$/i.test(String(d&&d.name||''))||String(d&&d.type||'')==='application/pdf';}
+function ptIsWord(d){return /\.docx?$/i.test(String(d&&d.name||''));}
+function ptSendable(m){return ((m&&m.documents)||[]).filter(d=>d&&!d.deleted&&!d.ptLog&&(ptIsPdf(d)||ptIsWord(d))).sort((a,b)=>(b.at||0)-(a.at||0));}
+/* the terms generated onto THIS matter (with the client's names) - PDF copy first, then the Word copy; null = none generated yet */
+function ptTermsDoc(m,key){const tp=ptTermsPrec(m,key);if(!tp)return null;const stem=safeName(tp.t.name).toLowerCase();
+ const hits=ptSendable(m).filter(d=>(tp.p&&d.precedentId===tp.p.id)||String(d.name||'').toLowerCase().indexOf(stem)===0);
+ return hits.find(ptIsPdf)||hits[0]||null;}
+const PT_WORD_NOTE='Word files are not converted to PDF in this preview. Save a PDF copy of the document on the matter (in Word: File > Save As > PDF) and choose that copy.';
+/* the client always gets a PDF. PDF = as saved on the matter. Word = Microsoft 365 converts it (shared mode, real matters only). */
+async function ptDocPdf(m,d){
+ if(d.missing&&d.missing.length)throw new Error('"'+d.name+'" was generated with '+d.missing.length+' empty field(s): '+d.missing.join(', ')+'. Fill them in and generate it again, so the client never sees a «MISSING» marker.');
+ if(ptIsPdf(d)){const b=await docBlob(d);return {blob:b.type==='application/pdf'?b:new Blob([b],{type:'application/pdf'}),name:safeName(d.name)};}
+ if(ptIsWord(d)){if(m.demo||state.mode!=='cloud'||!d.itemId)throw new Error(PT_WORD_NOTE);
+  const blob=new Blob([await dfWordToPdf(d.itemId)],{type:'application/pdf'});const nm=safeName(String(d.name).replace(/\.docx?$/i,''))+'.pdf';
+  await addMatterFile(m.id,nm,blob,'MyAuswide PDF copy of '+d.name,{subfolder:'Letters',noOverwrite:true}); /* the exact PDF the client gets, kept on the matter */
+  return {blob,name:nm};}
+ throw new Error('Only PDF and Word documents can be put on MyAuswide.');}
+async function ptSendFromFile(m,docId,purpose){
+ m=getMatter(m.id)||m;if(!ptCanWrite(m))throw new Error('Give the client access first (Client access > Give access and publish).');
+ if(!PT_PURPOSE[purpose])throw new Error('Choose For signing or For completion.');
+ const d=(m.documents||[]).find(x=>x.id===docId&&!x.deleted);if(!d)throw new Error('Choose a document saved on this matter.');
+ const r0=await ptStaffIO(m).getJson(ptIntPath(m));const int=ptIntFix(r0?r0.data:ptIntBlank(m),m);
+ const same=(int.sent||[]).find(x=>x.docId===d.id);const by=(state.me&&state.me.name)||'';
+ if(same){if(same.purpose===purpose)return {name:same.name,path:same.path,purpose,already:true};
+  await ptIntUpdate(m,x=>{const y=(x.sent||[]).find(z=>z.id===same.id);if(y){y.purpose=purpose;y.changedAt=new Date().toISOString();y.changedBy=by;}});
+  await ptPublish(m);await ptAudit('send-purpose',m,same.name+' -> '+purpose);await ptNote(m,'MyAuswide – "'+same.name+'" changed to '+PT_PURPOSE[purpose].toLowerCase()+'.'+(purpose==='sign'?' Signing in MyAuswide is not live yet: the client can read it only.':''));
+  delete ptLoadCache[m.id];return {name:same.name,path:same.path,purpose,changed:true};}
+ const pdf=await ptDocPdf(m,d);if(m.demo&&pdf.blob.size>2*1024*1024)throw new Error('The preview store only takes files up to 2 MB.');
+ const put=await ptS(m).putBlob(ptBase(m)+'firm/documents/'+pdf.name,pdf.blob,{by});
+ const at=new Date().toISOString();
+ await ptIntUpdate(m,x=>{x.sent=x.sent||[];x.sent.push({id:'sd'+uid(),docId:d.id,source:d.name,name:put.name,path:put.path,purpose,at,by});x.shared.push({docId:d.id,path:put.path,at,by,purpose});});
+ await ptPublish(m);await ptAudit('send-'+purpose,m,put.name);
+ await ptNote(m,'MyAuswide – "'+d.name+'" from the matter file put on MyAuswide as "'+put.name+'", '+PT_PURPOSE[purpose].toLowerCase()+'.'+(purpose==='sign'?' Signing in MyAuswide is not live yet: the client can open and read it, but cannot sign it there. No signing request was sent.':' The client can open it and send back the completed copy.'));
+ delete ptLoadCache[m.id];return {name:put.name,path:put.path,purpose};}
+function ptSentDocsOut(int){const out=[];const seen={};
+ (int.sent||[]).forEach(x=>{if(x&&PT_PURPOSE[x.purpose]&&x.name&&!seen[x.name]){seen[x.name]=1;out.push({name:x.name,purpose:x.purpose});}});
+ Object.keys(int.termsBy||{}).forEach(k=>{const t=int.termsBy[k];if(t&&t.docName&&!seen[t.docName]){seen[t.docName]=1;out.push({name:t.docName,purpose:'sign'});}});
+ return out;}
+function ptOfferOf(int){const o=int&&int.offer;return o&&Array.isArray(o.forms)?o:null;}
+function ptOfferDefault(m){const f=ptFormFor(m&&m.type),k=ptTermsKeyFor(m&&m.type);return {forms:f?[f]:[],terms:k?[k]:[]};}
+function ptOfferTicks(m,int){const o=ptOfferOf(int);return o?{forms:o.forms.filter(x=>PT_FORMS[x]),terms:(o.terms||[]).filter(x=>PT_TERMS[x])}:ptOfferDefault(m);}
+/* the enquiry forms the client sees: the saved staff choice, or (no choice saved) the automatic form for the matter type */
+function ptOfferedForms(m,int){const o=ptOfferOf(int);if(o)return PT_FORM_ORDER.filter(x=>o.forms.indexOf(x)>=0);const f=ptFormFor(m&&m.type);return f?[f]:[];}
+function ptTermsPlaced(int,key){const by=(int&&int.termsBy)||{};if(by[key])return by[key];const t=int&&int.terms;if(t&&!t.key&&PT_TERMS[key]&&String(t.docName||'').indexOf(safeName(PT_TERMS[key].name))===0)return t;return t&&t.key===key?t:null;}
+function ptMobileOf(c){return String((c&&(c.mobile||c.phone))||'').trim();}
+function ptAuMobile(s){let d=String(s||'').replace(/[^\d+]/g,'');if(d.indexOf('+61')===0)d='0'+d.slice(3);else if(d.indexOf('61')===0&&d.length===11)d='0'+d.slice(2);return /^04\d{8}$/.test(d)?d:'';}
+function ptMask(s){const d=ptAuMobile(s);return d?d.slice(0,4)+' *** '+d.slice(7):'';}
+async function ptNote(m,text,extra){const saved=await mutateRec('matters',m.id,x=>{x.fileNotes=x.fileNotes||[];x.fileNotes.push(Object.assign({id:uid(),at:Date.now(),by:(state.me&&state.me.name)||''},extra||{},{text}));});ptSyncDraft(saved);return saved;}
 /* read – change – write with If-Match; on 412 re-read and re-apply (max 3 tries). fn must work on fresh data each time. */
-async function ptUpdate(path,fn,init){
+async function ptUpdate(path,fn,init,io){
+ io=io||PtMock;
  for(let i=0;i<3;i++){
-  const cur=await PtMock.getJson(path);const data=cur?cur.data:(typeof init==='function'?init():JSON.parse(JSON.stringify(init||{})));
+  const cur=await io.getJson(path);const data=cur?cur.data:(typeof init==='function'?init():JSON.parse(JSON.stringify(init||{})));
   fn(data);
   if(PT_HOOK.beforeWrite){const h=PT_HOOK.beforeWrite;PT_HOOK.beforeWrite=null;await h(path);}
-  try{await PtMock.putJson(path,data,cur?cur.eTag:'*new');return data;}
+  try{await io.putJson(path,data,cur?cur.eTag:'*new');return data;}
   catch(e){if(!(e instanceof PtConflict))throw e;PT_STATS.retries++;}
  }
  throw new Error('Someone else kept changing this at the same time – please try again.');
 }
 /* ---- paths ---- */
-function ptFolder(m){return String(m.number||m.id);} /* VERIFY live: keep the folder name fixed if a matter is renumbered */
+function ptFolder(m){return String((m&&m.portal&&m.portal.folder)||m.number||m.id);} /* pinned on the matter once published, so a renumber keeps the folder */
 function ptBase(m){return 'Matters/'+ptFolder(m)+'/';}
 const PT_STAFF='staff/MatterManager/portal-internal/';
 function ptIntPath(m){return PT_STAFF+m.id+'.json';}
@@ -11543,9 +11706,9 @@ function ptAlert({kind,matterId,text,at,ref,id}){
  return {id:id||('a'+uid()),thread:PT_SYS,from:'system',author:'MyAuswide',type:'staff-alert',kind,title:PT_ALERT_KINDS[kind],matterId:matterId||null,at:at||new Date().toISOString(),text:body,audience:'staff',
   link:{app:'matter-manager',matterId:matterId||null,tab:kind.indexOf('signing')===0?'signing':(kind==='client-upload'?'documents':'portal'),ref:ref||null}};
 }
-async function ptQueueAlert(a){await ptUpdate(PT_QUEUE,d=>{d.alerts=d.alerts||[];if(!d.alerts.some(x=>x.id===a.id))d.alerts.push(a);},{alerts:[]});}
+async function ptQueueAlert(a){await ptUpdate(PT_QUEUE,d=>{d.alerts=d.alerts||[];if(!d.alerts.some(x=>x.id===a.id))d.alerts.push(a);},{alerts:[]},PtMock);}
 async function ptAudit(action,m,item){const at=new Date();const p='Audit/'+at.toISOString().slice(0,7)+'.jsonl';
- await PtMock.append(p,JSON.stringify({at:at.toISOString(),who:(state.me&&state.me.email)||'',name:(state.me&&state.me.name)||'',role:'staff',matterId:m?ptFolder(m):null,action,item:item||''}));}
+ await (m?ptStaffIO(m):PtMock).append(p,JSON.stringify({at:at.toISOString(),who:(state.me&&state.me.email)||'',name:(state.me&&state.me.name)||'',role:'staff',matterId:m?ptFolder(m):null,action,item:item||''}));}
 function ptAuditRows(){const out=[];PtMock.list('Audit/').forEach(p=>PtMock.raw(p).split('\n').filter(Boolean).forEach(l=>{try{out.push(JSON.parse(l));}catch(e){}}));return out;}
 /* ---- demo data (DEMO matters only) ---- */
 function ptDemoPdfB64(title){
@@ -11558,81 +11721,94 @@ function ptClientOf(m){return (m.clients||[]).map(getContact).filter(Boolean)[0]
 async function ptSeedDemo(m){
  if(!m||!m.demo)return false;if(PtMock.meta(ptIntPath(m)))return false;
  const now=Date.now(),iso=ms=>new Date(now-ms).toISOString(),H=3600e3,MIN=60e3;const base=ptBase(m),f=ptFolder(m);
- const cl=ptClientOf(m);const cname=cl?cl.name:'DEMO Client (sample purchaser)';
- await PtMock.putJson(base+'firm/threads/t1.json',{id:'t1',kind:'external',subject:'Welcome and next steps',messages:[{id:'m1',from:'firm',author:'Nicole Yeaman',at:iso(72*H),text:'Welcome to MyAuswide. You can message us here and upload documents for your purchase. (DEMO message – sample only.)',attachments:[]}]},'*new');
- await PtMock.putJson(base+'client/messages/t1/'+iso(2*H).replace(/[-:.]/g,'')+'-ab12.json',{id:'c1',thread:'t1',from:'client',author:cname,authorId:'demo-guest-1',at:iso(2*H),text:'Hi Nicole, I have uploaded my payslip for the lender. When is the balance of the deposit due? (DEMO message)',attachments:[]},'*new');
+ const cl=ptClientOf(m);const cname=cl?cl.name:'DEMO Client (sample purchaser)';const cemail=cl&&cl.email?String(cl.email).trim().toLowerCase():'demo.client@example.com';
+ await PtMock.putJson(base+'firm/threads.json',{threads:[{id:'t1',kind:'external',subject:'Welcome and next steps',messages:[{id:'m1',from:'firm',author:'Nicole Yeaman',at:iso(72*H),text:'Welcome to MyAuswide. You can message us here and upload documents for your purchase. (DEMO message – sample only.)',attachments:[]}]}]},'*new');
+ await PtMock.putJson(base+'client/threads.json',{threads:[{id:'t1',messages:[{id:'c1',thread:'t1',from:'client',author:cname,authorEmail:cemail,at:iso(2*H),text:'Hi Nicole, I have uploaded my payslip for the lender. When is the balance of the deposit due? (DEMO message)',attachments:[]}]}]},'*new');
  const up=await PtMock.putNewFile(base+'client/uploads/DEMO payslip.pdf',ptDemoPdfB64('DEMO payslip'),'application/pdf',{by:cname});
  await PtMock.putNewFile(base+'firm/documents/DEMO Contract summary.pdf',ptDemoPdfB64('DEMO Contract summary'),'application/pdf',{by:'Nicole Yeaman'});
- await PtMock.putJson(base+'firm/matter.json',{id:f,title:(m.type||'Matter')+': '+(m.address||''),type:m.type,stage:2,firmContact:'Nicole Yeaman',firmPhone:'02 9629 6685',keyDates:m.dates&&m.dates.exchange?[{key:'exchange',label:'Contracts exchanged',date:m.dates.exchange}]:[],publishedAt:iso(70*H),publishedBy:'Nicole Yeaman'},'*new');
- const u1={id:'u1',title:'Contracts exchanged',body:'Contracts have been exchanged. We will be in touch about the next steps. (DEMO)',at:iso(70*H),postedBy:'Nicole Yeaman',approvedBy:'Nicole Yeaman'};
+ await PtMock.putJson(base+'firm/matter.json',{id:f,title:(m.type||'Matter')+': '+(m.address||''),type:m.type||'',stage:2,firmContact:'Nicole Yeaman',firmPhone:'02 9629 6685',keyDates:m.dates&&m.dates.exchange?[{key:'exchange',label:'Contracts exchanged',date:m.dates.exchange,shared:true}]:[],publishedAt:iso(70*H),publishedBy:'Nicole Yeaman'},'*new');
+ const u1={id:'u1',title:'Contracts exchanged',body:'Contracts have been exchanged. We will be in touch about the next steps. (DEMO)',at:iso(70*H),postedBy:'Nicole Yeaman',approvedBy:'Nicole Yeaman',shared:true};
  await PtMock.putJson(base+'firm/updates.json',{updates:[u1]},'*new');
- const d=ptIntBlank(m);d.seeded=true;d.stage=2;d.share={stage:true,dates:{exchange:true}};d.updates=[Object.assign({share:true},u1)];
+ await PtMock.putJson(base+'access.json',{clients:[{email:cemail,name:cname}]},'*new');
+ await ptUpdate('Clients/'+ptSafe(cemail)+'.json',x=>{x.matters=Array.isArray(x.matters)?x.matters:[];if(x.matters.indexOf(f)<0)x.matters.push(f);},{matters:[]},PtMock);
+ const d=ptIntBlank(m);d.seeded=true;d.stage=2;d.share={stage:true,dates:{exchange:true}};d.updates=[Object.assign({},u1,{share:true})];
+ d.access={clients:[cemail],grantedAt:iso(72*H),by:'Nicole Yeaman'};d.mobiles=[{email:cemail,ok:false,why:'no Australian mobile on the DEMO contact'}];
  d.threads[0].messages.push({id:'i1',from:'staff',author:'Nicole Yeaman',at:iso(48*H),text:'Client prefers messages after 5pm. (DEMO staff note – never shown to the client.)'});
  d.threads[1].messages.push(ptAlert({kind:'client-message',matterId:f,at:iso(2*H),text:cname+' sent a new message in "Welcome and next steps".',ref:'c1',id:'a-demo-msg'}),
   ptAlert({kind:'client-upload',matterId:f,at:iso(90*MIN),text:cname+' uploaded "'+up.name+'".',ref:up.path,id:'a-demo-upl'}),
   ptAlert({kind:'signing-viewed',matterId:f,at:iso(40*MIN),text:'A client opened "DEMO Client authorisation.pdf" to sign.',ref:'env-demo-1',id:'a-demo-sv'}));
  await PtMock.putJson(ptIntPath(m),d,'*new');
- await ptUpdate(PT_SIGN,x=>{x.envelopes=x.envelopes||[];if(!x.envelopes.some(e=>e.id==='env-demo-1'))x.envelopes.push({id:'env-demo-1',matterId:f,docName:'DEMO Client authorisation.pdf',status:'sent',order:'parallel',sentAt:iso(5*H),signers:[{id:'s1',name:cname,email:cl?cl.email:'',status:'viewed',viewedAt:iso(40*MIN)}]});},{envelopes:[]});
- /* waiting in the (mock) Worker queue until Matter Manager drains it */
+ await ptUpdate(PT_SIGN,x=>{x.envelopes=x.envelopes||[];if(!x.envelopes.some(e=>e.id==='env-demo-1'))x.envelopes.push({id:'env-demo-1',matterId:f,docName:'DEMO Client authorisation.pdf',status:'sent',order:'parallel',sentAt:iso(5*H),signers:[{id:'s1',name:cname,email:cl?cl.email:'',status:'viewed',viewedAt:iso(40*MIN)}]});},{envelopes:[]},PtMock);
  await ptQueueAlert(ptAlert({kind:'sms-code-locked',matterId:f,at:iso(20*MIN),text:'A client on this matter entered 5 wrong text codes and was locked out for now. Please call them.',id:'a-demo-sms'}));
  await ptQueueAlert(ptAlert({kind:'sms-no-mobile',matterId:null,at:iso(10*MIN),text:'A signed-in client (demo.other@example.com) has no mobile recorded, so no text code was sent. Please record their mobile on the matter. (DEMO)',id:'a-demo-nomob'}));
  return true;
 }
-/* drain the Worker's queued staff alerts into each matter's internal thread as system messages (deduped by id), then ack */
+/* drain the (mock) Worker queue into each DEMO matter's internal thread as system messages (deduped by id), then the live queue */
 async function ptDrain(){
- const q=await PtMock.getJson(PT_QUEUE);const list=q&&q.data&&q.data.alerts||[];if(!list.length)return 0;const done=[];
- for(const a of list){const m=ptMatterByKey(a.matterId);
-  await ptUpdate(m?ptIntPath(m):PT_UNLINKED,d=>{ptIntFix(d,m);const t=d.threads.find(x=>x.id===PT_SYS);if(!t.messages.some(x=>x.id===a.id))t.messages.push(JSON.parse(JSON.stringify(a)));},()=>ptIntBlank(m));
+ const q=await PtMock.getJson(PT_QUEUE);const list=q&&q.data&&q.data.alerts||[];const done=[];
+ for(const a of list){const m0=ptMatterByKey(a.matterId);const m=m0&&m0.demo?m0:null; /* the mock queue only ever feeds DEMO matters */
+  await ptUpdate(m?ptIntPath(m):PT_UNLINKED,d=>{ptIntFix(d,m);const t=d.threads.find(x=>x.id===PT_SYS);if(!t.messages.some(x=>x.id===a.id))t.messages.push(JSON.parse(JSON.stringify(a)));},()=>ptIntBlank(m),PtMock);
   done.push(a.id);}
- await ptUpdate(PT_QUEUE,d=>{d.alerts=(d.alerts||[]).filter(a=>!done.includes(a.id));},{alerts:[]});
+ if(done.length)await ptUpdate(PT_QUEUE,d=>{d.alerts=(d.alerts||[]).filter(a=>!done.includes(a.id));},{alerts:[]},PtMock);
+ return done.length+(await ptDrainLive());
+}
+/* live: GET /v1/admin/alerts (staff token) -> each real matter's internal thread on the staff side -> POST /v1/admin/alerts/ack. No email. */
+let ptLiveDrainAt=0;
+async function ptDrainLive(force){
+ if(!PT_LIVE.on)return 0;if(!force&&Date.now()-ptLiveDrainAt<60000)return 0;ptLiveDrainAt=Date.now();
+ let list=[];try{list=((await ptGate('GET','/v1/admin/alerts')).alerts)||[];}catch(e){console.warn('MyAuswide alerts',e);return 0;}
+ const done=[];
+ for(const a of list){if(!a||!a.id)continue;const m0=ptMatterByKey(a.matterId);const m=m0&&!m0.demo?m0:null;
+  await ptUpdate(m?ptIntPath(m):PT_UNLINKED,d=>{ptIntFix(d,m);const t=d.threads.find(x=>x.id===PT_SYS);if(!t.messages.some(x=>x.id===a.id))t.messages.push(JSON.parse(JSON.stringify(a)));},()=>ptIntBlank(m),PtStaff);
+  done.push(a.id);}
+ if(done.length)await ptGate('POST','/v1/admin/alerts/ack',{ids:done});
  return done.length;
 }
 let ptPrepP=null;
 /* one at a time. Demo data is seeded only when someone opens MyAuswide (inbox or tab), so other screens are untouched. */
-function ptPrepare(o){const seed=!!(o&&o.seed);
- ptPrepP=(ptPrepP||Promise.resolve()).then(async()=>{if(seed){for(const m of (state.matters||[]).filter(x=>x.demo&&!x.deleted))await ptSeedDemo(m);}await ptDrain();await ptRecordAll();}).catch(e=>console.warn('MyAuswide',e));
+function ptPrepare(o){const seed=!!(o&&o.seed),force=!!(o&&o.force);
+ ptPrepP=(ptPrepP||Promise.resolve()).then(async()=>{if(seed){for(const m of (state.matters||[]).filter(x=>x.demo&&!x.deleted))await ptSeedDemo(m);}await ptDrain();await ptRecordAll(force);}).catch(e=>console.warn('MyAuswide',e));
  return ptPrepP;
 }
-/* ---- reading a matter's portal data ---- */
+/* ---- reading a matter's portal data (same merge rules as the Worker's threadsFor) ---- */
 function ptTime(x){return Date.parse(x&&x.at)||0;}
-async function ptLoadMatter(m){
- const base=ptBase(m);const r=await PtMock.getJson(ptIntPath(m));const int=ptIntFix(r?r.data:ptIntBlank(m),m);
- const tids=new Set();
- PtMock.list(base+'firm/threads/').forEach(p=>tids.add(p.slice((base+'firm/threads/').length).replace(/\.json$/,'')));
- PtMock.list(base+'client/threads-new/').forEach(p=>tids.add(p.slice((base+'client/threads-new/').length).replace(/\.json$/,'')));
- PtMock.list(base+'client/messages/').forEach(p=>tids.add(p.slice((base+'client/messages/').length).split('/')[0]));
- const threads=[];
- for(const tid of tids){
-  const fr=await PtMock.getJson(base+'firm/threads/'+tid+'.json');const cn=fr?null:await PtMock.getJson(base+'client/threads-new/'+tid+'.json');
-  const t=Object.assign({id:tid,kind:'external',subject:'Conversation'},(fr||cn||{}).data||{});
-  const msgs=((fr&&fr.data.messages)||[]).slice();
-  for(const p of PtMock.list(base+'client/messages/'+tid+'/')){const x=await PtMock.getJson(p);if(x)msgs.push(Object.assign({},x.data,{from:'client',_path:p}));}
-  t.messages=msgs.sort((a,b)=>ptTime(a)-ptTime(b));threads.push(t);
- }
+const ptLoadCache={};
+async function ptLoadMatter(m,o){
+ if(!m.demo&&o&&o.cached){const c=ptLoadCache[m.id];if(c&&Date.now()-c.at<60000)return c.d;}
+ const S=ptS(m),base=ptBase(m);const r=await ptStaffIO(m).getJson(ptIntPath(m));const int=ptIntFix(r?r.data:ptIntBlank(m),m);
+ const got=await Promise.all([S.getJson(base+'firm/threads.json'),S.getJson(base+'client/threads.json'),S.getJson(base+'firm/matter.json'),S.getJson(base+'firm/updates.json'),S.getJson(base+'access.json'),S.listItems(base+'firm/documents/'),S.listItems(base+'client/uploads/')]);
+ const fr=got[0],cr=got[1],mj=got[2],uj=got[3],ac=got[4];
+ const map=new Map();
+ ((fr&&fr.data&&fr.data.threads)||[]).forEach(t=>{if(t&&t.kind==='external')map.set(String(t.id),Object.assign({},t,{id:String(t.id),messages:(t.messages||[]).filter(x=>x&&x.from==='firm').slice()}));});
+ ((cr&&cr.data&&cr.data.threads)||[]).forEach(t=>{if(!t)return;let th=map.get(String(t.id));if(!th){th={id:String(t.id),kind:'external',subject:t.subject||'Message',messages:[]};map.set(th.id,th);}
+  (t.messages||[]).forEach(x=>{if(x&&x.from==='client')th.messages.push(Object.assign({},x));});});
+ const threads=Array.from(map.values());threads.forEach(t=>t.messages.sort((a,b)=>ptTime(a)-ptTime(b)));
  threads.sort((a,b)=>ptTime(b.messages[b.messages.length-1])-ptTime(a.messages[a.messages.length-1]));
- const docs=dir=>PtMock.list(base+dir).map(p=>Object.assign({path:p,name:p.slice(p.lastIndexOf('/')+1)},PtMock.meta(p)));
- const mj=await PtMock.getJson(base+'firm/matter.json'),uj=await PtMock.getJson(base+'firm/updates.json');
- const sg=await PtMock.getJson(PT_SIGN);
- return {m,int,threads,firmDocs:docs('firm/documents/'),clientDocs:docs('client/uploads/'),published:{matter:mj?mj.data:null,updates:uj?uj.data.updates||[]:[]},envelopes:((sg&&sg.data.envelopes)||[]).filter(e=>e.matterId===ptFolder(m))};
+ const forms={};for(const fid of PT_FORM_ORDER){const x=await S.getJson(base+'client/forms/'+fid+'-questionnaire.json');if(x)forms[fid]=x.data;}
+ let envelopes=[];if(m.demo){const sg=await PtMock.getJson(PT_SIGN);envelopes=((sg&&sg.data.envelopes)||[]).filter(e=>e.matterId===ptFolder(m));}
+ const d={m,int,threads,firmDocs:got[5],clientDocs:got[6],published:{matter:mj?mj.data:null,updates:uj?uj.data.updates||[]:[]},access:(ac&&ac.data&&Array.isArray(ac.data.clients))?ac.data.clients:[],forms,envelopes};
+ if(!m.demo)ptLoadCache[m.id]={at:Date.now(),d};
+ return d;
 }
 function ptIntMessages(int){const out=[];(int.threads||[]).forEach(t=>(t.messages||[]).forEach(x=>out.push(Object.assign({_tid:t.id},x))));return out.sort((a,b)=>ptTime(a)-ptTime(b));}
-async function ptReadState(){const r=await PtMock.getJson(ptReadPath());const d=r&&r.data||{};d.lastRead=d.lastRead||{};return d;}
+async function ptReadState(){const r=await ptGlobalIO().getJson(ptReadPath());const d=r&&r.data||{};d.lastRead=d.lastRead||{};return d;}
 function ptRk(mid,tid){return (mid||'_unlinked')+'|'+tid;}
 function ptUnread(rs,mid,tid,x){return (x.from==='client'||x.from==='system')&&ptTime(x)>(Date.parse(rs.lastRead[ptRk(mid,tid)]||'')||0);}
-async function ptMarkRead(mid,tids){const at=new Date().toISOString();await ptUpdate(ptReadPath(),d=>{d.lastRead=d.lastRead||{};tids.forEach(t=>{d.lastRead[ptRk(mid,t)]=at;});},{lastRead:{}});ptUpdateNav();}
-function ptMattersWithData(){
+async function ptMarkRead(mid,tids){const at=new Date().toISOString();await ptUpdate(ptReadPath(),d=>{d.lastRead=d.lastRead||{};tids.forEach(t=>{d.lastRead[ptRk(mid,t)]=at;});},{lastRead:{}},ptGlobalIO());ptUpdateNav();}
+/* DEMO matters with mock data, plus (only when live) real matters that were given MyAuswide access */
+async function ptMattersWithData(){
  const folders=new Set(PtMock.list('Matters/').map(p=>p.split('/')[1]));const ids=new Set(PtMock.list(PT_STAFF).map(p=>p.slice(PT_STAFF.length).replace(/\.json$/,'')));
- return (state.matters||[]).filter(m=>!m.deleted&&(folders.has(ptFolder(m))||ids.has(m.id)));
+ return (state.matters||[]).filter(m=>!m.deleted&&((m.demo&&(folders.has(ptFolder(m))||ids.has(m.id)))||(PT_LIVE.on&&!m.demo&&m.portal&&m.portal.folder)));
 }
 async function ptAllItems(){
  await ptPrepare();const rs=await ptReadState();const items=[];
- for(const m of ptMattersWithData()){
-  const d=await ptLoadMatter(m);
+ for(const m of await ptMattersWithData()){
+  let d;try{d=await ptLoadMatter(m,{cached:true});}catch(e){console.warn('MyAuswide load',e);continue;}
   d.threads.forEach(t=>t.messages.filter(x=>x.from==='client').forEach(x=>items.push({m,pane:'ext',tid:t.id,subject:t.subject,msg:x,unread:ptUnread(rs,m.id,t.id,x)})));
   ptIntMessages(d.int).filter(x=>x.from==='system').forEach(x=>items.push({m,pane:'int',tid:x._tid,subject:x.title,msg:x,unread:ptUnread(rs,m.id,x._tid,x)}));
  }
- const u=await PtMock.getJson(PT_UNLINKED);
- if(u)ptIntMessages(ptIntFix(u.data,null)).filter(x=>x.from==='system').forEach(x=>items.push({m:null,pane:'int',tid:x._tid,subject:x.title,msg:x,unread:ptUnread(rs,null,x._tid,x)}));
+ const unl=[await PtMock.getJson(PT_UNLINKED)];if(PT_LIVE.on){try{unl.push(await PtStaff.getJson(PT_UNLINKED));}catch(e){console.warn('MyAuswide unlinked',e);}}
+ unl.filter(Boolean).forEach(u=>ptIntMessages(ptIntFix(u.data,null)).filter(x=>x.from==='system').forEach(x=>items.push({m:null,pane:'int',tid:x._tid,subject:x.title,msg:x,unread:ptUnread(rs,null,x._tid,x)})));
  return items.sort((a,b)=>ptTime(b.msg)-ptTime(a.msg));
 }
 let ptNavP=null;
@@ -11642,7 +11818,9 @@ function ptUpdateNav(){
  }).catch(e=>console.warn('MyAuswide nav',e));return ptNavP;
 }
 function ptWhen(x){const t=ptTime(x);return t?fmtStamp(t):'';}
-function ptPreviewBanner(){return `<div class="infobox pt-preview" id="ptPreview"><b>MyAuswide – preview only.</b> Demo data in a local mock store in this browser. Nothing is sent to clients: no SharePoint portal site, no guest invites, no emails or alerts.</div>`;}
+function ptPreviewBanner(m){
+ if((m&&!m.demo)||(!m&&PT_LIVE.on))return '<div class="infobox pt-live" id="ptLiveNote"><b>MyAuswide – live.</b> Only what you give access to and share reaches the client on the MyAuswide site. No email, text or invitation is sent from here. Signing in MyAuswide is not live yet.'+(m?'':' The DEMO matter stays in this browser only.')+'</div>';
+ return '<div class="infobox pt-preview" id="ptPreview"><b>MyAuswide – preview only.</b> Demo data in a local mock store in this browser. Nothing is sent to clients: no SharePoint portal site, no guest invites, no emails or alerts.</div>';}
 /* ---- MyAuswide inbox (nav item) ---- */
 let ptInboxSeq=0;
 function viewPortalInbox(q){
@@ -11665,12 +11843,23 @@ async function ptRenderInbox(){
 let ptTabSeq=0,ptCur=null;const ptFocusDone=new Set();
 /* Live safety: the client portal, guest invites and SMS text codes are not set up (no SharePoint portal site, no paid SMS service).
    Real matters show "not set up yet" and nothing can be written or sent. Only DEMO matters show the local preview. */
-function ptNotSetUpHtml(){return `<div class="card pt" id="ptTab"><h2>MyAuswide</h2><div class="infobox" id="ptNotSetUp"><b>MyAuswide is not set up yet.</b> The client portal and text-message codes need to be set up (and any paid service approved by Nicole) before clients can use it. Nothing is sent to clients from here. You can try it on the DEMO matter.</div></div>`;}
-function tabPortal(b){const m=draft;if(!m||!m.demo){b.innerHTML=ptNotSetUpHtml();return;}b.innerHTML='<div class="card" id="ptTab"><div class="hint">Loading MyAuswide…</div></div>';ptRenderTab(m,++ptTabSeq);}
+function ptNotSetUpHtml(){return `<div class="card pt" id="ptTab"><h2>MyAuswide</h2><div class="infobox" id="ptNotSetUp"><b>MyAuswide is not set up yet.</b> Real matters use MyAuswide only in shared (Microsoft 365) mode, when the sign-in service is open and the MyAuswide site answers. Nothing is sent to clients from here. You can try it on the DEMO matter.</div></div>`;}
+function tabPortal(b){const m=draft;if(!m){b.innerHTML=ptNotSetUpHtml();return;}
+ if(!m.demo&&!PT_LIVE.on){b.innerHTML=ptNotSetUpHtml();ptLiveRetry(m);return;}
+ b.innerHTML='<div class="card" id="ptTab"><div class="hint">Loading MyAuswide…</div></div>';ptRenderTab(m,++ptTabSeq);}
+/* real matter: check the live connection only when Settings switched it on (no network call otherwise) */
+function ptLiveRetry(m){if(!ptCfg().on)return;const seq=++ptTabSeq;
+ ptCheckLive().then(on=>{if(seq!==ptTabSeq||activeTab!=='portal'||!draft||draft.id!==m.id)return;const b=$('#tabBody');if(!b)return;
+  if(on){b.innerHTML='<div class="card" id="ptTab"><div class="hint">Loading MyAuswide…</div></div>';ptRenderTab(m,++ptTabSeq);}
+  else{const n=document.getElementById('ptNotSetUp');if(n&&!document.getElementById('ptWhy'))n.insertAdjacentHTML('beforeend','<div class="hint" id="ptWhy">'+esc(PT_LIVE.why||'')+'</div>');}});}
 function ptHashQ(){return new URLSearchParams((location.hash.split('?')[1])||'');}
 async function ptRenderTab(m,seq,keep){
- if(!m||!m.demo){const b0=$('#tabBody');if(b0&&activeTab==='portal')b0.innerHTML=ptNotSetUpHtml();return;}
- await ptPrepare({seed:true});const d=await ptLoadMatter(m);const rs=await ptReadState();
+ if(!m||(!m.demo&&!PT_LIVE.on)){const b0=$('#tabBody');if(b0&&activeTab==='portal')b0.innerHTML=ptNotSetUpHtml();return;}
+ let d,rs;
+ try{
+  if(m.demo)await ptPrepare({seed:true});else{await ptPrepare();try{await ptRecordMatter(m);}catch(e){console.warn('MyAuswide record',e);}}
+  d=await ptLoadMatter(m);rs=await ptReadState();
+ }catch(err){console.error(err);const b1=$('#tabBody');if(b1&&seq===ptTabSeq&&activeTab==='portal')b1.innerHTML='<div class="card pt" id="ptTab"><h2>MyAuswide</h2><div class="errbox" id="ptLoadErr">MyAuswide could not be read just now: '+esc(String((err&&err.message)||err).slice(0,200))+'</div></div>';return;}
  if(seq!==ptTabSeq||activeTab!=='portal'||!draft||draft.id!==m.id)return;
  const b=$('#tabBody');if(!b)return;
  const q=ptHashQ();const want=q.get('msg');const focusNow=want&&!ptFocusDone.has(location.hash);
@@ -11684,6 +11873,49 @@ async function ptRenderTab(m,seq,keep){
  ['ptExtList','ptIntList'].forEach(id=>{const l=document.getElementById(id);if(l)l.scrollTop=l.scrollHeight;});
  if(focusNow){ptFocusDone.add(location.hash);requestAnimationFrame(()=>setTimeout(()=>ptFocusMsg(want,q.get('pane')),60));}
  await ptMarkRead(m.id,[tid,PT_INT,PT_SYS]);
+}
+/* client access, enquiry form and terms of engagement (top of the MyAuswide tab) */
+function ptSendHtml(m,d){const int=d.int;const any=(d.access||[]).length>0;const docs=ptSendable(m);const sent=(int.sent||[]).slice().sort((a,b)=>ptTime(b)-ptTime(a));
+ const terms=Object.keys(int.termsBy||{}).map(k=>int.termsBy[k]).filter(Boolean);
+ const li=(x,isTerms)=>'<li data-sent="'+esc(x.name||x.docName)+'" data-purpose="'+(isTerms?'sign':x.purpose)+'"><span class="mono">'+esc(x.name||x.docName)+'</span> <span class="badge '+((isTerms||x.purpose==='sign')?'amber':'blue')+'">'+(isTerms?'For signing':PT_PURPOSE[x.purpose])+'</span> <span class="hint">from the matter file: '+esc(x.source||'')+' · '+esc(ptWhen({at:x.at||x.placedAt}))+(x.by?' · '+esc(x.by):'')+(isTerms?' · terms of engagement':'')+'</span></li>';
+ return '<h3 class="mc-h">Upload from the matter file – for signing or for completion</h3><div id="ptSend">'+
+  '<p class="hint" id="ptSendHint">Choose a document already saved on this matter (Documents &amp; letters), so it has the client’s names and details. Then mark it <b>For signing</b> or <b>For completion</b>. Nothing is uploaded from your computer and no blank template is sent. The client always gets a PDF. '+(m.demo||state.mode!=='cloud'?'<b>This preview does not convert Word files</b> – choose a PDF copy.':'Word files are turned into a PDF by Microsoft 365.')+'</p>'+
+  '<div class="row"><select id="ptSendSel" aria-label="Document from the matter file"><option value="">'+(docs.length?'Choose a document from the matter file…':'No PDF or Word documents saved on this matter yet')+'</option>'+docs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(ptIsWord(x)?' (Word)':'')+'</option>').join('')+'</select>'+
+  '<label class="mc-chk"><input type="radio" name="ptPurpose" value="complete" id="ptPurposeComplete" checked> For completion</label>'+
+  '<label class="mc-chk"><input type="radio" name="ptPurpose" value="sign" id="ptPurposeSign"> For signing</label>'+
+  '<button type="button" class="btn" data-pt="sendDoc" id="ptSendDoc"'+(any?'':' disabled title="Give the client access first"')+'>Put on MyAuswide</button></div>'+
+  '<div class="errbox" id="ptSendSignNote"><b>Signing in MyAuswide is not live yet.</b> Documents marked For signing are shown to the client as waiting to be signed, to open and read only. The client cannot sign them in MyAuswide, and no signing request is sent.</div>'+
+  '<b>Sent to the client for signing or completion</b><ul class="pt-docs" id="ptSentList">'+(sent.map(x=>li(x,false)).concat(terms.map(x=>li(x,true))).join('')||'<li class="hint">Nothing sent for signing or completion yet.</li>')+'</ul></div>';}
+function ptSetupHtml(m,d){
+ const int=d.int;const acc=d.access||[];const clients=(m.clients||[]).map(getContact).filter(Boolean);
+ const rows=clients.map(c=>{const em=String(c.email||'').trim().toLowerCase();const has=!!em&&acc.some(x=>String(x.email||'').toLowerCase()===em);const mob=(int.mobiles||[]).find(x=>x.email===em);
+  return '<li data-email="'+esc(em)+'">'+esc(c.name||'')+' '+(em?'&lt;'+esc(em)+'&gt;':'<span class="badge red">no email</span>')+' '+(has?'<span class="badge green">Has access</span>':'<span class="badge">No access yet</span>')+
+   (mob?(mob.ok?' <span class="hint">Mobile recorded for the text code '+esc(mob.masked||'')+(mob.demo?' (DEMO – not sent anywhere)':'')+'</span>':' <span class="badge amber">Mobile not recorded: '+esc(mob.why||'')+'</span>'):'')+'</li>';}).join('');
+ const any=acc.length>0;
+
+ const typeF=ptFormFor(m.type);const tk=ptTermsKeyFor(m.type);const ticks=ptOfferTicks(m,int);const offered=ptOfferedForms(m,int);const saved=!!ptOfferOf(int);
+ const fst=(fid)=>{const f=d.forms[fid];return !f?'Not started':(f.status==='submitted'?'Sent to Auswide '+esc(ptWhen({at:f.submittedAt||f.savedAt})):'Started, not sent yet (last saved '+esc(ptWhen({at:f.savedAt}))+')');};
+ const formRow=(fid)=>{const f=d.forms[fid];const on=offered.indexOf(fid)>=0;const main=fid===typeF||(!typeF&&fid===offered[0]);
+  return '<li class="pt-choice" data-choice="'+fid+'"><label class="mc-chk"><input type="checkbox" id="ptOffer_'+fid+'" data-offer-form="'+fid+'"'+(ticks.forms.indexOf(fid)>=0?' checked':'')+'> <b>'+PT_FORM_LABEL[fid]+'</b> <span class="hint">('+esc(PT_FORMS[fid])+')</span></label> '+
+   (on?'<span class="badge blue" id="ptOn_'+fid+'">On MyAuswide</span> <span class="badge '+(f&&f.status==='submitted'?'green':'amber')+'"'+(main?' id="ptFormStatus"':'')+' data-form-status="'+fid+'">'+fst(fid)+'</span>':'<span class="badge" id="ptOn_'+fid+'">Not on MyAuswide</span>'+(f?' <span class="badge '+(f.status==='submitted'?'green':'amber')+'" data-form-status="'+fid+'">'+fst(fid)+'</span>':''))+
+   (m.demo&&on&&!(f&&f.status==='submitted')?' <button type="button" class="btn sec sm" data-pt="simForm" data-form="'+fid+'" id="'+(main?'ptSimForm':'ptSimForm_'+fid)+'">Simulate the client sending it</button>':'')+'</li>';};
+ const many=!tk;
+ const termsRow=(k)=>{const t=PT_TERMS[k];const tr=ptTermsPlaced(int,k);const slug=k.replace(/[^A-Za-z]/g,'');const src=ptTermsDoc(m,k);const ok=!!src||!!tr;
+  return '<li class="pt-choice" data-choice="terms-'+slug+'"><label class="mc-chk"><input type="checkbox" id="ptOfferTerms_'+slug+'" data-offer-terms="'+esc(k)+'"'+(ok&&ticks.terms.indexOf(k)>=0?' checked':'')+(ok?'':' disabled')+'> <b>Terms of engagement'+(many?' – '+(k==='Sale'?'sale':'purchase')+' terms':'')+'</b> <span class="hint">('+esc(t.name)+', July 2026)</span></label> '+
+   (src?'<span class="hint" data-terms-src="'+slug+'">From the matter file: <span class="mono">'+esc(src.name)+'</span>'+(ptIsPdf(src)?'':' (Word – '+(m.demo||state.mode!=='cloud'?'not converted in this preview; save a PDF copy':'Microsoft 365 turns it into a PDF')+')')+'</span> ':'<span class="badge red" data-terms-none="'+slug+'">No terms generated on this matter yet</span> <span class="hint">Generate “'+esc(t.name)+'” under Documents &amp; letters first. A blank copy is never sent.</span> ')+
+   (tr?'<span class="badge green" data-terms-status="'+slug+'">On MyAuswide '+esc(ptWhen({at:tr.placedAt}))+'</span> <button type="button" class="btn sec sm" data-pt="termsFresh" data-key="'+esc(k)+'" id="ptTermsFresh_'+slug+'"'+(any?'':' disabled')+'>Put a fresh copy on MyAuswide</button>':'<span class="badge" data-terms-status="'+slug+'">Not on MyAuswide yet</span>')+
+   (t.verify?' <span class="badge amber">Nicole to confirm these terms suit off-the-plan purchases</span>':'')+'</li>';};
+ return '<div class="pt-setup" id="ptSetup"><h3 class="mc-h">Client access</h3><ul class="pt-docs" id="ptAccess">'+(rows||'<li class="hint">No client linked to this matter.</li>')+'</ul>'+
+  '<div class="row"><button type="button" class="btn" data-pt="grant" id="ptGrant">'+(any?'Update access and publish':'Give access and publish')+'</button>'+(any?'<button type="button" class="btn sec" data-pt="revoke" id="ptRevoke">Remove access</button>':'')+
+  '<span class="hint">Lets the clients with an email address see this matter on MyAuswide and records their mobile for the text code. No email, text or invitation is sent.</span></div>'+
+  '<h3 class="mc-h">Put on MyAuswide for the client</h3><div id="ptChoice"><p class="hint" id="ptChoiceHint">Tick what this client should get, then press <b>Put chosen items on MyAuswide</b>. Enquiry forms are chosen here in the app – they are not uploaded. Terms of engagement come from the copy generated on this matter, with the client’s names and details – never a blank precedent, and nothing is uploaded from your computer. '+
+  (saved?'Choice saved '+esc(ptWhen({at:int.offer.setAt}))+(int.offer.by?' by '+esc(int.offer.by):'')+'.':'Nothing chosen yet, so the client sees the usual form for a '+esc(m.type||'this')+' matter'+(typeF?' ('+PT_FORM_LABEL[typeF]+')':' (none)')+'.')+'</p>'+
+  '<div class="pt-sub" id="ptFormsHead"><b>Enquiry forms – for the client to complete</b> <span class="badge blue">For completion</span> <span class="hint">Chosen in the app, not uploaded. The client fills them in on MyAuswide.</span></div>'+
+  '<ul class="pt-docs pt-choices" id="ptForm">'+PT_FORM_ORDER.map(formRow).join('')+'</ul>'+
+  '<div class="pt-sub" id="ptTermsHead"><b>Terms of engagement – from the matter file</b> <span class="badge amber">For signing (signing not live – read only)</span></div>'+
+  '<div id="ptTerms"><ul class="pt-docs pt-choices">'+ptTermsChoices(m).map(termsRow).join('')+'</ul>'+(many?'<div class="hint" id="ptTermsBoth">This matter type has no terms of its own, so both July 2026 terms are listed. Tick the one that applies.</div>':'')+
+   '<div class="errbox" id="ptSignNotLive"><b>Signing in MyAuswide is not live yet.</b> The client can open and read the terms under Documents, but cannot sign them in MyAuswide. No signing request is sent.</div></div>'+
+  '<div class="row"><button type="button" class="btn" data-pt="putChosen" id="ptPutChosen"'+(any?'':' disabled title="Give the client access first"')+'>Put chosen items on MyAuswide</button><span class="hint">Unticking an enquiry form takes it off MyAuswide. Terms already put on MyAuswide stay there.</span></div></div>'+ptSendHtml(m,d)+'</div>';
 }
 function ptFocusMsg(id,pane){
  const el=document.getElementById('ptm_'+id);
@@ -11706,11 +11938,13 @@ function ptTabHtml(m,d,rs,tid){
  const intMsgs=ptIntMessages(d.int);const int=d.int;
  const pub=d.published.matter;const pubDates=(pub&&pub.keyDates)||[];
  const upl=d.clientDocs.map(x=>{const rec=int.received&&int.received[x.path];return `<li id="ptUp_${esc(x.name)}"><span class="mono">${esc(x.name)}</span> <span class="hint">${esc(x.by||'Client')} · ${x.at?esc(fmtStamp(x.at)):''}</span> ${rec&&!rec.pending?'<span class="badge green">Saved to the matter (automatic)</span> <span class="hint">'+esc(rec.name||'')+'</span>':(rec&&rec.pending?'<span class="badge amber">Saving…</span>':`<button type="button" class="btn sec sm" data-pt="saveUpload" data-path="${esc(x.path)}">Save to the matter file now</button>`)}</li>`;}).join('');
- return `<div class="card pt" id="ptTab">${ptPreviewBanner()}
+ return `<div class="card pt" id="ptTab">${ptPreviewBanner(m)}
  <div class="row pt-access"><div><h2 style="margin:0">MyAuswide</h2><div class="hint" id="ptClients">${clients.length?clients.map(c=>esc(c.name)+(c.email?' &lt;'+esc(c.email)+'&gt;':' – no email')).join(' · '):'No client linked to this matter.'}</div></div><span class="spacer"></span>
-  <button type="button" class="btn sec" data-pt="simClient" id="ptSim" title="Preview only: add a message as if the client had written it">Simulate a client message</button>
+  ${m.demo?'<button type="button" class="btn sec" data-pt="simClient" id="ptSim" title="Preview only: add a message as if the client had written it">Simulate a client message</button>':''}
+  <a class="btn sec" id="ptOpenApp" href="${PT_APP_URL}" target="_blank" rel="noopener noreferrer" title="Opens the client portal in a new tab">Open MyAuswide</a>
   <button type="button" class="btn" data-pt="invite" id="ptInvite">Invite client</button></div>
  <div class="hint pt-recinfo" id="ptRecordInfo"><b>Kept on the matter file:</b> every message, staff note and alert is copied automatically to ${(()=>{const l=(m.documents||[]).filter(z=>z.ptLog).sort((a,b)=>a.ptLog<b.ptLog?-1:1);return l.length?l.map(z=>'<span class="mono">MyAuswide/'+esc(z.name)+'</span>').join(', '):'a monthly log in the MyAuswide folder';})()} (${(int.record||[]).length} recorded). Client messages also get a file note. Client uploads are copied to MyAuswide/Client uploads.</div>
+ ${ptSetupHtml(m,d)}
 <div class="pt-grid">
   <section class="pt-pane" id="ptExtPane" aria-label="Client conversation"><div class="row"><h3 class="mc-h" style="margin:0">Client conversation <span class="badge blue">External – the client sees this</span></h3></div>
    ${d.threads.length>1?`<label class="f" for="ptThread">Conversation</label><select id="ptThread">${d.threads.map(x=>`<option value="${esc(x.id)}"${x.id===tid?' selected':''}>${esc(x.subject||x.id)}</option>`).join('')}</select>`:`<div class="hint" id="ptThreadName">${esc(t.subject||'')}</div>`}
@@ -11724,8 +11958,8 @@ function ptTabHtml(m,d,rs,tid){
    <div class="row"><span class="spacer"></span><button type="button" class="btn sec" data-pt="sendInt" id="ptSendInt">Add staff note</button></div></section>
  </div>
  <h3 class="mc-h">Documents</h3><div class="pt-grid">
-  <div><b>Shared with the client (from Auswide)</b><ul class="pt-docs" id="ptFirmDocs">${d.firmDocs.map(x=>`<li><span class="mono">${esc(x.name)}</span> <span class="hint">${x.at?esc(fmtStamp(x.at)):''}</span></li>`).join('')||'<li class="hint">Nothing shared yet.</li>'}</ul>
-   <div class="row"><select id="ptShareSel" aria-label="Matter document to share"><option value="">Choose a matter document…</option>${(m.documents||[]).slice().sort((a,b)=>b.at-a.at).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button type="button" class="btn sec sm" data-pt="shareDoc" id="ptShareDoc">Share with client</button></div></div>
+  <div><b>Shared with the client (from Auswide)</b><ul class="pt-docs" id="ptFirmDocs">${(()=>{const pm={};ptSentDocsOut(int).forEach(z=>{pm[z.name]=z.purpose;});return d.firmDocs.map(x=>`<li><span class="mono">${esc(x.name)}</span> ${pm[x.name]?'<span class="badge '+(pm[x.name]==='sign'?'amber':'blue')+'">'+PT_PURPOSE[pm[x.name]]+'</span> ':''}<span class="hint">${x.at?esc(fmtStamp(x.at)):''}</span></li>`).join('')||'<li class="hint">Nothing shared yet.</li>';})()}</ul>
+   <div class="row"><select id="ptShareSel" aria-label="Matter document to share"><option value="">Choose a matter document…</option>${(m.documents||[]).slice().sort((a,b)=>b.at-a.at).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button type="button" class="btn sec sm" data-pt="shareDoc" id="ptShareDoc">Share with client</button></div><div class="hint">For information only. To send a document for signing or completion, use <b>Upload from the matter file</b> above.</div></div>
   <div><b>Uploaded by the client</b><ul class="pt-docs" id="ptClientDocs">${upl||'<li class="hint">No uploads yet.</li>'}</ul></div></div>
  <h3 class="mc-h">Progress and updates – share with client</h3>
  <div class="hint">Nothing is shown to the client unless it is ticked. Updates also need approval.</div>
@@ -11743,24 +11977,32 @@ function ptTabHtml(m,d,rs,tid){
  </div>`;
 }
 /* ---- publishing (only ticked items; updates must also be approved) ---- */
+function ptCanWrite(m){m=m&&(getMatter(m.id)||m);return !!m&&(m.demo||(PT_LIVE.on&&!!m.portal));}
+function ptFirmContact(){return String((state.settings&&state.settings.conveyancerName)||'').trim()||'Nicole Yeaman';}
 async function ptPublish(m){
- const r=await PtMock.getJson(ptIntPath(m));const int=ptIntFix(r?r.data:ptIntBlank(m),m);const base=ptBase(m);
- const keyDates=ptKeyDates(m).filter(x=>int.share.dates[x.key]&&x.date).map(x=>({key:x.key,label:x.label,date:x.date}));
- const ups=(int.updates||[]).filter(u=>u.share&&u.approvedBy).map(u=>({id:u.id,title:u.title,body:u.body,at:u.at,postedBy:u.postedBy,approvedBy:u.approvedBy}));
- await ptUpdate(base+'firm/matter.json',d=>{Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,{id:ptFolder(m),title:(m.type||'Matter')+': '+(m.address||''),type:m.type,stage:int.share.stage?(+int.stage||0):null,firmContact:'Nicole Yeaman',firmPhone:'02 9629 6685',keyDates,publishedAt:new Date().toISOString(),publishedBy:(state.me&&state.me.email)||''});},{});
- await ptUpdate(base+'firm/updates.json',d=>{d.updates=ups;},{updates:[]});
+ m=getMatter(m.id)||m;if(!ptCanWrite(m))return false;const S=ptS(m);
+ const r=await ptStaffIO(m).getJson(ptIntPath(m));const int=ptIntFix(r?r.data:ptIntBlank(m),m);const base=ptBase(m);
+ const keyDates=ptKeyDates(m).filter(x=>int.share.dates[x.key]&&x.date).map(x=>({key:x.key,label:x.label,date:x.date,shared:true}));
+ const ups=(int.updates||[]).filter(u=>u.share&&u.approvedBy).map(u=>({id:u.id,title:u.title,body:u.body,at:u.at,postedBy:u.postedBy,approvedBy:u.approvedBy,shared:true}));
+ await ptUpdate(base+'firm/matter.json',d=>{Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,{id:ptFolder(m),title:(m.type||'Matter')+': '+(m.address||''),type:m.type||'',stage:int.share.stage?(+int.stage||0):null,firmContact:ptFirmContact(),firmPhone:'02 9629 6685',keyDates,publishedAt:new Date().toISOString(),publishedBy:(state.me&&state.me.email)||''});const o=ptOfferOf(int);if(o){d.offeredForms=ptOfferedForms(m,int);d.offeredTerms=(o.terms||[]).some(k=>!!ptTermsPlaced(int,k));}const sd=ptSentDocsOut(int);if(sd.length)d.sentDocs=sd;},{},S);
+ await ptUpdate(base+'firm/updates.json',d=>{d.updates=ups;},{updates:[]},S);
+ if(!(await S.getJson(base+'firm/threads.json')))await ptUpdate(base+'firm/threads.json',d=>{d.threads=Array.isArray(d.threads)?d.threads:[];if(!d.threads.length)d.threads.push({id:'t1',kind:'external',subject:'Messages with Auswide',messages:[]});},{threads:[]},S);
+ delete ptLoadCache[m.id];
  await ptAudit('publish-date',m,keyDates.map(x=>x.key).join(','));await ptAudit('publish-update',m,ups.map(u=>u.id).join(','));
+ return true;
 }
-async function ptIntUpdate(m,fn){return ptUpdate(ptIntPath(m),d=>{ptIntFix(d,m);fn(d);},()=>ptIntBlank(m));}
+async function ptIntUpdate(m,fn){return ptUpdate(ptIntPath(m),d=>{ptIntFix(d,m);fn(d);},()=>ptIntBlank(m),ptStaffIO(m));}
 function ptRerender(keep){if(activeTab==='portal'&&draft)ptRenderTab(draft,++ptTabSeq,keep);}
 const PT_CLICK={
  async openMsg(el){const mid=el.dataset.mid;if(!mid){toast('This alert is not linked to a matter (for example a client with no mobile on file). Find the client and update their matter.');return;}
   go('#/matter/'+mid+'?tab=portal&msg='+encodeURIComponent(el.dataset.msg)+'&pane='+(el.dataset.pane||'ext'));},
  async sendExt(){const m=draft;const ta=$('#ptReplyExt');const text=String(ta.value||'').trim();if(!text){ta.focus();return;}
-  const tid=(ptCur&&ptCur.tid)||'t1';const msg={id:'f'+uid(),from:'firm',author:state.me.name||'Auswide',at:new Date().toISOString(),text:text.slice(0,4000),attachments:[]};
+  if(!ptCanWrite(m)){alert('Give the client access first (Client access > Give access and publish).');return;}
+  const tid=(ptCur&&ptCur.tid)||'t1';const subj=(ptCur&&ptCur.d&&(ptCur.d.threads.find(t=>t.id===tid)||{}).subject)||'Messages with Auswide';
+  const msg={id:'f'+uid(),from:'firm',author:state.me.name||'Auswide',at:new Date().toISOString(),text:text.slice(0,4000),attachments:[]};
   const btn=$('#ptSendExt');if(btn)btn.disabled=true;
-  try{await ptUpdate(ptBase(m)+'firm/threads/'+tid+'.json',d=>{d.id=d.id||tid;d.kind='external';d.subject=d.subject||'Conversation';d.messages=d.messages||[];if(!d.messages.some(x=>x.id===msg.id))d.messages.push(msg);},{});
-   await ptAudit('message-sent',m,tid);ta.value='';toast('Saved to MyAuswide (preview – no alert sent to the client)');}
+  try{await ptUpdate(ptBase(m)+'firm/threads.json',d=>{d.threads=Array.isArray(d.threads)?d.threads:[];let t=d.threads.find(x=>x&&String(x.id)===tid);if(!t){t={id:tid,kind:'external',subject:subj,messages:[]};d.threads.push(t);}t.kind='external';t.messages=t.messages||[];if(!t.messages.some(x=>x.id===msg.id))t.messages.push(msg);},{threads:[]},ptS(m));
+   delete ptLoadCache[m.id];await ptAudit('message-sent',m,tid);ta.value='';toast(m.demo?'Saved to MyAuswide (preview – no alert sent to the client)':'Sent to MyAuswide. The client sees it next time they open the app (no email or text is sent).');}
   finally{if(btn)btn.disabled=false;}
   ptRerender({tid});},
  async sendInt(){const m=draft;const ta=$('#ptReplyInt');const text=String(ta.value||'').trim();if(!text){ta.focus();return;}
@@ -11770,33 +12012,140 @@ const PT_CLICK={
   $('#modal').innerHTML=`<h2>Simulate a client message (preview)</h2><p class="hint">Adds a message as if ${esc(cl?cl.name:'the client')} wrote it in MyAuswide, and raises the "New message from client" system alert. Demo only.</p><textarea id="ptSimText" rows="4">Thanks Nicole – I will arrange the deposit balance today. (DEMO)</textarea><label class="mc-chk"><input type="checkbox" id="ptSimAttach"> Also upload a sample file with it (DEMO bank letter.pdf)</label><div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-pt="simGo" id="ptSimGo">Add client message</button></div>`;
   $('#modalWrap').hidden=false;},
  async simGo(){const m=draft;const text=String($('#ptSimText').value||'').trim();if(!text)return;const att=$('#ptSimAttach')&&$('#ptSimAttach').checked;closeModal();await ptSimulateClient(m,(ptCur&&ptCur.tid)||'t1',text,att?'DEMO bank letter.pdf':'');ptRerender();},
- invite(){const m=draft;const cl=(m.clients||[]).map(getContact).filter(Boolean);
-  $('#modal').innerHTML=`<div id="ptInviteBox"><h2>Invite client to MyAuswide – preview</h2><div class="errbox" id="ptInviteNote"><b>Preview only – nothing has been sent.</b> No invitation email, no guest account and no sharing change is made from this preview.</div>
-  ${cl.length?cl.map(c=>c.email?`<div class="pt-invite"><p><b>To:</b> ${esc(c.name)} &lt;${esc(c.email)}&gt;<br><b>Subject:</b> You're invited to MyAuswide – ${esc(m.number)}</p><p class="pt-invite-body">Dear ${esc(c.name)},<br><br>Auswide Conveyancing has invited you to MyAuswide, where you can message us, see progress and key dates for ${esc(m.address||'your matter')}, and send us documents.<br>You will sign in with a one-time code sent to this email address, then a code sent by text to your mobile.<br><br>Auswide Conveyancing · 02 9629 6685</p>
-   <p class="hint">When this is live (not in this preview): Microsoft 365 sends the invitation (requireSignIn). The client gets read-only access to the firm/ folder and add-only access to the client/ folder of this matter on the MyAuswide site, and nothing else.</p></div>`:`<p><b>${esc(c.name)}</b> has no email address – add one to the contact first.</p>`).join(''):'<p>No client is linked to this matter.</p>'}
+ invite(){const m=draft;const cl=(m.clients||[]).map(getContact).filter(Boolean);const me=ptFirmContact();
+  const body=c=>'Dear '+c.name+',\n\nAuswide Conveyancing has set up MyAuswide for '+(m.address||'your matter')+'. MyAuswide is our secure client app, where you can message us, see progress and key dates, read documents from us, complete your enquiry form and send us documents.\n\nOpen MyAuswide here:\n'+PT_APP_URL+'\n\nSign in with this email address ('+c.email+'). You will get a one-time code by email, then a code by text to your mobile.\n\nOn your phone you can add MyAuswide to your home screen.\n\nIf you have any questions, call us on 02 9629 6685.\n\nKind regards,\n'+me+'\nAuswide Conveyancing Pty Ltd · 02 9629 6685';
+  $('#modal').innerHTML=`<div id="ptInviteBox"><h2>Invite client to MyAuswide – draft</h2><div class="errbox" id="ptInviteNote"><b>Preview only – nothing has been sent. This is a draft.</b> Matter Manager does not send this invitation: no email, no text, no guest invitation and no sharing change. ${esc(me)} sends it herself from Outlook, after checking it.</div>
+  ${cl.length?cl.map(c=>c.email?`<div class="pt-invite" data-invite="${esc(String(c.email).toLowerCase())}"><p><b>To:</b> ${esc(c.name)} &lt;${esc(c.email)}&gt;<br><b>Subject:</b> You're invited to MyAuswide – ${esc(m.address||m.number)}</p><pre class="pt-invite-body" id="ptInviteBody" style="white-space:pre-wrap;font-family:inherit">${esc(body(c))}</pre>
+   <p><b>Client portal link:</b> <a id="ptInviteLink" href="${PT_APP_URL}" target="_blank" rel="noopener noreferrer">${PT_APP_URL}</a></p>
+   <div class="row"><button type="button" class="btn sec sm" data-pt="copyInvite" id="ptCopyInvite">Copy the draft</button><span class="hint">Copies the text so you can paste it into a new Outlook email. Nothing is sent.</span></div>
+   <p class="hint">Give the client access first (Client access > Give access and publish), so they see this matter when they sign in.</p></div>`:`<p><b>${esc(c.name)}</b> has no email address – add one to the contact first.</p>`).join(''):'<p>No client is linked to this matter.</p>'}
   <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-act="closeModal" id="ptInviteClose">Close</button></div></div>`;
   $('#modalWrap').hidden=false;},
+ async copyInvite(){const el=$('#ptInviteBody');if(!el)return;const t=el.textContent||'';try{await navigator.clipboard.writeText(t);toast('Draft copied – paste it into a new Outlook email. Nothing was sent.');}catch(e){const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast('Draft selected – press Ctrl+C to copy. Nothing was sent.');}},
+ async sendDoc(el){const m=draft;if(!m)return;const id=($('#ptSendSel')||{}).value;const pr=(document.querySelector('input[name=ptPurpose]:checked')||{}).value;
+  const d=(m.documents||[]).find(x=>x.id===id);if(!d){alert('Choose a document saved on this matter.');return;}if(!PT_PURPOSE[pr]){alert('Choose For signing or For completion.');return;}
+  if(!confirm('Put "'+d.name+'" from the matter file on MyAuswide '+PT_PURPOSE[pr].toLowerCase()+'?'+(pr==='sign'?'\n\nSigning in MyAuswide is not live yet: the client can open and read it, but cannot sign it there. No signing request is sent.':'\n\nThe client can open it and send back the completed copy.')+(m.demo?' (DEMO – local preview only.)':'')))return;
+  el.disabled=true;try{const r=await ptSendFromFile(m,id,pr);toast(r.already?'Already on MyAuswide '+PT_PURPOSE[pr].toLowerCase():(r.changed?'Changed to '+PT_PURPOSE[pr].toLowerCase():'On MyAuswide '+PT_PURPOSE[pr].toLowerCase()+': '+r.name));}
+  catch(err){console.warn('MyAuswide send',err);alert('MyAuswide: '+((err&&err.message)||err));}finally{el.disabled=false;}ptRerender();},
  async saveUpload(el){const m=draft;el.disabled=true;const x=(ptCur&&ptCur.d.clientDocs||[]).find(z=>z.path===el.dataset.path);if(!x)return;const doc=await ptCopyUpload(m,x);if(doc)toast('Saved to the matter as '+doc.name);ptRerender();},
  async shareDoc(){const m=draft;const id=$('#ptShareSel').value;const d=(m.documents||[]).find(x=>x.id===id);if(!d){alert('Choose a matter document to share.');return;}
-  if(!confirm('Share "'+d.name+'" with the client in MyAuswide? (Preview: it is copied to the mock portal only.)'))return;
-  const blob=await docBlob(d);if(blob.size>2*1024*1024){alert('The preview store only takes files up to 2 MB.');return;}
-  const r=await PtMock.putNewFile(ptBase(m)+'firm/documents/'+safeName(d.name),await blobToB64(blob),blob.type||'application/octet-stream',{by:state.me.name||''});
+  if(!ptCanWrite(m)){alert('Give the client access first (Client access > Give access and publish).');return;}
+  if(!confirm('Share "'+d.name+'" with the client in MyAuswide?'+(m.demo?' (Preview: it is copied to the mock portal only.)':' The client can open and download it.')))return;
+  const blob=await docBlob(d);if(m.demo&&blob.size>2*1024*1024){alert('The preview store only takes files up to 2 MB.');return;}
+  const r=await ptS(m).putBlob(ptBase(m)+'firm/documents/'+safeName(d.name),blob,{by:state.me.name||''});
   await ptIntUpdate(m,x=>{x.shared.push({docId:d.id,path:r.path,at:new Date().toISOString(),by:state.me.name||''});});
-  await ptAudit('share-document',m,r.name);toast('Shared with the client (preview)');ptRerender();},
+  delete ptLoadCache[m.id];await ptAudit('share-document',m,r.name);toast(m.demo?'Shared with the client (preview)':'Shared with the client on MyAuswide');ptRerender();},
  async approveUpd(el){const m=draft;await ptIntUpdate(m,d=>{const u=d.updates.find(x=>x.id===el.dataset.id);if(u&&!u.approvedBy)u.approvedBy=state.me.name||'Staff';});await ptPublish(m);ptRerender();},
  async postUpd(){const m=draft;const title=String($('#ptUpdTitle').value||'').trim(),body=String($('#ptUpdBody').value||'').trim();if(!title){alert('Give the update a title.');return;}
   const u={id:'u'+uid(),title:title.slice(0,200),body:body.slice(0,4000),at:new Date().toISOString(),postedBy:state.me.name||'',approvedBy:$('#ptUpdApprove').checked?(state.me.name||'Staff'):'',share:$('#ptUpdShare').checked};
   await ptIntUpdate(m,d=>{if(!d.updates.some(x=>x.id===u.id))d.updates.push(u);});await ptPublish(m);ptRerender();}
 };
 async function ptSimulateClient(m,tid,text,attach){
+ if(!m||!m.demo)throw new Error('Only on the DEMO matter.');
  const cl=ptClientOf(m);const at=new Date().toISOString();const id='c'+uid();
  let atts=[];if(attach){const u=await PtMock.putNewFile(ptBase(m)+'client/uploads/'+safeName(attach),ptDemoPdfB64(attach.replace(/\.pdf$/i,'')),'application/pdf',{by:cl?cl.name:'Client'});atts=[u.name];
   await ptQueueAlert(ptAlert({kind:'client-upload',matterId:ptFolder(m),text:(cl?cl.name:'The client')+' uploaded "'+u.name+'".',ref:u.path}));}
- await PtMock.putJson(ptBase(m)+'client/messages/'+tid+'/'+at.replace(/[-:.]/g,'')+'-'+uid().slice(-4)+'.json',{id,thread:tid,from:'client',author:cl?cl.name:'Client',authorId:'demo-guest-1',at,text:String(text).slice(0,4000),attachments:atts},'*new');
+ await ptUpdate(ptBase(m)+'client/threads.json',d=>{d.threads=Array.isArray(d.threads)?d.threads:[];let t=d.threads.find(x=>x&&String(x.id)===tid);if(!t){t={id:tid,messages:[]};d.threads.push(t);}
+  t.messages=(t.messages||[]).concat([{id,thread:tid,from:'client',author:cl?cl.name:'Client',authorEmail:cl&&cl.email?String(cl.email).toLowerCase():'',at,text:String(text).slice(0,4000),attachments:atts}]);},{threads:[]},PtMock);
  await ptAudit('message-received',m,tid);
  await ptQueueAlert(ptAlert({kind:'client-message',matterId:ptFolder(m),text:(cl?cl.name:'The client')+' sent a new message in MyAuswide.',ref:id}));
  await ptPrepare();ptUpdateNav();return id;
 }
+/* DEMO: the client saves / sends the enquiry form - the same file and PDF the Worker writes for a real client */
+async function ptSimulateForm(m,status,formId){
+ if(!m||!m.demo)throw new Error('Only on the DEMO matter.');const fid=PT_FORMS[formId]?formId:ptFormFor(m.type);if(!fid)return null;const st=status||'submitted';
+ const cl=ptClientOf(m);const at=new Date().toISOString();
+ await ptUpdate(ptBase(m)+'client/forms/'+fid+'-questionnaire.json',d=>{Object.assign(d,{formId:fid,title:PT_FORMS[fid],status:st,step:1,answers:Object.assign({},d.answers||{},{p1_name:cl?cl.name:'DEMO Client',note:'DEMO answers – sample only'}),savedBy:cl&&cl.email?String(cl.email).toLowerCase():'',savedAt:at});if(st==='submitted')Object.assign(d,{submittedAt:at,dated:new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',day:'numeric',month:'long',year:'numeric'}).format(new Date()),docName:PT_FORMS[fid]+'.pdf'});},{},PtMock);
+ if(st==='submitted'){const u=await PtMock.putNewFile(ptBase(m)+'client/uploads/'+PT_FORMS[fid]+'.pdf',ptDemoPdfB64('DEMO '+PT_FORMS[fid]),'application/pdf',{by:cl?cl.name:'Client'});
+  await ptQueueAlert(ptAlert({kind:'client-upload',matterId:ptFolder(m),text:'Client submitted the questionnaire "'+u.name+'". Open it from the matter documents.',ref:u.path}));}
+ await ptPrepare();ptUpdateNav();return fid;
+}
+/* give the matter's clients access on the site + publish + record mobiles with the gate (live) - no email, text or invite */
+async function ptGrantAccess(m){
+ m=getMatter(m.id)||m;const live=!m.demo&&PT_LIVE.on;if(!m.demo&&!live)throw new Error('MyAuswide is not set up yet.');
+ const S=ptS(m),base=ptBase(m),f=ptFolder(m);
+ if(!PT_MID.test(f))throw new Error('The matter number "'+f+'" cannot be used as a MyAuswide folder (letters, numbers, dot, dash or underscore only).');
+ const cl=(m.clients||[]).map(getContact).filter(c=>c&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(c.email||'').trim()));
+ if(!cl.length)throw new Error('Add an email address to the client contact first. MyAuswide sign-in uses the client’s email.');
+ const list=cl.map(c=>({email:String(c.email).trim().toLowerCase(),name:String(c.name||'').slice(0,80)}));
+ await ptUpdate(base+'access.json',d=>{d.clients=Array.isArray(d.clients)?d.clients:[];list.forEach(x=>{const e=d.clients.find(y=>String(y.email||'').toLowerCase()===x.email);if(e)e.name=x.name;else d.clients.push(x);});},{clients:[]},S);
+ for(const x of list)await ptUpdate('Clients/'+ptSafe(x.email)+'.json',d=>{d.matters=Array.isArray(d.matters)?d.matters:[];if(d.matters.indexOf(f)<0)d.matters.push(f);},{matters:[]},S);
+ if(!m.demo){const saved=await mutateRec('matters',m.id,x=>{x.portal=Object.assign({},x.portal||{},{folder:f,clients:list.map(y=>y.email),grantedAt:Date.now(),by:(state.me&&state.me.name)||''});delete x.portal.removedAt;});ptSyncDraft(saved);m=saved;}
+ await ptPublish(m);
+ const mob=[];
+ for(const c of cl){const email=String(c.email).trim().toLowerCase();const mobile=ptAuMobile(ptMobileOf(c));
+  if(!mobile){mob.push({email,ok:false,why:'no Australian mobile on the contact'});continue;}
+  if(live){try{const j=await ptGate('PUT','/v1/admin/phone',{email,mobile,matterId:f});mob.push({email,ok:true,masked:j.maskedMobile||ptMask(mobile)});}catch(e){mob.push({email,ok:false,why:String((e&&e.message)||e).slice(0,120)});}}
+  else{await ptUpdate('worker/phones.json',d=>{d.phones=d.phones||{};d.phones[email]={masked:ptMask(mobile),matterId:f,at:new Date().toISOString()};},{phones:{}},PtMock);mob.push({email,ok:true,masked:ptMask(mobile),demo:true});}}
+ await ptIntUpdate(m,d=>{d.access={clients:list.map(y=>y.email),grantedAt:new Date().toISOString(),by:(state.me&&state.me.name)||''};d.mobiles=mob;});
+ await ptAudit('access-given',m,list.length+' client(s)');
+ await ptNote(m,'MyAuswide – access given to '+list.map(x=>x.name||x.email).join(', ')+' and the matter published. Mobile for the text code: '+mob.map(x=>x.ok?'recorded':'not recorded ('+x.why+')').join(', ')+'. No email, text or invitation was sent.');
+ delete ptLoadCache[m.id];return {list,mob};
+}
+async function ptRemoveAccess(m){
+ m=getMatter(m.id)||m;if(!ptCanWrite(m))throw new Error('MyAuswide is not set up yet.');const S=ptS(m),base=ptBase(m),f=ptFolder(m);
+ const a=await S.getJson(base+'access.json');const emails=((a&&a.data.clients)||[]).map(x=>String(x.email||'').toLowerCase()).filter(Boolean);
+ await ptUpdate(base+'access.json',d=>{d.clients=[];},{clients:[]},S);
+ const phoneFail=[];
+ for(const e of emails){const left=await ptUpdate('Clients/'+ptSafe(e)+'.json',d=>{d.matters=(Array.isArray(d.matters)?d.matters:[]).filter(x=>x!==f);},{matters:[]},S);
+  if(!left.matters.length){if(m.demo)await ptUpdate('worker/phones.json',d=>{d.phones=d.phones||{};delete d.phones[e];},{phones:{}},PtMock);else{try{await ptGate('DELETE','/v1/admin/phone',{email:e});}catch(err){phoneFail.push(e);}}}}
+ await ptIntUpdate(m,d=>{d.access={clients:[],removedAt:new Date().toISOString(),by:(state.me&&state.me.name)||''};d.mobiles=[];});
+ if(!m.demo){const saved=await mutateRec('matters',m.id,x=>{if(x.portal){x.portal.clients=[];x.portal.removedAt=Date.now();}});ptSyncDraft(saved);}
+ await ptAudit('access-removed',m,emails.length+' client(s)');
+ await ptNote(m,'MyAuswide – access removed for '+emails.length+' client(s). Their copies of shared items stay on the MyAuswide site until deleted there.'+(phoneFail.length?' The mobile could not be removed from the sign-in service for '+phoneFail.length+' client(s).':''));
+ delete ptLoadCache[m.id];return {emails,phoneFail};
+}
+/* terms of engagement -> the client's MyAuswide documents ("From Auswide"). Signing in MyAuswide is NOT live: no signing request. */
+async function ptPlaceTerms(m,key){
+ m=getMatter(m.id)||m;if(!ptCanWrite(m))throw new Error('Give the client access first (Client access > Give access and publish).');
+ const tp=ptTermsPrec(m,key);if(!tp)throw new Error('There are no terms of engagement for '+(m.type||'this kind of')+' matters.');
+ /* 2.10.16: only the copy generated onto this matter (with the client's names and details) - never a blank precedent */
+ const src=ptTermsDoc(m,tp.key);
+ if(!src)throw new Error('No terms of engagement have been generated on this matter yet. Generate "'+tp.t.name+'" under Documents & letters first. Nothing blank was put on MyAuswide.');
+ const pdf=await ptDocPdf(m,src);
+ const put=await ptS(m).putBlob(ptBase(m)+'firm/documents/'+pdf.name,pdf.blob,{by:(state.me&&state.me.name)||''});
+ await ptIntUpdate(m,d=>{d.terms={key:tp.key,docName:put.name,path:put.path,docId:src.id,source:src.name,placedAt:new Date().toISOString(),by:(state.me&&state.me.name)||'',precedent:tp.p?tp.p.name:'',signing:'not live',missing:[]};d.termsBy=d.termsBy||{};d.termsBy[tp.key]=d.terms;d.shared.push({docId:src.id,path:put.path,at:new Date().toISOString(),by:(state.me&&state.me.name)||'',terms:true,purpose:'sign'});});
+ await ptAudit('terms-placed',m,put.name);
+ await ptNote(m,'MyAuswide – terms of engagement "'+src.name+'" from the matter file placed on MyAuswide as "'+put.name+'" for signing. Signing in MyAuswide is not live yet: the client can open and read it only. No signing request was sent.');
+ delete ptLoadCache[m.id];return {name:put.name,path:put.path,missing:[],source:src.name};
+}
+/* staff choice -> MyAuswide: save the choice, place the ticked terms (any refusal is reported, nothing half-made), publish offeredForms/offeredTerms */
+async function ptPutChosen(m,choice){
+ m=getMatter(m.id)||m;if(!ptCanWrite(m))throw new Error('Give the client access first (Client access > Give access and publish).');
+ const acc=await ptS(m).getJson(ptBase(m)+'access.json');if(!((acc&&acc.data&&acc.data.clients)||[]).length)throw new Error('Give the client access first (Client access > Give access and publish).');
+ const forms=PT_FORM_ORDER.filter(x=>(choice.forms||[]).indexOf(x)>=0);const terms=ptTermsChoices(m).filter(k=>(choice.terms||[]).indexOf(k)>=0);
+ const by=(state.me&&state.me.name)||'';
+ await ptIntUpdate(m,d=>{d.offer={forms,terms,setAt:new Date().toISOString(),by};});
+ const r0=await ptStaffIO(m).getJson(ptIntPath(m));const int=ptIntFix(r0?r0.data:ptIntBlank(m),m);
+ const placed=[],kept=[],failed=[];
+ for(const k of terms){if(ptTermsPlaced(int,k)){kept.push(PT_TERMS[k].name);continue;}
+  try{const r=await ptPlaceTerms(m,k);placed.push(r.name);}catch(e){failed.push(PT_TERMS[k].name+': '+((e&&e.message)||e));}}
+ await ptPublish(m);
+ await ptAudit('offer-set',m,'forms='+forms.join(',')+'; terms='+terms.join(','));
+ await ptNote(m,'MyAuswide – staff chose what the client gets: '+(forms.length?forms.map(x=>PT_FORM_LABEL[x]+' ('+PT_FORMS[x]+')').join(', '):'no enquiry form')+'; '+(terms.length?'terms of engagement '+terms.map(k=>PT_TERMS[k].name).join(', '):'no terms of engagement')+'.'+(failed.length?' Not put on MyAuswide: '+failed.join(' | '):'')+' Signing in MyAuswide is not live yet: no signing request was sent.');
+ delete ptLoadCache[m.id];return {forms,terms,placed,kept,failed};
+}
+Object.assign(PT_CLICK,{
+ async grant(el){const m=draft;if(!m)return;const cl=(m.clients||[]).map(getContact).filter(c=>c&&c.email);
+  if(!cl.length){alert('Add an email address to the client contact first. MyAuswide sign-in uses the client’s email.');return;}
+  if(!confirm('Give '+cl.map(c=>c.name+' <'+c.email+'>').join(', ')+' access to this matter on MyAuswide and publish what is ticked to share?'+(m.demo?' (DEMO – local preview only.)':'\n\nNo email, text or invitation is sent. Their mobile is recorded with the sign-in service for the text code.')))return;
+  el.disabled=true;try{const r=await ptGrantAccess(m);const bad=r.mob.filter(x=>!x.ok);toast('Access given'+(bad.length?' – mobile not recorded for '+bad.length+' client(s)':''));}finally{el.disabled=false;}ptRerender();},
+ async revoke(el){const m=draft;if(!m)return;if(!confirm('Remove MyAuswide access for this matter? The clients will no longer see it.'))return;
+  el.disabled=true;try{await ptRemoveAccess(m);toast('MyAuswide access removed');}finally{el.disabled=false;}ptRerender();},
+ async putChosen(el){const m=draft;if(!m)return;const forms=Array.from(document.querySelectorAll('[data-offer-form]')).filter(x=>x.checked).map(x=>x.dataset.offerForm);const terms=Array.from(document.querySelectorAll('[data-offer-terms]')).filter(x=>x.checked).map(x=>x.dataset.offerTerms);
+  const list=forms.map(x=>'• '+PT_FORM_LABEL[x]+' ('+PT_FORMS[x]+')').concat(terms.map(k=>'• Terms of engagement: '+PT_TERMS[k].name+'.pdf')).join('\n');
+  if(!confirm('Put these on MyAuswide for the client?\n\n'+(list||'(nothing ticked)')+(forms.length?'':'\n\nNo enquiry form is ticked, so the client will not see one.')+'\n\nSigning in MyAuswide is not live yet, so no signing request is sent.'+(m.demo?' (DEMO – local preview only.)':'')))return;
+  el.disabled=true;try{const r=await ptPutChosen(m,{forms,terms});toast('On MyAuswide: '+(r.forms.map(x=>PT_FORM_LABEL[x]).concat(r.placed.length||r.kept.length?['terms']:[]).join(', ')||'choice saved'));
+   if(r.failed.length)alert('MyAuswide: the choice was saved, but these terms were NOT put on MyAuswide:\n\n'+r.failed.join('\n\n'));}
+  catch(err){console.warn('MyAuswide choice',err);alert('MyAuswide: '+((err&&err.message)||err));}finally{el.disabled=false;}ptRerender();},
+ async termsFresh(el){const m=draft;if(!m)return;const tp=ptTermsPrec(m,el.dataset.key);if(!tp)return;
+  if(!confirm('Put a fresh copy of "'+tp.t.name+'.pdf" on MyAuswide for the client to read?\n\nSigning in MyAuswide is not live yet, so no signing request is sent.'+(m.demo?' (DEMO – local preview only.)':'')))return;
+  el.disabled=true;try{const r=await ptPlaceTerms(m,tp.key);await ptPublish(m);toast('Terms on MyAuswide: '+r.name);}catch(err){console.warn('MyAuswide terms',err);alert('MyAuswide: '+((err&&err.message)||err));}finally{el.disabled=false;}ptRerender();},
+ async terms(el){const m=draft;if(!m)return;const tp=ptTermsPrec(m);if(!tp)return;
+  if(!confirm('Put "'+tp.t.name+'.pdf" on MyAuswide for the client to read?\n\nSigning in MyAuswide is not live yet, so no signing request is sent.'+(m.demo?' (DEMO – local preview only.)':'')))return;
+  el.disabled=true;try{const r=await ptPlaceTerms(m);toast('Terms on MyAuswide: '+r.name+(m.demo&&r.missing.length?' (DEMO copy)':''));}catch(err){console.warn('MyAuswide terms',err);alert('MyAuswide: '+((err&&err.message)||err));}finally{el.disabled=false;}ptRerender();},
+ async simForm(el){const m=draft;if(!m||!m.demo)return;el.disabled=true;await ptSimulateForm(m,'submitted',el.dataset.form);ptRerender();}
+});
 document.addEventListener('click',function(e){const el=e.target.closest&&e.target.closest('[data-pt]');if(!el)return;const f=PT_CLICK[el.dataset.pt];if(!f)return;e.preventDefault();
  Promise.resolve(f(el,e)).catch(err=>{console.error(err);alert('MyAuswide: '+(err&&err.message||err));});});
 document.addEventListener('change',function(e){const t=e.target;if(!t||!t.closest)return;
@@ -11854,7 +12203,7 @@ function ptLogDocx(m,month,entries){
  zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900"/></w:sectPr></w:body></w:document>');
  return zip.generate({type:'blob',mimeType:DOCX_MIME,compression:'DEFLATE'});
 }
-function ptSyncDraft(saved){if(draft&&saved&&draft.id===saved.id){['documents','fileNotes','folder'].forEach(k=>{if(saved[k]!==undefined){draft[k]=clone(saved[k]);if(draftBase)draftBase[k]=clone(saved[k]);}});}}
+function ptSyncDraft(saved){if(draft&&saved&&draft.id===saved.id){['documents','fileNotes','folder','portal'].forEach(k=>{if(saved[k]!==undefined){draft[k]=clone(saved[k]);if(draftBase)draftBase[k]=clone(saved[k]);}});}}
 async function ptWriteLog(m,month,entries){
  const cur=getMatter(m.id)||m;const name=ptLogName(cur,month);const folder=matterFolder(cur);
  const old=(cur.documents||[]).find(z=>z.ptLog===month);const path=old&&old.path||folder+'/MyAuswide/'+name;
@@ -11874,7 +12223,7 @@ async function ptCopyUpload(m,x){
  await ptIntUpdate(m,d=>{mine=false;if(!d.received[x.path]){d.received[x.path]={pending:true,by:me,at:new Date().toISOString()};mine=true;}});
  if(!mine)return null;
  try{
-  const blob=await PtMock.getFile(x.path);if(!blob)throw new Error('upload not readable');
+  const blob=await ptS(m).getFile(x.path);if(!blob)throw new Error('upload not readable');
   const cloud=state.mode==='cloud';const cur=getMatter(m.id);
   const doc=await addMatterFile(m.id,cloud?x.name:fsUniqueLocalName(cur,x.name),blob,'MyAuswide upload',cloud?{subfolder:'MyAuswide/Client uploads',noOverwrite:true,ptUpload:x.path}:{ptUpload:x.path});
   await ptIntUpdate(m,d=>{d.received[x.path]={docId:doc.id,name:doc.name,at:new Date().toISOString(),by:me};});
@@ -11893,6 +12242,11 @@ async function ptRecordMatterNow(m){
  if(all.some(e=>!have.has(e.k))){const out=await ptIntUpdate(m,x=>{x.record=x.record||[];const h=new Set(x.record.map(e=>e.k));all.forEach(e=>{if(!h.has(e.k)){x.record.push(e);h.add(e.k);}});});rec=out.record;}
  /* client uploads -> matter (once) */
  for(const x of d.clientDocs){if(!(d.int.received||{})[x.path]){try{await ptCopyUpload(m,x);}catch(e){console.warn('MyAuswide upload copy',e);}}}
+ /* enquiry form answers -> the matter (once per submission): answers kept on the staff side, one file note; the PDF arrives as a client upload */
+ for(const fid of Object.keys(d.forms||{})){const f=d.forms[fid];if(!f||f.status!=='submitted')continue;const k=fid+':'+(f.submittedAt||f.savedAt||'');
+  if(((d.int.forms||{})[fid]||{}).k===k)continue;
+  await ptIntUpdate(m,x=>{x.forms=x.forms||{};x.forms[fid]={k,title:PT_FORMS[fid]||f.title||fid,status:'submitted',submittedAt:f.submittedAt||f.savedAt||'',savedBy:f.savedBy||'',signerName:f.signerName||'',dated:f.dated||'',docName:f.docName||'',answers:f.answers||{},recordedAt:new Date().toISOString()};});
+  const saved=await mutateRec('matters',m.id,z=>{z.fileNotes=z.fileNotes||[];if(!z.fileNotes.some(n=>n.ptForm===k))z.fileNotes.push({id:uid(),at:Date.now(),by:PT_REC_BY,ptForm:k,text:'MyAuswide – the client sent the enquiry form "'+(PT_FORMS[fid]||fid)+'"'+(f.submittedAt?' on '+fmtStamp(Date.parse(f.submittedAt)):'')+'. The answers are kept with the matter\'s MyAuswide record and the signed PDF is saved in MyAuswide/Client uploads.'});});ptSyncDraft(saved);}
  /* one log per month; rewrite only when the ledger has more than the file */
  const byMonth={};rec.slice().sort((a,b)=>ptTime(a)-ptTime(b)||(a.k<b.k?-1:1)).forEach(e=>{(byMonth[ptSydMonth(e.at)]=byMonth[ptSydMonth(e.at)]||[]).push(e);});
  for(const mo of Object.keys(byMonth)){const cur=getMatter(m.id);const doc=(cur.documents||[]).find(z=>z.ptLog===mo);const list=byMonth[mo];
@@ -11906,8 +12260,28 @@ async function ptRecordMatterNow(m){
  return rec.length;
 }
 const ptDocCount={};
-async function ptRecordAll(){for(const m of ptMattersWithData()){if(getMatter(m.id))await ptRecordMatter(m);}}
+let ptLiveRecAt=0;
+async function ptRecordAll(force){const liveDue=PT_LIVE.on&&(force||Date.now()-ptLiveRecAt>60000);if(liveDue)ptLiveRecAt=Date.now();
+ for(const m of await ptMattersWithData()){if(!getMatter(m.id))continue;if(!m.demo&&!liveDue)continue;try{await ptRecordMatter(m);}catch(e){console.warn('MyAuswide record',e);}}}
 window.AWMM_PT={store:PtMock,hook:PT_HOOK,stats:PT_STATS,prepare:()=>ptPrepare({seed:true}),sync:()=>ptPrepare(),drain:ptDrain,allItems:ptAllItems,loadMatter:ptLoadMatter,alert:ptAlert,queueAlert:ptQueueAlert,simulateClient:ptSimulateClient,recordAll:ptRecordAll,recordMatter:ptRecordMatter,logDocx:ptLogDocx,fileB64:async(id)=>{const m=draft||{};const d=((getMatter(m.id)||m).documents||[]).find(x=>x.id===id)||(state.matters||[]).flatMap(x=>x.documents||[]).find(x=>x.id===id);return d?blobToB64(await docBlob(d)):null;},audit:ptAuditRows,publish:ptPublish,updateNav:ptUpdateNav,paths:{base:ptBase,internal:ptIntPath,queue:PT_QUEUE,unlinked:PT_UNLINKED}};
+/* ---- Settings > MyAuswide client site (kept in this browser, per company) ---- */
+function ptCfgCardHtml(){const c=ptCfg();return '<div class="card" id="ptCfgCard"><h2>MyAuswide client site</h2>'+
+ '<p class="hint">On unless you switch it off here. Real matters use MyAuswide only in shared (Microsoft 365) mode, when the sign-in service is open and the MyAuswide site answers; otherwise they show “MyAuswide is not set up yet” and nothing is written or sent. Kept in this browser.</p>'+
+ '<label class="mc-chk"><input type="checkbox" id="ptCfgOn"'+(c.on?' checked':'')+'> Use MyAuswide on real matters</label>'+
+ '<div class="fgrid"><div class="span2"><label class="f" for="ptCfgSite">MyAuswide SharePoint site</label><input type="text" id="ptCfgSite" value="'+esc(c.siteUrl)+'"></div>'+
+ '<div><label class="f" for="ptCfgGate">Sign-in service</label><input type="text" id="ptCfgGate" value="'+esc(c.gateUrl)+'"></div>'+
+ '<div><label class="f" for="ptCfgApp">Client app address</label><input type="text" id="ptCfgApp" value="'+esc(c.appUrl)+'"></div></div>'+
+ '<div class="row" style="margin-top:8px"><button type="button" class="btn" id="btnPtCfgSave">Save</button><button type="button" class="btn sec" id="btnPtCfgCheck">Check connection</button><span class="hint" id="ptCfgMsg"></span></div></div>';}
+if(typeof viewSettingsBody==='function'){const ptOrigSettings=viewSettingsBody;viewSettingsBody=function(){ptOrigSettings.apply(this,arguments);const after=$('#precDefCard')||$('#companiesCard');if(after&&!$('#ptCfgCard'))after.insertAdjacentHTML('afterend',ptCfgCardHtml());};}
+document.addEventListener('click',async function(e){const id=e.target&&e.target.id;if(id!=='btnPtCfgSave'&&id!=='btnPtCfgCheck')return;
+ const msg=t=>{const x=$('#ptCfgMsg');if(x)x.textContent=t;};
+ if(id==='btnPtCfgSave'){const v={on:$('#ptCfgOn').checked,siteUrl:$('#ptCfgSite').value.trim(),gateUrl:$('#ptCfgGate').value.trim(),appUrl:$('#ptCfgApp').value.trim()};
+  if([v.siteUrl,v.gateUrl,v.appUrl].some(u=>u&&!/^https:\/\/\S+$/i.test(u))){msg('Addresses must start with https://');return;}
+  LS.set('portal.'+state.company,v);Object.assign(PT_LIVE,{on:false,at:0,driveId:null,why:''});msg('Saved.');toast('MyAuswide settings saved');
+  if(v.on){const on=await ptCheckLive(true);msg(on?'Saved. MyAuswide is connected.':'Saved. Not connected yet: '+PT_LIVE.why);}return;}
+ const on=await ptCheckLive(true);msg(on?'Connected: the sign-in service is open and the MyAuswide site answers.':'Not connected: '+PT_LIVE.why);});
+Object.assign(window.AWMM_PT,{live:PT_LIVE,cfg:ptCfg,checkLive:ptCheckLive,site:PtSite,staff:PtStaff,grant:ptGrantAccess,revoke:ptRemoveAccess,terms:ptPlaceTerms,termsInfo:ptTermsPrec,putChosen:ptPutChosen,sendFromFile:ptSendFromFile,termsDoc:ptTermsDoc,sentDocs:ptSentDocsOut,appUrl:PT_APP_URL,offeredForms:ptOfferedForms,offerTicks:ptOfferTicks,termsChoices:ptTermsChoices,simulateForm:ptSimulateForm,formFor:ptFormFor,drainLive:ptDrainLive,loadCache:ptLoadCache,
+ /* used by the automated tests to add TEST records */ testApi:{saveRec,blankMatter,uid,putFile:(p,b64,type)=>STORE.putFile(p,b64ToBlob(b64,type)),DOCX_MIME}});
 /* ================= Print to Auswide Matter Manager (AC-20, PREVIEW) =================
    (a) In-app: every Print in Matter Manager (matter summary, telephone message, merge field list, Ctrl+P on a matter) first asks:
        "Print on paper / PDF (browser)" or "Save to matter as PDF". Saving picks the matter, folder and file name, builds a real PDF
@@ -12566,7 +12940,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.13-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.14-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
