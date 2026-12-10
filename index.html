@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.20-pwa">
+<meta name="awmm-version" content="2.10.21-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1221,6 +1221,17 @@ body.sg-open{overflow:hidden}
 .incl-item.on{background:var(--greenbg);border-color:#b7dcc6}
 .badge.incl-auto{background:var(--amberbg);color:var(--amber);font-size:11px;padding:1px 6px}
 #noteTimelineSec .mx-tl{max-height:none}
+/* ---- Address suggestions (preview): small drop-down under an address box ---- */
+.adrs-box{position:fixed;z-index:9000;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(20,40,75,.18);overflow-y:auto;font-size:13px;color:var(--ink)}
+.adrs-box[hidden]{display:none}
+.adrs-opt{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;cursor:pointer;border-bottom:1px solid #f0f2f6}
+.adrs-opt:hover,.adrs-opt.on{background:#eef3fb}
+.adrs-opt.on{outline:2px solid var(--blue);outline-offset:-2px}
+.adrs-main{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adrs-sub{color:var(--muted);white-space:nowrap;flex:none}
+.adrs-note{padding:7px 10px;color:var(--muted);font-style:italic}
+.adrs-foot{padding:5px 10px;font-size:11px;line-height:1.35;color:var(--muted);background:#f7f9fc;white-space:normal}
+@media print{.adrs-box{display:none!important}}
 
 </style>
 </head>
@@ -7443,6 +7454,248 @@ if(typeof matterContactCardHtml==='function'){
  };
 }
 
+/* ================= Address suggestions (PREVIEW, 10 Dec 2026) =================
+   Nicole (t309u): "when an address in Matter Manager needs to be typed in, when it is starting to be typed, it will automatically
+   bring up addresses it could be to pick from."
+   WHAT IT DOES: as an address is typed (3+ characters, after a short pause) a small list of matching Australian addresses appears under the
+   box. Click one, or use the arrow keys and Enter, to fill it in. Where the screen has separate street / suburb / state / postcode boxes
+   (property card, future address) they are filled from the pick. Typing the address yourself always still works; if the lookup is slow,
+   offline or fails, nothing changes and nothing is blocked.
+   DATA SOURCE (free, no key, no sign-up): NSW Spatial Services "Geocoded Addressing Theme" public ArcGIS service
+   (portal.spatial.nsw.gov.au) - the NSW address point data behind the official NSW address database (CC BY 3.0 AU, (c) Spatial Services).
+   Outside NSW, or when that has no match, Photon (photon.komoot.io, OpenStreetMap data, free, built for search-as-you-type) is asked instead.
+   PRIVACY: only the address text being typed is sent (no names, matter numbers, cookies or referrer). Nothing is stored by the app.
+   TURN OFF: localStorage 'awmm.addrSuggest' = 'off'.
+   Hooks in with ONE document-level listener set; no other file calls into this one. */
+(function(){
+'use strict';
+var NSW_BASE='https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Geocoded_Addressing_Theme/FeatureServer';
+var PHOTON='https://photon.komoot.io/api/';
+var MIN_CHARS=3,DEBOUNCE=350,TIMEOUT=8000,MAX_NSW=8,MAX_OSM=5;
+var SEL='#fAddress,#fOtherSidePostal,#ppAddress,#ppStreet,#cAddress,#cFutStreet,.coAddress,.coStreet,#invCAddr';
+var ABBR={ST:'STREET',RD:'ROAD',AVE:'AVENUE',AV:'AVENUE',DR:'DRIVE',CRES:'CRESCENT',CR:'CRESCENT',PL:'PLACE',CT:'COURT',HWY:'HIGHWAY',PDE:'PARADE',LN:'LANE',BLVD:'BOULEVARD',CL:'CLOSE',TCE:'TERRACE',CCT:'CIRCUIT',ESP:'ESPLANADE',GR:'GROVE',WY:'WAY',SQ:'SQUARE',RDG:'RIDGE',PKWY:'PARKWAY',FWY:'FREEWAY'};
+var STATES={'new south wales':'NSW','victoria':'VIC','queensland':'QLD','south australia':'SA','western australia':'WA','tasmania':'TAS','northern territory':'NT','australian capital territory':'ACT'};
+var detCache={},resCache={},fails=[],pausedUntil=0;
+var cur=null,setting=false,timer=0,seq=0,ctrl=null,box=null,poll=0;
+
+/* Browsers driven by the automatic tests (navigator.webdriver) never call the live services unless a test opts in with window.__AWMM_ADDR_TEST. */
+function enabled(){if(navigator.webdriver&&!window.__AWMM_ADDR_TEST)return false;try{return localStorage.getItem('awmm.addrSuggest')!=='off';}catch(e){return true;}}
+function tc(s){return String(s||'').toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g,function(m,a,b){return a+b.toUpperCase();}).replace(/\b([od])'([a-z])/gi,function(m,a,b){return a.toUpperCase()+"'"+b.toUpperCase();}).replace(/\bMc([a-z])/g,function(m,c){return 'Mc'+c.toUpperCase();}).replace(/(\d)(St|Nd|Rd|Th)\b/g,function(m,d,x){return d+x.toLowerCase();});}
+function esc2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function qs(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(o[k]);}).join('&');}
+function fire(el,t){el.dispatchEvent(new Event(t,{bubbles:true}));}
+function setVal(el,v){if(!el)return;setting=true;try{el.value=v;fire(el,'input');fire(el,'change');}finally{setting=false;}}
+function setSel(el,v){if(!el||!v)return;var ok=false;for(var i=0;i<el.options.length;i++){if(el.options[i].value===v||el.options[i].text===v){ok=true;break;}}if(ok)setVal(el,v);}
+
+/* ---- turning what was typed into a search ---- */
+var POBOX=/^\s*(po\s*box|p\.o\.?\s*box|gpo|locked\s*bag|private\s*bag|care\s*of|c\/-|c\/o|attn|attention)\b/i;
+function nswNorm(raw){
+ var s=String(raw||'').toUpperCase().replace(/[%_\\\[\]]/g,' ').replace(/,/g,' ').replace(/\s+/g,' ').trim();
+ s=s.replace(/\s+(NSW|N\.S\.W\.?|NEW SOUTH WALES)(\s+\d{4})?$/,'');
+ if(/^\S+\s.*\s\d{4}$/.test(s)&&s.split(' ').length>=3)s=s.replace(/\s+\d{4}$/,'');
+ s=s.replace(/^(?:UNIT|APT|APARTMENT|FLAT|SHOP|SUITE|U)\s*(\d+[A-Z]?)\s*(?:\/|-|\s)\s*(?=\d)/,'$1/').replace(/\s*\/\s*/g,'/');
+ if(!/^\d/.test(s))return null;
+ if(!/[A-Z]{2}/.test(s.replace(/^\S+\s?/,'')))return null;
+ return s;
+}
+/* One plain prefix search per spelling (the service is fast for a single LIKE 'text%' and very slow if two are joined with OR).
+   "12 Sample St" also asks for "12 Sample Street"; "7 Sample Rd" also asks for "7 Sample Road". */
+function nswWheres(s){
+ var toks=s.split(' '),last=-1,i;
+ for(i=toks.length-1;i>=1;i--){if(ABBR[toks[i]]){last=i;break;}}
+ var lk=function(v){return "address LIKE '"+v.replace(/'/g,"''")+"%'";};
+ if(last<0)return [lk(s)];
+ var t=toks.slice();t[last]=ABBR[toks[last]];var full=t.join(' ');
+ if(last===toks.length-1&&ABBR[toks[last]].indexOf(toks[last])===0)return [lk(s)];
+ return [lk(s),lk(full)];
+}
+function interstate(raw){var s=String(raw||'');return /\b(VIC|QLD|SA|WA|TAS|NT|ACT|VICTORIA|QUEENSLAND|TASMANIA)\b/i.test(s)||/(^|\s)(3\d{3}|[4-7]\d{3}|0[89]\d{2}|26(0\d|1[0-8])|29(0\d|1\d|20))\s*$/.test(s)&&/\D\s+\S*$/.test(s);}
+function splitUnit(raw){var m=/^\s*(?:(?:unit|apt|apartment|flat|shop|suite|u)\s*)?(\d+[a-z]?)\s*\/\s*(\d.*)$/i.exec(raw);return m?{unit:m[1].toUpperCase(),rest:m[2]}:{unit:'',rest:String(raw||'')};}
+
+/* ---- the two lookups ---- */
+function jfetch(url,signal){
+ var c=new AbortController(),t=setTimeout(function(){c.abort();},TIMEOUT);
+ if(signal){if(signal.aborted)c.abort();else signal.addEventListener('abort',function(){c.abort();});}
+ return fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer',mode:'cors',cache:'default'}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();},function(e){clearTimeout(t);throw e;});
+}
+function nswSearch(s,signal){
+ var one=function(w){return jfetch(NSW_BASE+'/1/query?'+qs({where:w,outFields:'address,addressstringoid',returnGeometry:'false',resultRecordCount:String(MAX_NSW),f:'json'}),signal).then(function(j){if(j.error)throw new Error('service');return j.features||[];});};
+ var all=nswWheres(s).map(function(w){return one(w).then(function(f){return {ok:true,f:f};},function(e){return {ok:false,e:e};});});
+ return Promise.all(all).then(function(rs){
+  var okc=rs.filter(function(r){return r.ok;});if(!okc.length)throw rs[0].e||new Error('service');
+  var seen={},out=[];okc.forEach(function(r){r.f.forEach(function(f){var a=f.attributes||{};if(!a.address||seen[a.addressstringoid])return;seen[a.addressstringoid]=1;out.push({src:'nsw',id:a.addressstringoid,raw:a.address});});});
+  out.sort(function(a,b){return a.raw<b.raw?-1:a.raw>b.raw?1:0;});return out.slice(0,MAX_NSW);});
+}
+var DET_FIELDS='msoid,unitnumberprefix,unitnumber,unitnumbersuffix,housenumberfirstprefix,housenumberfirst,housenumberfirstsuffix,housenumbersecondprefix,housenumbersecond,housenumbersecondsuffix,roadname,roadtype,roadsuffix,suburbname,postcode';
+function jn(){var o='';for(var i=0;i<arguments.length;i++){var x=arguments[i];if(x!==null&&x!==undefined&&x!=='')o+=String(x);}return o;}
+function comp(a){
+ var unit=jn(a.unitnumberprefix,a.unitnumber,a.unitnumbersuffix),no=jn(a.housenumberfirstprefix,a.housenumberfirst,a.housenumberfirstsuffix),no2=jn(a.housenumbersecondprefix,a.housenumbersecond,a.housenumbersecondsuffix);
+ if(no2)no+='-'+no2;
+ var street=tc([a.roadname,a.roadtype,a.roadsuffix].filter(Boolean).join(' '));
+ var pc=a.postcode?('0000'+a.postcode).slice(-4):'';
+ return {unit:unit,no:no,street:street,suburb:tc(a.suburbname),state:'NSW',postcode:pc};
+}
+function nswDetails(ids,signal){
+ var need=ids.filter(function(i){return i!=null&&!detCache[i];});if(!need.length)return Promise.resolve();
+ return jfetch(NSW_BASE+'/3/query?'+qs({where:'msoid IN ('+need.map(function(i){return parseInt(i,10);}).join(',')+')',outFields:DET_FIELDS,returnGeometry:'false',f:'json'}),signal).then(function(j){
+  if(j.error)throw new Error('service');(j.features||[]).forEach(function(f){var a=f.attributes||{};if(a.msoid!=null)detCache[a.msoid]=comp(a);});});
+}
+function osmSearch(raw,signal){
+ var u=splitUnit(raw);
+ return jfetch(PHOTON+'?'+qs({q:u.rest.replace(/\s+/g,' ').trim(),limit:'8',lang:'en',bbox:'112.9,-43.8,153.7,-9.0'}),signal).then(function(j){
+  var seen={},out=[];(j.features||[]).forEach(function(f){var p=f.properties||{};
+   if(p.countrycode&&p.countrycode!=='AU')return;
+   var street=p.street||(p.osm_key==='highway'?p.name:'');if(!street)return;
+   var no=p.housenumber?String(p.housenumber):'';var suburb=p.district||p.locality||p.city||p.county||'';
+   var st=STATES[String(p.state||'').toLowerCase()]||p.state||'';
+   var c={unit:u.unit,no:no,street:street,suburb:suburb,state:st,postcode:p.postcode?String(p.postcode):''};
+   var l=line1Of(c)+'|'+c.suburb+'|'+c.postcode;if(seen[l])return;seen[l]=1;
+   var hay=(line1Of(c)+' '+c.suburb+' '+c.state+' '+c.postcode).toUpperCase(),words=u.rest.toUpperCase().replace(/,/g,' ').split(/\s+/).filter(Boolean),miss=0;
+   words.forEach(function(w){if(hay.indexOf(w)<0&&!(ABBR[w]&&hay.indexOf(ABBR[w])>=0))miss++;});
+   out.push({src:'osm',c:c,miss:miss});});
+  out=out.map(function(o,i){o.i=i;return o;}).sort(function(a,b){return a.miss-b.miss||a.i-b.i;});
+  if(out.length&&out[0].miss===0)out=out.filter(function(o){return o.miss===0;});
+  return out.slice(0,MAX_OSM);});
+}
+function line1Of(c){var n=(c.unit&&c.no?c.unit+'/'+c.no:c.no||c.unit||'');return [n,c.street].filter(Boolean).join(' ');}
+function lineOf(c){var l2=[c.suburb,c.state,c.postcode].filter(Boolean).join(' ');return [line1Of(c),l2].filter(Boolean).join(', ');}
+
+/* ---- what the typed box means ---- */
+function textFor(el){
+ var v=String(el.value||'').trim();
+ if(el.id==='ppStreet'){var no=($('#ppStreetNo')||{}).value||'',un=($('#ppUnit')||{}).value||'';no=String(no).trim();un=String(un).trim();if(!no)return '';return (un?un+'/':'')+no+' '+v;}
+ return v;
+}
+function kindOf(el){if(el.id==='ppAddress'||el.id==='ppStreet')return 'prop';if(el.id==='cFutStreet')return 'split';return 'line';}
+
+/* ---- the drop-down ---- */
+function ensureBox(){
+ if(box&&box.isConnected)return box;
+ box=document.createElement('div');box.id='adrsBox';box.className='adrs-box';box.setAttribute('role','listbox');box.hidden=true;
+ box.addEventListener('mousedown',function(e){e.preventDefault();});
+ box.addEventListener('click',function(e){var o=e.target.closest&&e.target.closest('.adrs-opt');if(o&&cur)pick(parseInt(o.getAttribute('data-i'),10));});
+ document.body.appendChild(box);return box;
+}
+function place(){
+ if(!cur||!box||box.hidden)return;
+ if(!cur.el.isConnected){close();return;}
+ var r=cur.el.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
+ var w=Math.min(Math.max(r.width,300),vw-16),left=Math.max(8,Math.min(r.left,vw-w-8));
+ box.style.width=w+'px';box.style.left=left+'px';
+ var below=vh-r.bottom-8,above=r.top-8,h=box.offsetHeight||200;
+ if(below<Math.min(h,220)&&above>below){box.style.top='';box.style.bottom=(vh-r.top+2)+'px';box.style.maxHeight=Math.min(280,above)+'px';}
+ else{box.style.bottom='';box.style.top=(r.bottom+2)+'px';box.style.maxHeight=Math.min(280,Math.max(120,below))+'px';}
+}
+function itemText(it){
+ var c=it.c;
+ if(c){return {main:[line1Of(c),c.suburb].filter(Boolean).join(', '),sub:[c.state,c.postcode].filter(Boolean).join(' ')+(it.src==='osm'?' · OpenStreetMap':'')};}
+ return {main:tc(it.raw),sub:''};
+}
+function render(note){
+ if(!cur)return;var b=ensureBox();var items=cur.items;
+ var hasOsm=items.some(function(i){return i.src==='osm';}),hasNsw=items.some(function(i){return i.src==='nsw';});
+ var h=items.map(function(it,i){var t=itemText(it);return '<div class="adrs-opt'+(i===cur.active?' on':'')+'" role="option" id="adrsO'+i+'" data-i="'+i+'" aria-selected="'+(i===cur.active)+'"><span class="adrs-main">'+esc2(t.main)+'</span><span class="adrs-sub">'+esc2(t.sub)+'</span></div>';}).join('');
+ if(note)h+='<div class="adrs-note">'+esc2(note)+'</div>';
+ if(items.length)h+='<div class="adrs-foot">'+(hasNsw?'NSW addresses: © Spatial Services. ':'')+(hasOsm?(hasNsw?'Other: ':'')+'© OpenStreetMap contributors. ':'')+'Suggestions only – you can type the address yourself.</div>';
+ if(!h){close();return;}
+ b.innerHTML=h;b.hidden=false;b.setAttribute('aria-label','Address suggestions');
+ cur.el.setAttribute('aria-expanded','true');cur.el.setAttribute('aria-controls','adrsBox');
+ if(cur.active>=0)cur.el.setAttribute('aria-activedescendant','adrsO'+cur.active);else cur.el.removeAttribute('aria-activedescendant');
+ place();
+ clearInterval(poll);poll=setInterval(function(){if(!cur||!cur.el.isConnected)close();},500);
+}
+function close(){
+ clearTimeout(timer);clearInterval(poll);seq++;try{ctrl&&ctrl.abort();}catch(e){}
+ if(box)box.hidden=true;
+ if(cur&&cur.el){cur.el.setAttribute('aria-expanded','false');cur.el.removeAttribute('aria-activedescendant');}
+ cur=null;
+}
+function move(d){
+ if(!cur||!cur.items.length)return;var n=cur.items.length;cur.active=cur.active<0?(d>0?0:n-1):(cur.active+d+n)%n;
+ Array.prototype.forEach.call(box.querySelectorAll('.adrs-opt'),function(o,i){var on=i===cur.active;o.classList.toggle('on',on);o.setAttribute('aria-selected',on);if(on&&o.scrollIntoView)o.scrollIntoView({block:'nearest'});});
+ cur.el.setAttribute('aria-activedescendant','adrsO'+cur.active);
+}
+
+/* ---- picking ---- */
+function fill(el,c){
+ var k=kindOf(el);
+ if(k==='prop'){
+  var set=function(id,v){var e=$('#'+id);if(e)setVal(e,v);};
+  set('ppUnit',c.unit||'');set('ppStreetNo',c.no||'');set('ppStreet',c.street||'');set('ppSuburb',c.suburb||'');
+  setSel($('#ppState'),c.state);set('ppPostcode',c.postcode||'');
+  var a=$('#ppAddress');if(a){setVal(a,lineOf(c));a.dataset.auto='1';}
+ }else if(k==='split'){
+  setVal($('#cFutStreet'),line1Of(c));setVal($('#cFutSuburb'),c.suburb||'');setSel($('#cFutState'),c.state);setVal($('#cFutPostcode'),c.postcode||'');
+ }else setVal(el,lineOf(c));
+ try{el.focus();var n=el.value.length;if(el.setSelectionRange&&k!=='prop')el.setSelectionRange(n,n);}catch(e){}
+}
+function pick(i){
+ if(!cur||i<0||i>=cur.items.length)return;var it=cur.items[i],el=cur.el;
+ var done=function(c){close();fill(el,c);};
+ if(it.c)return done(it.c);
+ if(detCache[it.id])return done(detCache[it.id]);
+ var c2=new AbortController();setTimeout(function(){try{c2.abort();}catch(e){}},4000);
+ nswDetails([it.id],c2.signal).then(function(){done(detCache[it.id]||{street:tc(it.raw)});},function(){done({street:tc(it.raw)});});
+}
+
+/* ---- running a lookup ---- */
+function note(m){if(cur){render(m);}}
+function failed(){var n=Date.now();fails.push(n);fails=fails.filter(function(t){return n-t<60000;});if(fails.length>=4)pausedUntil=n+120000;}
+function go(el){
+ if(!el.isConnected||document.activeElement!==el)return;
+ var raw=textFor(el);
+ if(raw.length<MIN_CHARS||POBOX.test(raw)||!enabled()||navigator.onLine===false||Date.now()<pausedUntil){close();return;}
+ var my=++seq;try{ctrl&&ctrl.abort();}catch(e){}ctrl=new AbortController();var signal=ctrl.signal;
+ var key=raw.toUpperCase();
+ if(!cur||cur.el!==el)cur={el:el,items:[],active:-1};else cur.active=-1;
+ if(resCache[key]&&Date.now()-resCache[key].t<300000){cur.items=resCache[key].items;if(cur.items.length)render();else close();return;}
+ var live=function(){return my===seq&&cur&&cur.el===el;};
+ var s=nswNorm(raw),useNsw=!!s&&!interstate(raw),osmWanted=!useNsw;
+ var finish=function(items,msg){if(!live())return;cur.items=items;cur.active=-1;if(items.length||msg){resCache[key]={t:Date.now(),items:items};render(msg);}else close();};
+ var doOsm=function(prior,nswFailed){
+  if(raw.length<4){finish(prior);return;}
+  osmSearch(raw,signal).then(function(o){fails=[];finish(prior.concat(o));},function(e){if(!live())return;failed();finish(prior,(nswFailed||!useNsw)&&!prior.length?'Address lookup is not available right now – type the address as usual.':'');});
+ };
+ if(!useNsw){doOsm([],false);return;}
+ nswSearch(s,signal).then(function(items){
+  if(!live())return;fails=[];
+  if(!items.length){doOsm([],false);return;}
+  cur.items=items;cur.active=-1;resCache[key]={t:Date.now(),items:items};render();
+  nswDetails(items.map(function(i){return i.id;}),signal).then(function(){if(!live())return;items.forEach(function(it){if(detCache[it.id])it.c=detCache[it.id];});render();},function(){});
+ },function(e){if(!live())return;failed();doOsm([],true);});
+}
+
+/* ---- events ---- */
+function isTarget(el){return !!(el&&el.matches&&el.tagName==='INPUT'&&el.matches(SEL));}
+document.addEventListener('focusin',function(e){var el=e.target;if(!isTarget(el))return;
+ if(el.getAttribute('autocomplete')!=='off')el.setAttribute('autocomplete','off');
+ if(!el.getAttribute('role')){el.setAttribute('role','combobox');el.setAttribute('aria-autocomplete','list');el.setAttribute('aria-expanded','false');}
+});
+document.addEventListener('input',function(e){
+ var el=e.target;if(setting||!isTarget(el)||document.activeElement!==el)return;
+ clearTimeout(timer);
+ if(textFor(el).length<MIN_CHARS){close();return;}
+ timer=setTimeout(function(){go(el);},DEBOUNCE);
+});
+document.addEventListener('keydown',function(e){
+ var el=e.target;if(!isTarget(el))return;
+ var open=cur&&cur.el===el&&box&&!box.hidden;
+ if(e.key==='ArrowDown'||e.key==='Down'){
+  if(open){e.preventDefault();move(1);}
+  else if(textFor(el).length>=MIN_CHARS&&!e.altKey){clearTimeout(timer);go(el);}
+ }else if(open){
+  if(e.key==='ArrowUp'||e.key==='Up'){e.preventDefault();move(-1);}
+  else if(e.key==='Enter'&&cur.active>=0){e.preventDefault();e.stopPropagation();pick(cur.active);}
+  else if(e.key==='Escape'||e.key==='Esc'){e.preventDefault();e.stopPropagation();close();}
+  else if(e.key==='Tab')close();
+ }
+},true);
+document.addEventListener('focusout',function(e){if(!cur||e.target!==cur.el)return;setTimeout(function(){if(cur&&document.activeElement!==cur.el)close();},120);});
+document.addEventListener('mousedown',function(e){if(cur&&box&&!box.contains(e.target)&&e.target!==cur.el)close();},true);
+window.addEventListener('resize',place);
+document.addEventListener('scroll',function(e){if(box&&e.target===box)return;place();},true);
+window.AWMM_ADDR={version:1,nswNorm:nswNorm,nswWheres:nswWheres,interstate:interstate,close:close,selector:SEL};
+})();
 /* ================= Settings / backup / shared storage ================= */
 function integ(){return Object.assign({psEnabled:false,psKey:'',psSecret:'',psBase:'https://public.pleasesign.com.au',psAnchor:'Signature',psApp:'https://secure.pleasesign.com.au/login',itEnabled:false,itKey:'',itBase:'https://stagesearch.infotrack.com.au',itApp:'https://search.infotrack.com.au/',itIntake:'https://search.infotrack.com.au/app/portal/intake/auswide-conveyancing-pty-ltd'},LS.get('integ.'+state.company,state.company==='c1'?LS.get('integ',{}):{}));}
 function saveIntegLS(ig){LS.set('integ.'+state.company,ig);}
@@ -15566,7 +15819,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.20-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.21-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';

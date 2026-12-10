@@ -1212,6 +1212,17 @@ body.sg-open{overflow:hidden}
 .incl-item.on{background:var(--greenbg);border-color:#b7dcc6}
 .badge.incl-auto{background:var(--amberbg);color:var(--amber);font-size:11px;padding:1px 6px}
 #noteTimelineSec .mx-tl{max-height:none}
+/* ---- Address suggestions (preview): small drop-down under an address box ---- */
+.adrs-box{position:fixed;z-index:9000;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(20,40,75,.18);overflow-y:auto;font-size:13px;color:var(--ink)}
+.adrs-box[hidden]{display:none}
+.adrs-opt{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;cursor:pointer;border-bottom:1px solid #f0f2f6}
+.adrs-opt:hover,.adrs-opt.on{background:#eef3fb}
+.adrs-opt.on{outline:2px solid var(--blue);outline-offset:-2px}
+.adrs-main{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adrs-sub{color:var(--muted);white-space:nowrap;flex:none}
+.adrs-note{padding:7px 10px;color:var(--muted);font-style:italic}
+.adrs-foot{padding:5px 10px;font-size:11px;line-height:1.35;color:var(--muted);background:#f7f9fc;white-space:normal}
+@media print{.adrs-box{display:none!important}}
 
 body{background:#fff}
 #wpApp{padding:12px 14px;max-width:520px}
