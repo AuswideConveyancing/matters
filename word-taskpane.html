@@ -1255,6 +1255,21 @@ tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
 
 .ambox{background:var(--amberbg);color:var(--amber);border:1px solid #f1d9a0;border-radius:8px;padding:8px 12px;font-size:13.5px;margin:8px 0}.ambox .hint{color:var(--amber)}.errbox .btn.sm{margin-left:6px}.hzstat a{white-space:nowrap}
 
+/* Council card on the matter file (preview, based on 2.10.20) */
+.cc-sug{margin-top:6px;padding:6px 8px;border:1px dashed #d9a441;border-radius:6px;background:#fff9ec}
+.cc-sugrow+.cc-sugrow{margin-top:6px;border-top:1px solid #f0e0b8;padding-top:6px}
+.cc-sugbtns{margin-top:4px;gap:6px}
+.cc-diff{color:#8a5a00}
+.cc-pick .cc-all{display:block;margin:6px 0;font-size:.92em}
+.cc-picklist{list-style:none;margin:6px 0;padding:0;max-height:46vh;overflow:auto;border:1px solid #d3d9e2;border-radius:6px}
+.cc-picklist li{border-bottom:1px solid #e6ebf3}
+.cc-picklist li:last-child{border-bottom:0}
+.cc-pickitem{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;cursor:pointer;font:inherit;color:inherit}
+.cc-pickitem:hover,.cc-pickitem:focus{background:#eef3fb}
+.cc-pn{font-weight:600}
+.cc-ps{display:block;font-size:.88em}
+.cc-pickfoot{margin-top:10px}
+
 body{background:#fff}
 #wpApp{padding:12px 14px;max-width:520px}
 #wpApp h1{font-size:17px;margin:0 0 8px}
@@ -2412,10 +2427,10 @@ const SB_NORM={};Object.keys(SMOKEBALL_MAP).forEach(k=>SB_NORM[k.toLowerCase().r
 function sbLookup(code){return SB_NORM[String(code).trim().toLowerCase().replace(/\s+/g,' ').replace(/[\u2018\u2019]/g,"'")]||null;}
 
 /* ================= Merge engines ================= */
-function mergeText(tpl,vals,html){const missing=new Set();const out=String(tpl||'').replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g,(_,k)=>{if(isImgMark(vals[k]))return '';if(vals[k]!=null)return html?esc(vals[k]):vals[k];missing.add(k);return html?'<mark class="miss">'+esc(MISS_OPEN+k+MISS_CLOSE)+'</mark>':MISS_OPEN+k+MISS_CLOSE;});return {text:out,missing:[...missing]};}
+function mergeText(tpl,vals,html){const missing=new Set();const out=String(tpl||'').replace(/\{\{\s*([A-Za-z0-9_.]+)\s*\}\}/g,(_,k)=>{if(isImgMark(vals[k]))return '';if(vals[k]!=null)return html?esc(vals[k]):vals[k];missing.add(k);return html?'<mark class="miss">'+esc(MISS_OPEN+k+MISS_CLOSE)+'</mark>':MISS_OPEN+k+MISS_CLOSE;});return {text:out,missing:[...missing]};}
 const DOCX_PARTS=/^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/;
 function docxText(zip){let t='';Object.keys(zip.files).filter(n=>DOCX_PARTS.test(n)).forEach(n=>{t+=zip.file(n).asText().replace(/<w:p[ >]/g,'\n$&').replace(/<w:tab\/>/g,'\t').replace(/<[^>]+>/g,'')+'\n';});return t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&apos;/g,"'");}
-function docxFields(buf){const zip=new PizZip(buf);const t=docxText(zip);const f=new Set();(t.match(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));const sb=new Set();(t.match(/\[\[[^\]]+\]\]/g)||[]).forEach(x=>sb.add(x.slice(2,-2)));const cond=new Set();(t.match(/\{\{\s*[#^]\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>cond.add(x.replace(/[{}\s#^]/g,'')));return {fields:[...f],smokeball:[...sb],conditional:[...cond]};}
+function docxFields(buf){const zip=new PizZip(buf);const t=docxText(zip);const f=new Set();(t.match(/\{\{\s*[A-Za-z0-9_.]+\s*\}\}/g)||[]).forEach(x=>f.add(x.replace(/[{}\s]/g,'')));const sb=new Set();(t.match(/\[\[[^\]]+\]\]/g)||[]).forEach(x=>sb.add(x.slice(2,-2)));const cond=new Set();(t.match(/\{\{\s*[#^]\s*[A-Za-z0-9_]+\s*\}\}/g)||[]).forEach(x=>cond.add(x.replace(/[{}\s#^]/g,'')));return {fields:[...f],smokeball:[...sb],conditional:[...cond]};}
 const RPR_AFTER=['w:u','w:effect','w:bdr','w:shd','w:fitText','w:vertAlign','w:rtl','w:cs','w:em','w:lang','w:eastAsianLayout','w:specVanish','w:oMath'];
 function highlightRPr(rPr){let r=rPr?rPr.replace(/<w:highlight[^>]*\/>/g,''):'<w:rPr></w:rPr>';const hl='<w:highlight w:val="yellow"/>';let pos=-1;for(const t of RPR_AFTER){const i=r.search(new RegExp('<'+t+'[ />]'));if(i>=0&&(pos<0||i<pos))pos=i;}if(pos<0)pos=r.lastIndexOf('</w:rPr>');return r.slice(0,pos)+hl+r.slice(pos);}
 function highlightMissing(xml){
@@ -3347,6 +3362,305 @@ document.addEventListener('click',function(e){
 },true);
 
 window.AWMM_PL={plGo,plApply,plPath:()=>plPath,plAddDocx,plMoveTo,plAskName,plNameTaken,plTouch,plCreatedBy,plModifiedBy};
+/* ================= Council card on the matter file (PREVIEW, based on 2.10.20-pwa) =================
+   Nicole (t322u): "Matter Manager should have a council file card under Info Purchaser, Matter Type .... and conveyancing details at the side".
+   Adds a "Council" row to the left-hand Matter details list, straight after Property and before Conveyancing details.
+   The row links ONE council contact (m.council = contact id), like Agent (m.agent) and Lender (m.lender).
+   Pick from the Council contacts (search box) or the built-in NSW council list (NSW_COUNCILS, 2.10.17), or add a new Council contact.
+   A council guessed from the typed Council box (Property details) or from the property suburb is shown as a SUGGESTION only:
+   nothing is linked until staff press "Use this council". Nothing is ever overwritten automatically.
+   Merge fields: {{council.name}} {{council.phone}} {{council.email}} {{council.address}} {{council.postal_address}} {{council.website}} and the
+   underscore copies {{council_phone}} {{council_address}} {{council_postal_address}} {{council_website}} (for the Word add-in's field list).
+   {{council_name}} and {{council_email}} keep their old behaviour; they only fall back to the linked council when they would otherwise be blank.
+   Self-contained: wraps mxDetailsHtml; no other file is edited except the one-line hooks listed in the merge kit. */
+(function(){
+'use strict';
+if(typeof window==='undefined')return;
+const W=window;
+
+
+/* ---------- helpers ---------- */
+function ccNorm(s){return String(s||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'');}
+function ccBuiltins(){try{return (typeof NSW_COUNCILS!=='undefined'&&NSW_COUNCILS&&NSW_COUNCILS.items)||[];}catch(e){return [];}}
+function ccBuiltinById(id){return ccBuiltins().find(b=>b.id===id)||null;}
+function ccBuiltinForContact(c){
+ if(!c)return null;const L=ccBuiltins();
+ let b=L.find(x=>x.id===c.id);if(b)return b;
+ const n=ccNorm(c.name);if(!n)return null;
+ return L.find(x=>ccNorm(x.name)===n||ccNorm(x.official)===n)||null;
+}
+/* council address in the built-in list: "street\nsuburb STATE postcode[\nPostal: ...]". Contacts keep it as one text. */
+function ccSplitAddress(addr){
+ const lines=String(addr||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const pi=lines.findIndex(l=>/^postal:/i.test(l));
+ if(pi<0)return {street:lines.join(', '),postal:''};
+ return {street:lines.slice(0,pi).join(', '),postal:lines.slice(pi).join(', ').replace(/^postal:\s*/i,'')};
+}
+function ccWebsiteOf(c){
+ if(!c)return '';
+ if(c.website)return String(c.website).trim();
+ const m=/^\s*Website:\s*(\S+)/mi.exec(String(c.notes||''));if(m)return m[1].trim();
+ const b=ccBuiltinForContact(c);return b&&b.website?b.website:'';
+}
+function ccIsCouncilContact(c){return !!c&&(c.category==='Council'||/^council-nsw-/.test(c.id||'')||/\bcouncil\b/i.test(c.name||''));}
+
+/* the council linked on the matter, as display details */
+function ccLinked(m){
+ const id=m&&m.council;if(!id)return null;
+ const c=typeof getContact==='function'?getContact(id):null;
+ if(c){const a=ccSplitAddress(c.address);return {id:c.id,contact:c,name:c.name||'',phone:c.phone||c.mobile||'',email:c.email||'',street:a.street,postal:a.postal,website:ccWebsiteOf(c),missing:false};}
+ const b=ccBuiltinById(id);
+ if(b){const a=ccSplitAddress(b.address);return {id:b.id,contact:null,builtin:b,name:b.name,phone:b.phone||'',email:b.email||'',street:a.street,postal:a.postal,website:b.website||'',missing:false,notInContacts:true};}
+ return {id,contact:null,name:'',missing:true};
+}
+
+/* ---------- suburb from the property ---------- */
+function ccSuburbOf(m){
+ const p=(m&&m.property)||{};
+ if(String(p.suburb||'').trim())return String(p.suburb).trim();
+ const a=String((m&&m.address)||'').replace(/^\s*demo\s*[–-]\s*/i,'');
+ let x=/,\s*([A-Za-z][A-Za-z' .-]*?)\s*,?\s+(?:NSW|New South Wales)\b/i.exec(a);
+ if(x)return x[1].trim();
+ x=/,\s*([A-Za-z][A-Za-z' .-]*?)\s*,?\s+\d{4}\s*$/.exec(a);
+ if(x)return x[1].trim();
+ return '';
+}
+/* the place part of a council name: "The Hills Shire Council" -> "hills"; "City of Parramatta Council" -> "parramatta" */
+function ccCore(name){
+ let s=String(name||'').toLowerCase().replace(/\(.*?\)/g,' ');
+ s=s.replace(/^\s*city of\s+/,'').replace(/^\s*the\s+/,'');
+ s=s.replace(/\s+(city|shire|municipal|regional)?\s*council\s*$/,'');
+ return s.replace(/[^a-z0-9]+/g,' ').trim();
+}
+function ccSubNorm(s){return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim();}
+
+/* suggestions: [{kind:'contact'|'builtin', id, name, why}] – never applied by themselves */
+function ccSuggestions(m){
+ const out=[],seen=new Set();
+ const linked=m&&m.council;
+ const add=(kind,id,name,why)=>{const k=ccNorm(name);if(!k||seen.has(k))return;seen.add(k);out.push({kind,id,name,why});};
+ const contacts=(typeof state!=='undefined'&&state.contacts)||[];
+ const councilContacts=contacts.filter(c=>c.category==='Council');
+ /* 1. the Council box typed in Property details / Property & Contract */
+ const typed=String((m&&m.councilName)||'').trim();
+ if(typed){
+  const tn=ccNorm(typed),tc=ccCore(typed);
+  councilContacts.forEach(c=>{if(ccNorm(c.name)===tn||(tc&&ccCore(c.name)===tc))add('contact',c.id,c.name,'matches the Council box in Property details ("'+typed+'")');});
+  ccBuiltins().forEach(b=>{if(ccNorm(b.name)===tn||ccNorm(b.official)===tn||(tc&&ccCore(b.name)===tc)){const c=councilContacts.find(x=>x.id===b.id)||councilContacts.find(x=>ccNorm(x.name)===ccNorm(b.name));if(c)add('contact',c.id,c.name,'matches the Council box in Property details ("'+typed+'")');else add('builtin',b.id,b.name,'matches the Council box in Property details ("'+typed+'")');}});
+ }
+ /* 2. property suburb is the place name of a council (e.g. suburb Parramatta -> City of Parramatta Council) */
+ const sub=ccSubNorm(ccSuburbOf(m));
+ if(sub){
+  const hitB=ccBuiltins().filter(b=>ccCore(b.name)===sub);
+  hitB.forEach(b=>{const c=councilContacts.find(x=>x.id===b.id)||councilContacts.find(x=>ccNorm(x.name)===ccNorm(b.name));
+   if(c)add('contact',c.id,c.name,'the property suburb is '+ccSuburbOf(m));else add('builtin',b.id,b.name,'the property suburb is '+ccSuburbOf(m));});
+  if(!hitB.length)councilContacts.forEach(c=>{if(ccCore(c.name)===sub)add('contact',c.id,c.name,'the property suburb is '+ccSuburbOf(m));});
+ }
+ return out.filter(s=>!(linked&&(s.id===linked)));
+}
+function ccSugKey(s){return s.kind+':'+s.id;}
+function ccVisibleSuggestions(m){
+ if(!m||m.council)return [];
+ const dis=new Set((m.councilSuggestDismissed||[]));
+ return ccSuggestions(m).filter(s=>!dis.has(ccSugKey(s)));
+}
+
+/* ---------- side row ---------- */
+function ccKv(label,val){return typeof mxKv==='function'?mxKv(label,val):'<div class="mx-kv"><span class="k">'+esc(label)+'</span><span class="v">'+(val||'<span class="hint">—</span>')+'</span></div>';}
+function ccTel(n){return n?'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,''))+'">'+esc(n)+'</a>':'';}
+function ccMail(e){return e?'<a href="mailto:'+esc(e)+'">'+esc(e)+'</a>':'';}
+function ccWeb(u){const s=String(u||'').trim();if(!s)return '';const href=/^https?:\/\//i.test(s)?s:'https://'+s;return '<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(s.replace(/^https?:\/\//i,''))+'</a>';}
+function ccAddrHtml(s){return s?esc(s).replace(/\n/g,'<br>'):'';}
+function ccSuggestHtml(m){
+ const sug=ccVisibleSuggestions(m);if(!sug.length)return '';
+ return '<div class="cc-sug" id="ccSuggest">'+sug.slice(0,2).map(s=>'<div class="cc-sugrow"><span class="badge amber">Suggestion</span> <b>'+esc(s.name)+'</b> <span class="hint">– '+esc(s.why)+'. Not linked until you press Use.</span>'
+  +'<div class="row cc-sugbtns"><button type="button" class="btn sm" data-cc="useSug" data-kind="'+esc(s.kind)+'" data-id="'+esc(s.id)+'">Use this council</button>'
+  +'<button type="button" class="btn sec sm" data-cc="dismissSug" data-kind="'+esc(s.kind)+'" data-id="'+esc(s.id)+'">No thanks</button></div></div>').join('')+'</div>';
+}
+function ccRowHtml(m){
+ if(typeof mxRow!=='function')return '';
+ const L=ccLinked(m);
+ const preview=L?(L.missing?'Contact not found':L.name):'Not linked';
+ let body='';
+ if(L&&!L.missing){
+  body+='<button type="button" class="btn sm mx-pop" data-cc="pick" id="ccChangeBtn">Change council</button> ';
+  if(L.contact)body+='<button type="button" class="btn sm sec mx-pop" data-act="mxContact" data-id="'+esc(L.contact.id)+'" id="ccOpenBtn">Open contact card</button> ';
+  body+=ccKv('Name',L.contact?'<button type="button" class="w-open" data-act="mxContact" data-id="'+esc(L.contact.id)+'">'+esc(L.name)+'</button>':esc(L.name))
+   +ccKv('Phone',ccTel(L.phone))+ccKv('Email',ccMail(L.email))+ccKv('Address',ccAddrHtml(L.street))
+   +(L.postal?ccKv('Postal address',esc(L.postal)):'')+(L.website?ccKv('Website',ccWeb(L.website)):'');
+  if(L.notInContacts)body+='<div class="hint" id="ccNotInContacts">From the built-in NSW council list. It is not a contact card in this address book yet.</div>';
+  const typed=String(m.councilName||'').trim();
+  if(typed&&ccNorm(typed)!==ccNorm(L.name))body+='<div class="hint cc-diff" id="ccNameDiff">The Council box in Property details says "'+esc(typed)+'". Letters using {{council_name}} use that box.</div>';
+  body+='<div class="row" style="margin-top:4px"><button type="button" class="w-open mx-edit" data-cc="unlink" id="ccUnlinkBtn">Unlink council</button></div>';
+ }else if(L&&L.missing){
+  body+='<div class="hint">The linked council contact is not in the address book (it may have been deleted).</div><button type="button" class="btn sm mx-pop" data-cc="pick" id="ccChangeBtn">Choose council</button> <button type="button" class="w-open mx-edit" data-cc="unlink">Unlink</button>';
+ }else{
+  body+='<button type="button" class="btn sm mx-pop" data-cc="pick" id="ccPickBtn">Choose council</button>'
+   +ccSuggestHtml(m)
+   +(String(m.councilName||'').trim()?'<div class="hint">Council box in Property details: '+esc(m.councilName)+'</div>':'');
+ }
+ return mxRow('council','Council','',preview,body);
+}
+if(typeof mxDetailsHtml==='function'){
+ const _mxDetailsHtml=mxDetailsHtml;
+ mxDetailsHtml=function(m){
+  const html=_mxDetailsHtml(m);
+  try{
+   const row=ccRowHtml(m);if(!row)return html;
+   const i=html.indexOf('<details class="mx-row" data-mxrow="conv"');
+   if(i>=0)return html.slice(0,i)+row+html.slice(i);
+   const j=html.lastIndexOf('</section>');
+   return j>=0?html.slice(0,j)+row+html.slice(j):html+row;
+  }catch(e){console.warn('council card',e);return html;}
+ };
+}
+function ccRefresh(){try{if(typeof mxRefreshLive==='function')mxRefreshLive();}catch(e){}}
+
+/* ---------- saving the link ---------- */
+async function ccSetCouncil(id,note){
+ const m=(typeof draft!=='undefined'&&draft&&draft.id)?draft:null;if(!m)return;
+ const mid=m.id;
+ if(typeof mcSave==='function'){await mcSave({council:id||''},null,note||'');}
+ else{const saved=await mutateRec('matters',mid,x=>{x.council=id||'';if(note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note});}});
+  if(draft&&draft.id===mid){draft.council=id||'';if(draftBase)draftBase.council=id||'';}}
+ ccRefresh();
+}
+async function ccDismiss(kind,id){
+ const m=(typeof draft!=='undefined'&&draft&&draft.id)?draft:null;if(!m)return;
+ const key=kind+':'+id;const list=(m.councilSuggestDismissed||[]).slice();if(!list.includes(key))list.push(key);
+ if(typeof mcSave==='function')await mcSave({councilSuggestDismissed:list},null,'');
+ ccRefresh();
+}
+/* built-in council chosen but not a contact yet: add it as a Council contact (same record as Settings > Council contacts) */
+async function ccEnsureContact(kind,id){
+ if(kind==='contact'){const c=getContact(id);if(c)return c;}
+ let c=getContact(id);if(c)return c;
+ const b=ccBuiltinById(id);if(!b)return null;
+ const byName=(state.contacts||[]).find(x=>x.category==='Council'&&(ccNorm(x.name)===ccNorm(b.name)||ccNorm(x.name)===ccNorm(b.official)));
+ if(byName)return byName;
+ if(typeof councilRecord!=='function')return null;
+ const rec=councilRecord(b);
+ await saveRec('contacts',rec,{isNew:true});
+ return getContact(rec.id)||rec;
+}
+
+/* ---------- picker pop-up ---------- */
+let ccPickQ='',ccPickAll=false;
+function ccPickList(){
+ const q=ccNorm(ccPickQ);
+ const contacts=(state.contacts||[]);
+ const rows=[];const seenNames=new Set();
+ contacts.filter(c=>ccPickAll||c.category==='Council').forEach(c=>{rows.push({kind:'contact',id:c.id,name:c.name,sub:[c.category!=='Council'?c.category:'',c.phone||c.mobile||'',c.email||''].filter(Boolean).join(' · '),council:c.category==='Council'});seenNames.add(ccNorm(c.name));});
+ ccBuiltins().forEach(b=>{
+  if(contacts.some(c=>c.id===b.id)||seenNames.has(ccNorm(b.name))||seenNames.has(ccNorm(b.official)))return;
+  rows.push({kind:'builtin',id:b.id,name:b.name,sub:['NSW council list (not a contact yet)',b.phone||'',b.email||''].filter(Boolean).join(' · '),council:true});
+ });
+ const m=(typeof draft!=='undefined')?draft:null;
+ const sugIds=new Set(m?ccSuggestions(m).map(s=>s.id):[]);
+ const f=rows.filter(r=>!q||ccNorm(r.name).includes(q)||ccNorm(r.sub).includes(q));
+ f.sort((a,b)=>((sugIds.has(b.id)?1:0)-(sugIds.has(a.id)?1:0))||((b.council?1:0)-(a.council?1:0))||a.name.localeCompare(b.name));
+ return {rows:f,sugIds};
+}
+function ccPickListHtml(){
+ const {rows,sugIds}=ccPickList();
+ if(!rows.length)return '<p class="hint" id="ccPickNone">No council matches. Try part of the name, or press "+ New council contact".</p>';
+ return '<ul class="cc-picklist" id="ccPickList">'+rows.slice(0,200).map(r=>'<li><button type="button" class="cc-pickitem" data-cc="choose" data-kind="'+esc(r.kind)+'" data-id="'+esc(r.id)+'"><span class="cc-pn">'+esc(r.name)+'</span>'
+  +(sugIds.has(r.id)?' <span class="badge amber">Suggested</span>':'')+(r.sub?'<span class="cc-ps hint">'+esc(r.sub)+'</span>':'')+'</button></li>').join('')+'</ul>'
+  +(rows.length>200?'<p class="hint">Showing the first 200. Type more of the name to narrow the list.</p>':'');
+}
+function ccOpenPicker(){
+ const m=(typeof draft!=='undefined'&&draft&&draft.id)?draft:null;if(!m)return;
+ ccPickQ='';ccPickAll=false;
+ const L=ccLinked(m);
+ $('#modal').innerHTML='<div class="cc-pick" id="ccPick"><h2>Council for this file</h2>'
+  +'<p class="hint">'+esc(m.number||'')+(m.address?' · '+esc(m.address):'')+(L&&L.name?' · now: '+esc(L.name):'')+'</p>'
+  +'<label class="f" for="ccPickSearch">Search councils</label><input type="search" id="ccPickSearch" placeholder="Type part of the council name, e.g. Hills" autocomplete="off">'
+  +'<label class="cc-all"><input type="checkbox" id="ccPickAll"> Show contacts of every category</label>'
+  +'<div id="ccPickBody">'+ccPickListHtml()+'</div>'
+  +'<div class="row cc-pickfoot"><button type="button" class="btn sec sm" data-cc="new" id="ccNewBtn">+ New council contact</button><span class="spacer"></span><button type="button" class="btn sec" data-cc="close" id="ccPickClose">Close</button></div></div>';
+ $('#modalWrap').hidden=false;
+ const s=$('#ccPickSearch');if(s)setTimeout(()=>{try{s.focus();}catch(e){}},0);
+}
+function ccPickRefreshList(){const b=document.getElementById('ccPickBody');if(b)b.innerHTML=ccPickListHtml();}
+
+async function ccChoose(kind,id){
+ const c=await ccEnsureContact(kind,id);
+ if(!c){alert('That council could not be found.');return;}
+ closeModal();
+ await ccSetCouncil(c.id,'Council linked: '+c.name+'.');
+ toast('Council: '+c.name);
+}
+
+/* new Council contact: uses the normal contact window; linked to this file once saved */
+/* new Council contact: uses the normal contact window (category Council); linked to this file once it is saved and the matter is saved too */
+let ccAwaitNew=false,ccPrevCouncil='';
+function ccNewContact(){
+ ccAwaitNew=true;ccPrevCouncil=((typeof draft!=='undefined'&&draft&&draft.council)||'');
+ openContactModal(null,{cat:'Council',field:'council',ccNew:true});
+}
+async function ccAfterContactSaved(saved,ctx){
+ if(!ccAwaitNew||!ctx||!ctx.ccNew)return;ccAwaitNew=false;
+ const m=(typeof draft!=='undefined'&&draft&&draft.id)?draft:null;if(!m||!saved||!saved.id)return;
+ if(saved.id===ccPrevCouncil)return;
+ await ccSetCouncil(saved.id,'Council linked: '+(saved.name||'new council contact')+'.');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+ const el=e.target.closest&&e.target.closest('[data-cc]');if(!el)return;
+ const a=el.dataset.cc;
+ e.preventDefault();
+ if(a==='pick'){ccOpenPicker();return;}
+ if(a==='close'){closeModal();return;}
+ if(a==='choose'){ccChoose(el.dataset.kind,el.dataset.id).catch(err=>alert('Could not link the council: '+(err&&err.message||err)));return;}
+ if(a==='useSug'){ccChoose(el.dataset.kind,el.dataset.id).catch(err=>alert('Could not link the council: '+(err&&err.message||err)));return;}
+ if(a==='dismissSug'){ccDismiss(el.dataset.kind,el.dataset.id);return;}
+ if(a==='unlink'){ccSetCouncil('', 'Council unlinked.').then(()=>toast('Council unlinked'));return;}
+ if(a==='new'){ccNewContact();return;}
+});
+document.addEventListener('input',function(e){
+ const el=e.target;if(!el)return;
+ if(el.id==='ccPickSearch'){ccPickQ=el.value;ccPickRefreshList();}
+});
+document.addEventListener('change',function(e){
+ const el=e.target;if(!el)return;
+ if(el.id==='ccPickAll'){ccPickAll=!!el.checked;ccPickRefreshList();}
+});
+
+/* ---------- merge fields ---------- */
+function ccMergeInfo(m){
+ const L=ccLinked(m);
+ if(L&&!L.missing)return {name:L.name,phone:L.phone,email:L.email,street:L.street,postal:L.postal,website:L.website,linked:true};
+ return {name:String((m&&m.councilName)||'').trim(),phone:'',email:'',street:'',postal:'',website:'',linked:false};
+}
+function ccRegisterFields(){
+ if(typeof FIELD_GROUPS==='undefined'||typeof FIELDS==='undefined')return;
+ const g=(typeof fgrp==='function'&&(fgrp('Other side, agent and lender')||fgrp('Property and money')))||null;
+ if(!g)return;
+ const add=(k,l,f)=>{if(FIELDS.some(x=>x.key===k))return;g.push([k,l,f]);FIELDS.push({key:k,label:l,get:f,group:'Council'});if(typeof FIELD_KEYS!=='undefined')FIELD_KEYS.add(k);};
+ const nl=s=>String(s||'').replace(/\s*\n\s*/g,', ');
+ add('council.name','Council on the Council card – name (if no council is linked: the Council box in Property details)',m=>ccMergeInfo(m).name);
+ add('council.phone','Council on the Council card – phone',m=>ccMergeInfo(m).phone);
+ add('council.email','Council on the Council card – email',m=>ccMergeInfo(m).email);
+ add('council.address','Council on the Council card – street address',m=>nl(ccMergeInfo(m).street));
+ add('council.postal_address','Council on the Council card – postal address (blank if the same as the street address)',m=>ccMergeInfo(m).postal);
+ add('council.website','Council on the Council card – website',m=>ccMergeInfo(m).website);
+ add('council_phone','Council on the Council card – phone (same as council.phone)',m=>ccMergeInfo(m).phone);
+ add('council_address','Council on the Council card – street address (same as council.address)',m=>nl(ccMergeInfo(m).street));
+ add('council_postal_address','Council on the Council card – postal address (same as council.postal_address)',m=>ccMergeInfo(m).postal);
+ add('council_website','Council on the Council card – website (same as council.website)',m=>ccMergeInfo(m).website);
+ /* existing fields: only used when they would otherwise be blank */
+ const cn=FIELDS.find(x=>x.key==='council_name');
+ if(cn&&!cn._ccWrapped){const old=cn.get;cn.get=m=>{const v=old(m);if(v!=null&&String(v).trim()!=='')return v;const i=ccMergeInfo(m);return i.linked?i.name:'';};cn._ccWrapped=true;}
+ if(typeof docFillFallback==='function'){
+  const _fb=docFillFallback;
+  docFillFallback=function(m,key){const v=_fb(m,key);if(key==='council_email'&&!(v!=null&&String(v).trim()!=='')){const i=ccMergeInfo(m);if(i.linked&&i.email)return i.email;}return v;};
+ }
+}
+ccRegisterFields();
+
+W.AWMM_COUNCIL_CARD={ccLinked,ccSuggestions,ccVisibleSuggestions,ccSuburbOf,ccCore,ccMergeInfo,ccRowHtml,ccSplitAddress,afterContactSaved:ccAfterContactSaved};
+})();
 /* ================= Auto-fill the file from a contract or an email (guide only) =================
    When a contract (PDF or Word) is put on a matter, or an email is filed to it, the text is read IN THIS BROWSER
    (nothing is uploaded anywhere; no AI service) and agent / client / property details are copied into the matching
