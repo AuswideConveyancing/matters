@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.24-pwa">
+<meta name="awmm-version" content="2.10.25-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4158,6 +4158,7 @@ function removeCached(kind,id){state[kind]=state[kind].filter(x=>x.id!==id);dele
 function getRec(kind,id){return state[kind].find(x=>x.id===id);}
 async function saveRec(kind,rec,opts={}){
  if(kind==='matters'&&typeof window!=='undefined'&&window.AWMM_LOTPLAN)await window.AWMM_LOTPLAN.beforeSave(rec); /* AC-68 lot/plan sync */
+ if(typeof window!=='undefined'&&window.AWMM_SEARCH_DISB)window.AWMM_SEARCH_DISB.beforeSave(kind,rec); /* AC-69 search costs -> invoice disbursements */
  rec._meta={by:state.me.name||state.me.email||'Unknown user',email:state.me.email||'',at:Date.now()};rec.updated=rec._meta.at;if(!rec.companyId)rec.companyId=state.company;
  if(kind==='contacts'&&rec._fromIndex)delete rec._fromIndex;
  const etag=state.etags[kind][rec.id];const isNew=opts.isNew!=null?opts.isNew:(etag==null&&!getRec(kind,rec.id));
@@ -4721,6 +4722,7 @@ function renderTab(){
  ({client:(typeof tabClient==='function'?tabClient:tabDetails),property:(typeof tabProperty==='function'?tabProperty:tabDetails),notes:(draft&&draft.id&&typeof tabNoteAll==='function'?tabNoteAll:tabNotes),details:tabDetails,pep:tabPep,dates:tabDates,checklist:tabChecklist,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,searches:tabSearches,integr:tabIntegr,pexa:tabPexa,portal:(typeof tabPortal==='function'?tabPortal:tabDetails),duties:(typeof tabDuties==='function'?tabDuties:tabDetails)}[activeTab]||tabDetails)(b);
  refreshMatterContactStrip();
  if(typeof mxRefreshLive==='function')mxRefreshLive();
+ if(typeof window!=='undefined'&&window.AWMM_SEARCH_DISB)window.AWMM_SEARCH_DISB.afterRender(); /* AC-69 */
 }
 /* ================= Matter contact cards (top of the matter page) =================
    Compact strip: clients first, then other side's conveyancer, agent and lender.
@@ -8948,13 +8950,15 @@ async function allocateInvoiceNumber(exceptId){
 function blankInvoice(m){
  m=m||draft;const cl=(m&&m.clients||[]).map(getContact).filter(Boolean)[0];
  const typ=(m&&m.type)||'Purchase';const prop=(m&&m.address)||'the property';
- return {id:uid(),number:'',date:todayISO(),due:addDays(todayISO(),14),status:'draft',
+ const inv={id:uid(),number:'',date:todayISO(),due:addDays(todayISO(),14),status:'draft',
   clientId:cl?cl.id:'',clientName:cl?cl.name:'',clientEmail:cl&&cl.email||'',clientAddress:cl&&cl.address||'',
   lines:[
    {id:uid(),kind:'fee',description:'Professional fees \u2013 conveyancing for the '+String(typ).toLowerCase()+' of '+prop,qty:1,amount:null,amountGst:'ex',gst:true},
    {id:uid(),kind:'disbursement',description:'Disbursements \u2013 searches and enquiries',qty:1,amount:null,amountGst:'ex',gst:true}
   ],
   notes:'',xeroId:'',xeroStatus:'',xeroAmountDue:null,pdfPath:'',docxPath:'',pdfWebUrl:'',docxWebUrl:'',created:Date.now()};
+ if(typeof window!=='undefined'&&window.AWMM_SEARCH_DISB)window.AWMM_SEARCH_DISB.onNewInvoice(inv,m); /* AC-69 */
+ return inv;
 }
 function invStatusLabel(inv){return inv.status==='paid'?'Paid':inv.status==='outstanding'?'Outstanding':'Draft';}
 function invStatusBadge(inv){const st=inv.status||'draft';const cls=st==='paid'?'green':st==='outstanding'?'amber':'';return '<span class="badge '+cls+'">'+esc(invStatusLabel(inv))+'</span>'+(inv.xeroId?' <span class="badge" title="Sent to Xero">Sent to Xero</span>':'');}
@@ -9231,8 +9235,10 @@ function readInvoiceForm(inv){
  inv.clientName=$('#invClient').value.trim();inv.clientEmail=$('#invCEmail').value.trim();inv.clientAddress=$('#invCAddr').value.trim();
  inv.notes=$('#invNotes').value;inv.lines=$$('#invLines tbody tr').map(tr=>{
   const i=+tr.dataset.i;const prev=(inv.lines||[])[i]||{id:uid()};
-  return {id:prev.id||uid(),kind:tr.querySelector('.lnKind').value,description:tr.querySelector('.lnDesc').value.trim(),
+  const ln={id:prev.id||uid(),kind:tr.querySelector('.lnKind').value,description:tr.querySelector('.lnDesc').value.trim(),
    qty:num(tr.querySelector('.lnQty').value),amount:num(tr.querySelector('.lnAmt').value),amountGst:tr.querySelector('.lnInc').value,gst:tr.querySelector('.lnGst').value==='1'};
+  if(typeof window!=='undefined'&&window.AWMM_SEARCH_DISB)window.AWMM_SEARCH_DISB.keepLink(prev,ln); /* AC-69 */
+  return ln;
  });
  return inv;
 }
@@ -9457,6 +9463,326 @@ async function consumeXeroCallback(){
  try{await finishXeroConnect(code);}catch(e){alert('Xero connection failed: '+(e.message||e));}
  return true;
 }
+/* ================= Search costs -> invoice disbursements (AC-69, PREVIEW) =================
+   Nicole (t318u, 10 Dec 2026): every search cost recorded on a matter should appear on that matter's invoice as a disbursement line.
+   Self-contained module. Hooks (one line each):
+     10-store.js saveRec           -> AWMM_SEARCH_DISB.beforeSave(kind, rec)  (same write, so shared-mode If-Match / mutateRec retry cover it)
+     30-matter.js renderTab        -> AWMM_SEARCH_DISB.afterRender()          (banners on the Invoices tab, backfill offer on open)
+     48-accounting.js blankInvoice -> AWMM_SEARCH_DISB.onNewInvoice(inv, m)   (a new invoice picks up the pending list)
+     48-accounting.js readInvoiceForm -> keeps the link fields when the invoice form is read back
+   Data on the matter:
+     m.pendingDisbursements[]  search costs waiting for the next invoice (there was no draft invoice)
+     m.searchDisb = {known:{key:amount}  costs already dealt with (added, offered or declined) - tells an older cost from a new one,
+                     offer:[keys]  older costs not yet added (backfill offer on open),
+                     skip:[keys]   line removed by staff from a draft / offer declined: not added again,
+                     notes:[{key,text,at}]  issued invoices that were NOT changed}
+   Link fields on an invoice line (and pending item):
+     searchKey, searchRowId (Searches tab row id, or 'req:<request id>:<key>'), sdAuto:{description,amount,amountGst,gst}.
+     Edited by hand = the line no longer matches sdAuto (description, amount, entered-as, GST).
+   GST: the recorded search cost is incl. GST (Hazletts price list), so the line is entered as "Including GST" with GST 10%
+   (the app's disbursement lines charge GST by default). [VERIFY with Nicole: GST-inclusive or GST-free on the invoice] */
+(function(){
+ const SD_LINK=['searchKey','searchRowId','sdAuto'];
+ const r2=n=>Math.round(n*100)/100;
+ function sdNum(v){if(v==null||v==='')return null;const n=+v;return isNaN(n)?null:r2(n);}
+ function sdMoney(n){return typeof money==='function'?(money(n)||'A$0.00'):'A$'+Number(n||0).toFixed(2);}
+ function sdEsc(s){return typeof esc==='function'?esc(s):String(s==null?'':s);}
+ function sdState(m){
+  let s=m.searchDisb;
+  if(!s||typeof s!=='object')s=m.searchDisb={};
+  ['offer','skip','notes'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[];});
+  if(!s.known||typeof s.known!=='object')s.known={};
+  return s;
+ }
+ function sdLabel(m,key,s){
+  if(s&&s.label)return s.label;
+  try{if(typeof hzLabel==='function')return hzLabel(m,key);}catch(e){}
+  return key;
+ }
+ /* Same rule as searchCostsFromTab: typed row cost, else the price of an ordered request item, never both. */
+ function sdCosts(m){
+  const searches=(m&&m.searches)||[], reqs=(m&&m.searchRequests)||[];
+  const keys=[];const add=k=>{if(k&&keys.indexOf(k)<0)keys.push(k);};
+  searches.forEach(s=>{if(s&&s.key)add(s.key);});
+  reqs.forEach(r=>{if(!r||r.status==='cancelled')return;(r.items||[]).forEach(it=>{if(it&&it.status==='ordered'&&it.key)add(it.key);});});
+  const out=[];
+  keys.forEach(k=>{
+   const s=searches.find(x=>x&&x.key===k);
+   let amount=s?sdNum(s.cost):null, rowId=s&&s.id?String(s.id):'';
+   if(amount==null){
+    let last=null,lastReq=null;
+    reqs.forEach(r=>{if(!r||r.status==='cancelled')return;(r.items||[]).forEach(it=>{if(it&&it.key===k&&it.status==='ordered'){last=it;lastReq=r;}});});
+    if(last){amount=sdNum(last.price);if(!rowId&&lastReq)rowId='req:'+lastReq.id+':'+k;}
+   }
+   if(amount==null||amount<=0)return;
+   let desc=String(sdLabel(m,k,s)).replace(/\s*\(current folio\)\s*$/i,'').trim();
+   const folio=String((m&&m.titleRef)||'').trim();
+   if(k==='title'&&folio)desc+=' \u2013 folio '+folio;
+   out.push({key:k,rowId:rowId||('key:'+k),amount,description:desc});
+  });
+  return out;
+ }
+ function sdIsDraftInv(inv){return !!inv&&(inv.status||'draft')==='draft'&&!inv.xeroId&&!inv.pdfPath;}
+ function sdDraftInvoice(m){
+  const d=(m.invoices||[]).filter(sdIsDraftInv);
+  d.sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0));
+  return d[0]||null;
+ }
+ function sdLinked(m,key){
+  const out=[];
+  (m.invoices||[]).forEach(inv=>(inv.lines||[]).forEach(ln=>{if(ln&&ln.searchKey===key)out.push({inv,ln});}));
+  return out;
+ }
+ function sdPendingItem(m,key){return (m.pendingDisbursements||[]).find(p=>p&&p.searchKey===key)||null;}
+ function sdEdited(ln){
+  const a=ln&&ln.sdAuto;if(!a)return false;
+  return String(ln.description||'')!==String(a.description||'')||sdNum(ln.amount)!==sdNum(a.amount)
+   ||(ln.amountGst||'ex')!==(a.amountGst||'ex')||(ln.gst!==false)!==(a.gst!==false);
+ }
+ function sdNewLine(c){
+  return {id:uid(),kind:'disbursement',description:c.description,qty:1,amount:c.amount,amountGst:'inc',gst:true,
+   searchKey:c.key,searchRowId:c.rowId,sdAuto:{description:c.description,amount:c.amount,amountGst:'inc',gst:true}};
+ }
+ function sdApplyAuto(ln,c){
+  ln.description=c.description;ln.amount=c.amount;ln.amountGst='inc';ln.gst=true;
+  ln.searchRowId=c.rowId;ln.sdAuto={description:c.description,amount:c.amount,amountGst:'inc',gst:true};
+ }
+ function sdAutoSame(ln,c){const a=ln.sdAuto||{};return String(a.description||'')===c.description&&sdNum(a.amount)===c.amount;}
+ function sdInvName(inv){return inv&&inv.number?'tax invoice '+inv.number:'an issued tax invoice';}
+ function sdNote(st,key,text){st.notes=st.notes.filter(n=>!(n&&n.key===key));st.notes.push({key,text,at:Date.now()});}
+ function sdDropPending(rec,key){if(rec.pendingDisbursements)rec.pendingDisbursements=rec.pendingDisbursements.filter(p=>!(p&&p.searchKey===key));}
+ function sdHasKnown(st,k){return Object.prototype.hasOwnProperty.call(st.known,k);}
+
+ /* Lines staff removed from a draft, and draft invoices staff deleted. */
+ function sdDetectRemovals(prev,rec,st){
+  if(!prev)return;
+  (prev.invoices||[]).forEach(pi=>{
+   if(!sdIsDraftInv(pi))return;
+   const ni=(rec.invoices||[]).find(i=>i.id===pi.id);
+   if(ni&&!sdIsDraftInv(ni))return; /* issued in this save */
+   (pi.lines||[]).forEach(pl=>{
+    if(!pl||!pl.searchKey)return;
+    const k=pl.searchKey;
+    if(ni&&(ni.lines||[]).some(l=>l&&l.searchKey===k))return;
+    if(sdLinked(rec,k).length)return;
+    if(!ni){ /* the draft invoice was deleted: its search lines wait for the next invoice */
+     if(sdPendingItem(rec,k))return;
+     const c=sdCosts(rec).find(x=>x.key===k);if(!c)return;
+     const p=sdNewLine(c);
+     if(sdEdited(pl)){p.description=pl.description;p.amount=pl.amount;p.amountGst=pl.amountGst;p.gst=pl.gst;p.sdAuto=clone(pl.sdAuto);}
+     rec.pendingDisbursements=rec.pendingDisbursements||[];rec.pendingDisbursements.push(p);
+     return;
+    }
+    if(st.skip.indexOf(k)<0)st.skip.push(k);
+    sdDropPending(rec,k);
+   });
+  });
+ }
+
+ function sdSync(rec,prev,opts){
+  opts=opts||{};
+  const hadState=!!(rec.searchDisb&&typeof rec.searchDisb==='object');
+  const st=sdState(rec);
+  /* A matter saved before this feature existed: costs already on the saved copy are older costs. */
+  if(!hadState&&prev)sdCosts(prev).forEach(c=>{if(!sdHasKnown(st,c.key))st.known[c.key]=c.amount;});
+  sdDetectRemovals(prev,rec,st);
+  /* A new invoice in this save that picked up waiting items, with some of them taken off before saving. */
+  (rec.invoices||[]).forEach(inv=>{
+   if(!Array.isArray(inv.sdPendingPicked))return;
+   if(!(prev&&(prev.invoices||[]).some(i=>i.id===inv.id))){
+    inv.sdPendingPicked.forEach(k=>{
+     if((inv.lines||[]).some(l=>l&&l.searchKey===k))return;
+     if(sdLinked(rec,k).length)return;
+     if(st.skip.indexOf(k)<0)st.skip.push(k);
+     sdDropPending(rec,k);
+    });
+   }
+   delete inv.sdPendingPicked;
+  });
+  const costs=sdCosts(rec);
+  const draftInv=sdDraftInvoice(rec);
+  costs.forEach(c=>{
+   const k=c.key;
+   const changed=!sdHasKnown(st,k)||sdNum(st.known[k])!==c.amount;
+   const linked=sdLinked(rec,k);
+   const onDraft=linked.filter(x=>sdIsDraftInv(x.inv)), onIssued=linked.filter(x=>!sdIsDraftInv(x.inv));
+   if(linked.length){
+    sdDropPending(rec,k);
+    st.offer=st.offer.filter(x=>x!==k);
+    onDraft.forEach(x=>{
+     if(sdEdited(x.ln))return;
+     if(!sdAutoSame(x.ln,c))sdApplyAuto(x.ln,c);else if(x.ln.searchRowId!==c.rowId)x.ln.searchRowId=c.rowId;
+    });
+    if(!onDraft.length&&onIssued.length){
+     const ok=onIssued.some(x=>{const a=lineAmounts(x.ln);return !a.empty&&Math.abs(a.inc-c.amount)<0.005;});
+     if(!ok)sdNote(st,k,c.description+' is now '+sdMoney(c.amount)+' incl GST, but it is on '+sdInvName(onIssued[0].inv)+', which has been issued. The issued invoice was not changed.');
+     else st.notes=st.notes.filter(n=>n.key!==k);
+    }
+   }else{
+    const pend=sdPendingItem(rec,k);
+    if(pend){
+     st.offer=st.offer.filter(x=>x!==k);
+     if(draftInv){
+      draftInv.lines=draftInv.lines||[];draftInv.lines.push(clone(pend));sdDropPending(rec,k);
+      const ln=draftInv.lines[draftInv.lines.length-1];
+      if(!sdEdited(ln)&&!sdAutoSame(ln,c))sdApplyAuto(ln,c);
+     }else if(!sdEdited(pend)&&!sdAutoSame(pend,c))sdApplyAuto(pend,c);
+    }else if(st.skip.indexOf(k)<0){
+     const place=changed||opts.backfill;      /* a newly recorded / changed cost, or the open-time backfill onto a draft */
+     const older=!changed&&!opts.backfill;
+     if(older&&st.offer.indexOf(k)<0)st.offer.push(k);
+     if(place){
+      if(draftInv){draftInv.lines=draftInv.lines||[];draftInv.lines.push(sdNewLine(c));st.offer=st.offer.filter(x=>x!==k);}
+      else if(changed){rec.pendingDisbursements=rec.pendingDisbursements||[];rec.pendingDisbursements.push(sdNewLine(c));st.offer=st.offer.filter(x=>x!==k);}
+     }
+    }
+   }
+   st.known[k]=c.amount;
+  });
+  /* Costs that are gone: row removed, cost cleared, request cancelled. */
+  const live=costs.map(c=>c.key);const gone=new Set();
+  (rec.invoices||[]).forEach(inv=>(inv.lines||[]).forEach(ln=>{if(ln&&ln.searchKey&&live.indexOf(ln.searchKey)<0)gone.add(ln.searchKey);}));
+  (rec.pendingDisbursements||[]).forEach(p=>{if(p&&p.searchKey&&live.indexOf(p.searchKey)<0)gone.add(p.searchKey);});
+  gone.forEach(k=>{
+   sdLinked(rec,k).forEach(x=>{
+    if(!sdIsDraftInv(x.inv)){sdNote(st,k,(x.ln.description||'A search')+' was removed or cancelled on the Searches tab, but it is on '+sdInvName(x.inv)+', which has been issued. The issued invoice was not changed.');return;}
+    if(sdEdited(x.ln))return;
+    x.inv.lines=x.inv.lines.filter(l=>l!==x.ln);
+   });
+   sdDropPending(rec,k);
+  });
+  Object.keys(st.known).forEach(k=>{if(live.indexOf(k)<0)delete st.known[k];});
+  st.offer=st.offer.filter(k=>live.indexOf(k)>=0);
+  st.skip=st.skip.filter(k=>live.indexOf(k)>=0);
+  st.notes=st.notes.filter(n=>n&&(live.indexOf(n.key)>=0||sdLinked(rec,n.key).length));
+  if(rec.pendingDisbursements&&!rec.pendingDisbursements.length)delete rec.pendingDisbursements;
+ }
+
+ /* Older search costs not on any invoice, not waiting, not declined: offered on open. */
+ function sdOfferList(m){
+  const sd=m.searchDisb;
+  return sdCosts(m).filter(c=>{
+   if(sdLinked(m,c.key).length||sdPendingItem(m,c.key))return false;
+   if(!sd)return true;
+   if((sd.skip||[]).includes(c.key))return false;
+   return (sd.offer||[]).includes(c.key)||!Object.prototype.hasOwnProperty.call(sd.known||{},c.key);
+  });
+ }
+
+ /* ---------- Screen: banners ---------- */
+ const sdBusy={};
+ function sdMirror(saved){
+  if(!saved||typeof draft==='undefined'||!draft||draft.id!==saved.id)return;
+  ['invoices','pendingDisbursements','searchDisb','fileNotes'].forEach(k=>{
+   const sameBase=!draftBase||JSON.stringify(draft[k]===undefined?null:draft[k])===JSON.stringify(draftBase[k]===undefined?null:draftBase[k]);
+   if(sameBase){if(saved[k]===undefined){delete draft[k];}else draft[k]=clone(saved[k]);}
+   if(draftBase){if(saved[k]===undefined)delete draftBase[k];else draftBase[k]=clone(saved[k]);}
+  });
+ }
+ async function sdBackfillToDraft(mid){
+  if(sdBusy[mid])return;sdBusy[mid]=true;
+  try{
+   const saved=await mutateRec('matters',mid,x=>{sdSync(x,clone(x),{backfill:true});});
+   sdMirror(saved);
+   if(typeof invEdit!=='undefined'&&invEdit&&invEdit._matterId===mid){const fresh=(saved.invoices||[]).find(i=>i.id===invEdit.id);if(fresh&&sdIsDraftInv(fresh)){invEdit=clone(fresh);invEdit._matterId=mid;}}
+   if(typeof renderTab==='function'&&draft&&draft.id===mid)renderTab();
+  }catch(e){console.error(e);}finally{sdBusy[mid]=false;}
+ }
+ function sdBannerHtml(m){
+  const parts=[];
+  const offer=sdOfferList(m);
+  const draftInv=sdDraftInvoice(m);
+  if(offer.length&&!draftInv){
+   const tot=r2(offer.reduce((t,c)=>t+c.amount,0));
+   parts.push('<div class="infobox" id="sdOffer"><b>'+offer.length+' search cost'+(offer.length>1?'s':'')+' ('+sdMoney(tot)+' incl GST) '+(offer.length>1?'are':'is')+' not on an invoice yet.</b>'+
+    '<ul style="margin:6px 0 6px 18px">'+offer.map(c=>'<li>'+sdEsc(c.description)+' \u2013 '+sdMoney(c.amount)+'</li>').join('')+'</ul>'+
+    'Add '+(offer.length>1?'them':'it')+' to a list of waiting disbursements? The next tax invoice you create for this matter picks '+(offer.length>1?'them':'it')+' up.'+
+    '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-sd="add" id="btnSdAdd">Add to waiting disbursements</button><button type="button" class="btn sec sm" data-sd="decline" id="btnSdDecline">Not now</button></div></div>');
+  }
+  const inEditor=(typeof invEdit!=='undefined'&&invEdit&&invEdit._matterId===m.id)?(invEdit.lines||[]):[];
+  const pend=(m.pendingDisbursements||[]).filter(p=>p&&p.searchKey&&!inEditor.some(l=>l&&l.searchKey===p.searchKey));
+  if(pend.length){
+   const tot=r2(pend.reduce((t,p)=>t+(sdNum(p.amount)||0),0));
+   parts.push('<div class="infobox" id="sdPending"><b>Waiting disbursements from searches: '+pend.length+' ('+sdMoney(tot)+').</b> These go onto the next tax invoice you create for this matter.'+
+    '<ul style="margin:6px 0 0 18px">'+pend.map(p=>'<li>'+sdEsc(p.description)+' \u2013 '+sdMoney(p.amount)+' incl GST</li>').join('')+'</ul></div>');
+  }
+  const notes=((m.searchDisb||{}).notes||[]);
+  if(notes.length)parts.push('<div class="infobox" id="sdNotes">'+notes.map(n=>sdEsc(n.text)).join('<br>')+'</div>');
+  return parts.join('');
+ }
+ function sdEditorNoteHtml(inv){
+  const lines=(inv.lines||[]).filter(l=>l&&l.searchKey);
+  if(!lines.length)return '';
+  const edited=lines.filter(sdEdited).length;
+  return '<p class="hint" id="sdEditorNote">'+lines.length+' disbursement line'+(lines.length>1?'s':'')+' '+(lines.length>1?'were':'was')+' added automatically from the Searches tab'+
+   (edited?' ('+edited+' edited by hand \u2013 left as you typed)':'')+'. If a search cost changes, its line is updated here while this invoice is a draft, unless you have edited the line.</p>';
+ }
+ function sdAfterRender(){
+  try{
+   if(typeof current==='undefined'||!current||current.view!=='matter'||!draft||!draft.id)return;
+   const b=document.getElementById('tabBody');if(!b)return;
+   const m=getMatter(draft.id)||draft;
+   if(activeTab==='invoices'){
+    b.querySelectorAll('#sdOffer,#sdPending,#sdNotes,#sdEditorNote').forEach(e=>e.remove());
+    if(typeof invEdit!=='undefined'&&invEdit&&invEdit._matterId===m.id){
+     const ed=b.querySelector('#invEditor');
+     if(ed){
+      const note=sdEditorNoteHtml(invEdit);const anchor=ed.querySelector('#invLines');
+      if(note&&anchor)anchor.insertAdjacentHTML('beforebegin',note);
+      const banner=sdBannerHtml(m);if(banner)ed.insertAdjacentHTML('afterbegin',banner);
+     }
+    }else{
+     const card=b.querySelector('.card');const banner=sdBannerHtml(m);
+     if(card&&banner)card.insertAdjacentHTML('afterbegin',banner);
+    }
+   }
+   const offer=sdOfferList(m);
+   if(offer.length&&!sdBusy[m.id]){
+    if(sdDraftInvoice(m))setTimeout(()=>sdBackfillToDraft(m.id),0);
+   }
+  }catch(e){console.error('search disbursements',e);}
+ }
+ document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-sd]');if(!el||typeof draft==='undefined'||!draft||!draft.id)return;
+  e.preventDefault();const mid=draft.id;const a=el.dataset.sd;
+  mutateRec('matters',mid,x=>{
+   const st=sdState(x);const offer=sdOfferList(x);
+   offer.forEach(c=>{
+    st.known[c.key]=c.amount;
+    if(a==='add'){const d=sdDraftInvoice(x);if(d){d.lines=d.lines||[];d.lines.push(sdNewLine(c));}else{x.pendingDisbursements=x.pendingDisbursements||[];x.pendingDisbursements.push(sdNewLine(c));}}
+    else if(st.skip.indexOf(c.key)<0)st.skip.push(c.key);
+   });
+   st.offer=[];
+  }).then(saved=>{sdMirror(saved);toast(a==='add'?'Search costs added to the waiting disbursements':'OK \u2013 these search costs will not be added to an invoice');renderTab();})
+   .catch(err=>{console.error(err);alert('Could not save: '+(err&&err.message||err));});
+ });
+
+ window.AWMM_SEARCH_DISB={
+  costs:sdCosts,
+  offerList:sdOfferList,
+  draftInvoice:sdDraftInvoice,
+  isDraftInv:sdIsDraftInv,
+  edited:sdEdited,
+  beforeSave(kind,rec){
+   if(kind!=='matters'||!rec)return;
+   try{const prev=(typeof getRec==='function'&&rec.id)?getRec('matters',rec.id):null;sdSync(rec,prev&&prev!==rec?clone(prev):null);}catch(e){console.error('search disbursements',e);}
+  },
+  afterRender:sdAfterRender,
+  keepLink(prev,ln){if(prev)SD_LINK.forEach(k=>{if(prev[k]!==undefined)ln[k]=clone(prev[k]);});return ln;},
+  onNewInvoice(inv,m){
+   if(!inv||!m)return inv;
+   const src=(m.id&&typeof getMatter==='function'&&getMatter(m.id))||m;
+   const pend=(src.pendingDisbursements||[]).filter(p=>p&&p.searchKey);
+   if(!pend.length)return inv;
+   inv.lines=inv.lines||[];
+   pend.forEach(p=>{if(inv.lines.some(l=>l.searchKey===p.searchKey))return;const ln=clone(p);ln.id=uid();inv.lines.push(ln);});
+   /* the blank standard "Disbursements – searches and enquiries" line is not needed once the searches are itemised */
+   inv.lines=inv.lines.filter(l=>!(!l.searchKey&&l.kind==='disbursement'&&(l.amount==null||l.amount==='')&&/^Disbursements \u2013 searches and enquiries$/.test(String(l.description||'').trim())));
+   inv.sdPendingPicked=pend.map(p=>p.searchKey);
+   return inv;
+  }
+ };
+})();
 /* ================= Merge fields ================= */
 function longDate(iso){if(!isISO(iso))return '';const p=iso.split('-').map(Number);return p[2]+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][p[1]-1]+' '+p[0];}
 function joinNames(list){list=list.filter(Boolean);return list.length<2?(list[0]||''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];}
@@ -16669,7 +16995,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.24-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.25-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
