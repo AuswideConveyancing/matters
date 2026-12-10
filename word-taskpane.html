@@ -1254,7 +1254,7 @@ const FIRM={get name(){return activeCompany().name||'Company not set up';},get l
 const TYPES=['Purchase','Sale','Off-the-Plan Purchase','Property Transfer'];
 const STATUSES=['Enquiry','Contract review','Exchanged','Unconditional','Settlement booked','Settled','Closed'];
 const CLOSED=['Settled','Closed'];
-const CONTACT_CATS=['Client','Agent','Conveyancer / Solicitor','Lender','Mortgage broker','Other'];
+const CONTACT_CATS=['Client','Agent','Conveyancer / Solicitor','Lender','Mortgage broker','Council','Other'];
 /* ---- Company, branch and staff (agents, lenders, mortgage brokers) - preview 9 Dec 2026 ----
    A business is saved one contact per branch: company = 'Mortgage Choice', branch = 'Kellyville', name = 'Mortgage Choice Kellyville'.
    Staff are kept on the branch contact as c.staff = [{id,name,role,phone,mobile,email}]. */
@@ -1655,6 +1655,62 @@ const GraphStore={
   const Imp=window.AwmmContactImport;if(!Imp)return null;
   const list=(recs||[]).filter(c=>c&&c.id&&c.id!=='_index').map(c=>Imp.indexEntry(c));
   return this.putContactsIndex(Imp.buildIndex(list));
+ },
+
+ /* 2.10.17: add NSW council contact cards. Safe by design:
+    - the contacts index is read first; if it cannot be read, nothing is written at all;
+    - each council is its own new file (conflictBehavior=fail), so a card that already exists is never overwritten;
+    - the index is only ever APPENDED to: it is re-read just before the write, every existing entry is kept as it is, the write carries
+      If-Match (so it cannot overwrite a change made by someone else) and a copy of the old index is saved first as _index.backup-councils-*.json;
+    - if there is no index file at all, only the contact files are written (the app builds the index from the files, as before). */
+ async addCouncilContacts(recs,hooks){
+  hooks=hooks||{};const Imp=window.AwmmContactImport;if(!Imp||!Imp.indexEntry)throw new Error('The contact importer is not loaded.');
+  const idx0=await this.getContactsIndex();   /* throws (nothing written) when the index file exists but cannot be read */
+  const have=new Set(idx0?idx0.rec.contacts.filter(c=>c&&c.id).map(c=>c.id):[]);
+  const res={added:[],existing:[],failed:[],entries:[],indexBefore:idx0?idx0.rec.contacts.length:null,indexAfter:null,indexed:0,backup:null,noIndex:!idx0,indexFailed:false};
+  await this.ensureFolder('contacts');
+  const todo=[];for(const r of recs){if(have.has(r.id))res.existing.push(r.id);else todo.push(r);}
+  let i=0,done=0;
+  const worker=async()=>{while(i<todo.length){const r=todo[i++];
+   try{const et=await this.put('contacts',r,null,true);res.added.push(r.id);res.entries.push({rec:r,etag:et});}
+   catch(e){
+    if(e instanceof ConflictError&&e.status===409){
+     /* the file is already there (an earlier run that did not reach the index): never overwritten; index what is really in it */
+     res.existing.push(r.id);try{const g=await this.get('contacts',r.id);if(g&&g.rec)res.entries.push({rec:g.rec,etag:g.etag});}catch(x){res.failed.push({id:r.id,error:'exists but could not be read: '+(x.message||x)});}
+    }else res.failed.push({id:r.id,error:e.message||String(e)});
+   }
+   done++;if(hooks.onProgress)hooks.onProgress(done,todo.length);}};
+  await Promise.all([1,2,3].map(worker));
+  if(!idx0||!res.entries.length)return res;
+  try{
+   for(let t=0;t<6;t++){
+    const cur=await this.getContactsIndex();if(!cur)throw new Error('The contact index file disappeared.');
+    const list=cur.rec.contacts.slice();const ids=new Set(list.filter(c=>c&&c.id).map(c=>c.id));
+    const add=res.entries.filter(e=>e.rec&&e.rec.id&&!ids.has(e.rec.id)).map(e=>Imp.indexEntry(e.rec));
+    if(!add.length){res.indexAfter=list.length;break;}
+    if(!res.backup){
+     const stamp=new Date().toLocaleString('sv-SE',{timeZone:'Australia/Sydney'}).replace(' ','-').replace(/:/g,'').slice(0,17);
+     for(let k=0;k<20&&!res.backup;k++){   /* a backup copy is never overwritten: if the name is taken, try the next one */
+      const name='_index.backup-councils-'+stamp+(k?'-'+(k+1):'')+'.json';
+      try{await graph('PUT',this.itemUrl('contacts/'+name)+':/content?@microsoft.graph.conflictBehavior=fail',{body:JSON.stringify(cur.rec),headers:{'Content-Type':'application/json'},conflict409:true});res.backup=name;}
+      catch(e){if(!(e instanceof ConflictError&&e.status===409))throw e;}
+     }
+     if(!res.backup)throw new Error('Could not save a backup copy of the contact index, so it was left as it is.');
+    }
+    const next=Object.assign({},cur.rec,{contacts:list.concat(add),count:list.length+add.length,updated:Date.now()});
+    /* last safety check: never fewer entries than before, and every existing entry is the very same entry */
+    if(next.contacts.length!==list.length+add.length||list.some((c,k)=>next.contacts[k]!==c))throw new Error('Safety stop: the new index would drop an existing entry. Nothing was written to the index.');
+    try{
+     const r=await graph('PUT',this.itemUrl('contacts/_index.json')+':/content',{body:JSON.stringify(next),headers:{'Content-Type':'application/json','If-Match':cur.etag},conflict409:true});
+     const j=await r.json();this.contactsIndexEtag=j.eTag;res.indexAfter=next.contacts.length;res.indexed=add.length;break;
+    }catch(e){if(!(e instanceof ConflictError))throw e;if(t===5)throw new Error('The contact index was changed by someone else each time. Press the button again.');await new Promise(r=>setTimeout(r,300*(t+1)));}
+   }
+   /* check what is on SharePoint now */
+   const chk=await this.getContactsIndex();const after=new Set(chk.rec.contacts.filter(c=>c&&c.id).map(c=>c.id));
+   if(chk.rec.contacts.length<res.indexBefore||[...have].some(id=>!after.has(id)))throw new Error('Check failed: the saved index is missing entries it had before. Restore '+(res.backup||'the backup copy')+'.');
+   res.indexAfter=chk.rec.contacts.length;
+  }catch(e){res.indexFailed=true;res.indexError=e.message||String(e);}
+  return res;
  },
  async loadContacts(){
   /* 2.10.4: if the index file exists but cannot be read, say so and stop. Do not fall back to reading every contact file, and
