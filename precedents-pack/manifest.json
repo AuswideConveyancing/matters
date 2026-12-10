@@ -1,886 +1,884 @@
 {
-  "package": "Auswide Conveyancing firm precedents",
-  "version": "1.1",
-  "created": "2026-12-01",
-  "firm": {
-    "name": "Auswide Conveyancing Pty Ltd",
-    "abn": "27 618 088 298",
-    "phone": "02 9629 6685",
-    "email": "nicole@auswideconveyancing.com.au",
-    "letterhead": "No street address, PO Box or Thirlmere. Uses {{firm_logo}}, {{firm_name}}, {{firm_phone}}, {{firm_email}}, {{firm_abn}}, {{firm_licence}}."
+ "package": "Auswide Conveyancing firm precedents",
+ "version": "1.3",
+ "created": "2026-12-01",
+ "firm": {
+  "name": "Auswide Conveyancing Pty Ltd",
+  "abn": "27 618 088 298",
+  "phone": "02 9629 6685",
+  "email": "nicole@auswideconveyancing.com.au",
+  "letterhead": "Letterhead header: {{firm_logo}}, {{firm_name}}, {{firm_phone}}, {{firm_email}} and the postal address {{firm_address}} (Auswide: PO Box 3231, Rouse Hill NSW 2155). Never 30 Tickle Drive. Footer: {{firm_abn}}, {{firm_licence}}."
+ },
+ "counts": {
+  "docxImported": 38,
+  "pdfStatic": 1,
+  "byCategory": {
+   "Purchase letters": 8,
+   "Letter of advice items": 18,
+   "Sale contract": 2,
+   "Special conditions": 10
+  }
+ },
+ "precedents": [
+  {
+   "id": "firm-deed-disbursement-of-sale-proceeds",
+   "name": "Deed – disbursement of sale proceeds",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Deed recording how sale proceeds are split between the two vendor clients. Type each share (e.g. 60% / 40%) in Fill-in details on the matter's Precedents tab.",
+   "file": "docx/Purchase letters/Deed – disbursement of sale proceeds.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Deed - disbursement of sale proceeds.docx",
+   "fields": [
+    "client_1_address",
+    "client_1_name",
+    "client_2_address",
+    "client_2_name",
+    "contract_date",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "matter_number",
+    "proceeds_share_1",
+    "proceeds_share_2",
+    "property_address",
+    "today_long"
+   ],
+   "sha256": "eda10fbb37fbc719a8b88d46699fd6d85dda190e5412fb83103fa1d007719b68",
+   "bytes": 37095
   },
-  "counts": {
-    "docxImported": 38,
-    "pdfStatic": 1,
-    "byCategory": {
-      "Purchase letters": 8,
-      "Letter of advice items": 18,
-      "Sale contract": 2,
-      "Special conditions": 10
-    }
+  {
+   "id": "firm-enquiry-authority",
+   "name": "Enquiry authority",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Client authority to order searches and enquiries after exchange. Search fees in the form may be out of date.",
+   "file": "docx/Purchase letters/Enquiry authority.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Enquiry Authority .docx",
+   "fields": [
+    "client_names",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "matter_number",
+    "property_address"
+   ],
+   "sha256": "b0f7e8a526419d37e57099e36b4ce38521002e8203a79a4782261616c6ec8f9a",
+   "bytes": 39063
   },
-  "precedents": [
-    {
-      "id": "firm-deed-disbursement-of-sale-proceeds",
-      "name": "Deed – disbursement of sale proceeds",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Deed recording how sale proceeds are to be split between parties. Contains a sample 60%/40% split that must be edited for each matter.",
-      "file": "docx/Purchase letters/Deed – disbursement of sale proceeds.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Deed - disbursement of sale proceeds.docx",
-      "fields": [
-        "client_address",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "matter_number",
-        "other_party_names",
-        "other_side_address",
-        "today_long"
-      ],
-      "insertMarkers": [
-        "first named vendor",
-        "second named vendor"
-      ],
-      "sha256": "f81575ee0fe54d0644c504f19ce164db6dfe98369ba3f0cc8e9f41fbe2e8c6fc",
-      "bytes": 39658
-    },
-    {
-      "id": "firm-enquiry-authority",
-      "name": "Enquiry authority",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Client authority to order searches and enquiries after exchange. Search fees in the form may be out of date.",
-      "file": "docx/Purchase letters/Enquiry authority.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Enquiry Authority .docx",
-      "fields": [
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "property_address"
-      ],
-      "insertMarkers": [],
-      "sha256": "3f46777fe7291f2a0dd512bf5d4058e0fa6e30db60bd9d14d2b14a83997bc82c",
-      "bytes": 38976
-    },
-    {
-      "id": "firm-letter-of-advice-land-no-cooling-off",
-      "name": "Letter of advice – land (no cooling-off)",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Letter of advice for a land purchase where cooling-off is waived (section 66W).",
-      "file": "docx/Purchase letters/Letter of advice – land (no cooling-off).docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - Land NO cool off.docx",
-      "fields": [
-        "client_salutation",
-        "conveyancer_email",
-        "duty_amount",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "lot_dp",
-        "matter_number",
-        "other_side_ref",
-        "price",
-        "property_address",
-        "today_long"
-      ],
-      "insertMarkers": [],
-      "sha256": "101649c4c6b40c71c5098fff81659e2650dde3e1d2081629a606f7dc3c323715",
-      "bytes": 444137
-    },
-    {
-      "id": "firm-letter-of-advice-off-the-plan-land-with-cooling-off",
-      "name": "Letter of advice – off-the-plan land (with cooling-off)",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Letter of advice for an off-the-plan land purchase with a cooling-off period.",
-      "file": "docx/Purchase letters/Letter of advice – off-the-plan land (with cooling-off).docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - OTP land cool off_3.docx",
-      "fields": [
-        "agent_firm",
-        "client_address",
-        "client_names",
-        "client_salutation",
-        "conveyancer_email",
-        "conveyancer_name",
-        "council_rates_annual",
-        "duty_amount",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "lot_dp",
-        "matter_number",
-        "other_side_ref",
-        "price",
-        "property_address",
-        "property_area",
-        "purchaser_names",
-        "today_long",
-        "vendor_names",
-        "water_rates_quarterly"
-      ],
-      "insertMarkers": [],
-      "sha256": "d2cdd78076953fab69f6574d0a9bb11f3b10343eb6d946379a058d8c46d17aa7",
-      "bytes": 284871
-    },
-    {
-      "id": "firm-letter-of-advice-off-the-plan-land-no-cooling-off",
-      "name": "Letter of advice – off-the-plan land (no cooling-off)",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Letter of advice for an off-the-plan land purchase with no cooling-off period.",
-      "file": "docx/Purchase letters/Letter of advice – off-the-plan land (no cooling-off).docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - OTP land no cool off _13.docx",
-      "fields": [
-        "agent_firm",
-        "client_address",
-        "client_names",
-        "client_salutation",
-        "conveyancer_email",
-        "conveyancer_name",
-        "council_rates_annual",
-        "duty_amount",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "lot_dp",
-        "matter_number",
-        "other_side_ref",
-        "price",
-        "property_address",
-        "property_area",
-        "purchaser_names",
-        "today_long",
-        "vendor_names",
-        "water_rates_quarterly"
-      ],
-      "insertMarkers": [],
-      "sha256": "c393ad8546d0fe8704b6929a3c1fd8f5cf82fd95dffd8b6385004d1687f0ac43",
-      "bytes": 290407
-    },
-    {
-      "id": "firm-letter-of-advice-standard-house",
-      "name": "Letter of advice – standard house",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Letter of advice for a standard house purchase (off-the-plan template).",
-      "file": "docx/Purchase letters/Letter of advice – standard house.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - Standard house OTP_2.docx",
-      "fields": [
-        "agent_firm",
-        "client_address",
-        "client_names",
-        "client_salutation",
-        "conveyancer_email",
-        "conveyancer_name",
-        "council_rates_annual",
-        "duty_amount",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "lot_dp",
-        "matter_number",
-        "other_side_ref",
-        "price",
-        "property_address",
-        "property_area",
-        "purchaser_names",
-        "today_long",
-        "vendor_names",
-        "water_rates_quarterly"
-      ],
-      "insertMarkers": [],
-      "sha256": "df2060d4986dcd37a3a0e459d3088883f8a38f44191df0c429fd6e227b54a293",
-      "bytes": 437433
-    },
-    {
-      "id": "firm-letter-of-advice-standard-unit",
-      "name": "Letter of advice – standard unit",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Letter of advice for a standard unit/apartment purchase.",
-      "file": "docx/Purchase letters/Letter of advice – standard unit.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - Standard unit OTP_9.docx",
-      "fields": [
-        "agent_firm",
-        "client_address",
-        "client_names",
-        "client_salutation",
-        "conveyancer_email",
-        "conveyancer_name",
-        "council_rates_annual",
-        "duty_amount",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "lot_dp",
-        "matter_number",
-        "other_side_ref",
-        "price",
-        "property_address",
-        "property_area",
-        "purchaser_names",
-        "today_long",
-        "vendor_names",
-        "water_rates_quarterly"
-      ],
-      "insertMarkers": [],
-      "sha256": "54712a56ae67c2851953fff7ae2d3438110caeece7513b0277e0eff241fa4780",
-      "bytes": 289503
-    },
-    {
-      "id": "firm-letter-of-advice-strata-with-cooling-off",
-      "name": "Letter of advice – strata (with cooling-off)",
-      "category": "Purchase letters",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase"
-      ],
-      "description": "Letter of advice for a strata purchase with a cooling-off period, including inclusions list.",
-      "file": "docx/Purchase letters/Letter of advice – strata (with cooling-off).docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Letter of advice - strata with cool off.docx",
-      "fields": [
-        "agent_firm",
-        "agent_name",
-        "cooling_off_end",
-        "deposit_balance",
-        "deposit_balance_due",
-        "duty_amount",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "lot_dp",
-        "price",
-        "property_address",
-        "property_area",
-        "settlement_date_long",
-        "title_type"
-      ],
-      "insertMarkers": [
-        "blinds included? yes/no",
-        "dishwasher included? yes/no",
-        "light fittings included? yes/no",
-        "stove included? yes/no",
-        "built-in wardrobes included? yes/no",
-        "fixed floor coverings included? yes/no",
-        "range hood included? yes/no",
-        "pool equipment included? yes/no",
-        "clothes line included? yes/no",
-        "insect screens included? yes/no",
-        "solar panels included? yes/no",
-        "TV antenna included? yes/no",
-        "curtains included? yes/no",
-        "other inclusions (yes/no)",
-        "other inclusions",
-        "exclusions",
-        "contract length"
-      ],
-      "sha256": "7c9778a082ec434f6c77ae847d57b3dfffc4af1e0113ec13ee494e198fe81f7b",
-      "bytes": 49926
-    },
-    {
-      "id": "firm-90-day-builder-s-warranty",
-      "name": "90-day builder’s warranty",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on the 90-day vendor/builder warranty for a new property.",
-      "file": "docx/Letter of advice items/90-day builder’s warranty.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/90 day builders warranty_3.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "184f3b599f93b5396b3c47db1442d56450d64bea8f817a133499647be051967d",
-      "bytes": 18105
-    },
-    {
-      "id": "firm-badgerys-creek-airport",
-      "name": "Badgerys Creek Airport",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on the Western Sydney Airport / Badgerys Creek.",
-      "file": "docx/Letter of advice items/Badgerys Creek Airport.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Badgerys Creek Airport_1.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "b70fff9753cdf2beb7b80fc801fd3c75f18c927bea75bdb6d7524373f658b900",
-      "bytes": 17898
-    },
-    {
-      "id": "firm-bal-ratings",
-      "name": "BAL ratings",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on Bushfire Attack Level (BAL) ratings.",
-      "file": "docx/Letter of advice items/BAL ratings.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/BAL ratings.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "876fbe84852d8ee5f0523c9b2b7cd63456eb5e125940a89b6f6e322d73646e2e",
-      "bytes": 877437
-    },
-    {
-      "id": "firm-bushfire-category-1",
-      "name": "Bushfire Category 1",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on Category 1 bushfire-prone land.",
-      "file": "docx/Letter of advice items/Bushfire Category 1.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Bushfire Category 1.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "633fac1ace7fc34f283494ce1d4cbd97770e4bea2878b036f796416338176d6f",
-      "bytes": 17724
-    },
-    {
-      "id": "firm-cladding",
-      "name": "Cladding",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on combustible cladding.",
-      "file": "docx/Letter of advice items/Cladding.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Cladding_1.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "d62211395dc7da411573713a84bc3a7c890535a7279c0ca26c4ea21e58febc4a",
-      "bytes": 18928
-    },
-    {
-      "id": "firm-crown-land-licence-jetty",
-      "name": "Crown land licence (jetty)",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on a Crown land licence for a jetty.",
-      "file": "docx/Letter of advice items/Crown land licence (jetty).docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Crown Land Licence (Jetty).docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "0f0882c01c0edf6b377bccf9d05ce349931695c58fa35ae808a50080c06bf6d1",
-      "bytes": 11699
-    },
-    {
-      "id": "firm-embedded-network",
-      "name": "Embedded network",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on embedded electricity/gas/utility networks.",
-      "file": "docx/Letter of advice items/Embedded network.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Embedded Network_2.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "c0620b3aa45ac28def512a12df7e768da46d288285cdfea9d80de91489ee5f7d",
-      "bytes": 18228
-    },
-    {
-      "id": "firm-heritage-listing",
-      "name": "Heritage listing",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on heritage listing.",
-      "file": "docx/Letter of advice items/Heritage listing.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Heritage listing advice.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "6fe2ad5c2212965ec1ddd944428252e2748a9ac13c1d3366dc0039179bdb4349",
-      "bytes": 19293
-    },
-    {
-      "id": "firm-limitation-on-title",
-      "name": "Limitation on title",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on a limitation recorded on title.",
-      "file": "docx/Letter of advice items/Limitation on title.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Limitation on Title.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "bf9cf546a0c44e5f6abe1e59661fa3ab487316654040431d52e858962a73191a",
-      "bytes": 18278
-    },
-    {
-      "id": "firm-mine-subsidence",
-      "name": "Mine subsidence",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on mine subsidence.",
-      "file": "docx/Letter of advice items/Mine subsidence.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Mine Subsidence.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "22f3919305f19f4cb629f20c9beef08853fd8c0c700c59b81a31b10332c795ad",
-      "bytes": 17984
-    },
-    {
-      "id": "firm-padmount-station",
-      "name": "Padmount station",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on an electrical padmount station.",
-      "file": "docx/Letter of advice items/Padmount station.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Padmount Station.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "032ab169783288aba66a3087cb780228ad865cc18bec857baf99941bc2e66e21",
-      "bytes": 160065
-    },
-    {
-      "id": "firm-party-walls",
-      "name": "Party walls",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on party walls.",
-      "file": "docx/Letter of advice items/Party walls.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Party Walls.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "df078617e61769a3e61bcd7f13fa2029afa2288a4a13223237fc78de068cfbf7",
-      "bytes": 19518
-    },
-    {
-      "id": "firm-purchasing-from-an-owner-builder",
-      "name": "Purchasing from an owner-builder",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on buying from an owner-builder.",
-      "file": "docx/Letter of advice items/Purchasing from an owner-builder.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Purchasing from an Owner Builder.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "04b51ac1cfcfc901be6e296f32682d79b5c283ec9110b24a1748370dc161bd13",
-      "bytes": 19316
-    },
-    {
-      "id": "firm-reservations-and-conditions-in-the-crown-grant",
-      "name": "Reservations and conditions in the Crown grant",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on reservations and conditions in the Crown grant.",
-      "file": "docx/Letter of advice items/Reservations and conditions in the Crown grant.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Reservations and conditions in the crown grant_9.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "f17de48a78f4450066549627b20f77eab418a62990ffa6c39603f90895fd1ed5",
-      "bytes": 18094
-    },
-    {
-      "id": "firm-scheduled-lands-riverstone-land-not-affected",
-      "name": "Scheduled lands – Riverstone (land not affected)",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on Riverstone scheduled lands where the land is not affected.",
-      "file": "docx/Letter of advice items/Scheduled lands – Riverstone (land not affected).docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Scheduled Lands - Riverstone (land not affected)_1.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "3786ae35c707456d2611606ba436b818324b334528c7a0f3993990a5ecc2afa0",
-      "bytes": 155913
-    },
-    {
-      "id": "firm-short-term-holiday-letting-regulations",
-      "name": "Short-term holiday letting regulations",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item on short-term holiday letting regulations.",
-      "file": "docx/Letter of advice items/Short-term holiday letting regulations.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Short Term Holiday Letting Regulations.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "d7147f764361bfdcd7529c3876cb40087a7ed0aa581997d0f6d87e93351b713e",
-      "bytes": 18946
-    },
-    {
-      "id": "firm-short-term-holiday-letting-regulations-copy-2",
-      "name": "Short-term holiday letting regulations (copy 2)",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Second copy of the short-term holiday letting regulations item. Review whether both copies are needed.",
-      "file": "docx/Letter of advice items/Short-term holiday letting regulations (copy 2).docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Short Term Holiday Letting Regulations_1.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "1d95f542190db057d688c0747823dcd9ec1500e1f2679a82891bd210464c5e7b",
-      "bytes": 18946
-    },
-    {
-      "id": "firm-what-is-a-stratum",
-      "name": "What is a stratum",
-      "category": "Letter of advice items",
-      "kind": "docx",
-      "matterTypes": [
-        "Purchase",
-        "Off-the-Plan Purchase"
-      ],
-      "description": "Advice item explaining stratum lots.",
-      "file": "docx/Letter of advice items/What is a stratum.docx",
-      "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/What is a Stratum_2.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "1fb8f4ccc8302f6f01a9db991b0c37ded3c6b771e4400eb0ff38f770524b517a",
-      "bytes": 17970
-    },
-    {
-      "id": "firm-letter-to-other-side-enclose-exchanged-contract",
-      "name": "Letter to other side – enclose exchanged contract",
-      "category": "Sale contract",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Letter to the other side enclosing the vendor’s signed contract to complete exchange.",
-      "file": "docx/Sale contract/Letter to other side – enclose exchanged contract.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/SOLICITOR letter - enclose exchanged contract_3.docx",
-      "fields": [
-        "conveyancer_email",
-        "conveyancer_name",
-        "cooling_off_end",
-        "exchange_date_long",
-        "firm_abn",
-        "firm_email",
-        "firm_licence",
-        "firm_logo",
-        "firm_name",
-        "firm_phone",
-        "matter_number",
-        "other_side_address",
-        "other_side_firm",
-        "other_side_name",
-        "other_side_ref",
-        "property_address",
-        "purchaser_names",
-        "settlement_date_long",
-        "today_long",
-        "vendor_names"
-      ],
-      "insertMarkers": [],
-      "sha256": "3ce4b69095a1ae52bf2c1c16811c01690d9403e6ee522585625abbe4f7786b66",
-      "bytes": 266918
-    },
-    {
-      "id": "firm-special-conditions-2020-on-sale",
-      "name": "Special conditions – 2020 on sale",
-      "category": "Sale contract",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Main special conditions precedent headed ‘Special Conditions – 2020’. Review whether this edition is still the current precedent before use.",
-      "file": "docx/Sale contract/Special conditions – 2020 on sale.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions - 2020 onsale.docx",
-      "fields": [
-        "council_name",
-        "property_address",
-        "purchaser_names",
-        "vendor_names"
-      ],
-      "insertMarkers": [],
-      "sha256": "8d96bba2f033377b7bd537afff1f64ec1add047b7fe5600567432fa140159073",
-      "bytes": 44575
-    },
-    {
-      "id": "firm-warning-home-building-act-tourist-and-holiday-rentals",
-      "name": "Warning – Home Building Act (tourist and holiday rentals)",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Warning clause on the Home Building Act for tourist and holiday-rental sales.",
-      "file": "docx/Special conditions/Warning – Home Building Act (tourist and holiday rentals).docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Holiday Rentals and Tourist Parks/WARNING - Home Building Act for sale of tourist and holiday rentals.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "972fcc9b639b36cec36a1043d4bf436e510a878a14e612a465e52f92a4a5c548",
-      "bytes": 17994
-    },
-    {
-      "id": "firm-special-condition-christmas-closure",
-      "name": "Special condition – Christmas closure",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition for the Christmas/New Year closure period.",
-      "file": "docx/Special conditions/Special condition – Christmas closure.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Christmas Closure.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "1a4e4976ea141358814ba21f9452f83924223e472b227f3a968c9020073a7e35",
-      "bytes": 17780
-    },
-    {
-      "id": "firm-special-condition-incomplete-building",
-      "name": "Special condition – incomplete building",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition where building work is incomplete.",
-      "file": "docx/Special conditions/Special condition – incomplete building.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/incomplete building clause.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "0e021fc0384fe2a7bf97886f94076255c86e045e576a3716167c140b2d0830ae",
-      "bytes": 21451
-    },
-    {
-      "id": "firm-special-condition-land-tax-purchaser-delay-2",
-      "name": "Special condition – land tax (purchaser delay 2%)",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition making 2% land tax payable if the purchaser delays.",
-      "file": "docx/Special conditions/Special condition – land tax (purchaser delay 2%).docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Land Tax - purchaser delay 2% payable.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "ac135b8f4d4cab4d13323839f6f0a29cd62bb9e6beced6039586faf87bed5401",
-      "bytes": 17728
-    },
-    {
-      "id": "firm-special-condition-owner-builder",
-      "name": "Special condition – owner-builder",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition for an owner-builder sale.",
-      "file": "docx/Special conditions/Special condition – owner-builder.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Owner Builder clause.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "7c28fa6b65ae51c7aac3287bb09c748a1ef9bb7751045a4396190a5e6cbe09e9",
-      "bytes": 18905
-    },
-    {
-      "id": "firm-special-condition-subject-to-construction-certificate",
-      "name": "Special condition – subject to construction certificate",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition making the sale subject to a construction certificate.",
-      "file": "docx/Special conditions/Special condition – subject to construction certificate.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Sale subject to Construction Certificate.docx",
-      "fields": [
-        "council_name"
-      ],
-      "insertMarkers": [],
-      "sha256": "da62d24ba77f978990a8b1f9b520d2e006d0dbdadd8b8b93681e1b9334b40e7a",
-      "bytes": 18386
-    },
-    {
-      "id": "firm-special-condition-subject-to-finance",
-      "name": "Special condition – subject to finance",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition making the contract subject to finance.",
-      "file": "docx/Special conditions/Special condition – subject to finance.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Subject to Finance.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "d1af123bba6ba5e17d703b074f211b4091127ac963fe3e55fe7278ba98862838",
-      "bytes": 20311
-    },
-    {
-      "id": "firm-special-condition-subject-to-registration",
-      "name": "Special condition – subject to registration",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition making the contract subject to registration of a plan.",
-      "file": "docx/Special conditions/Special condition – subject to registration.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Subject to Registration.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "8ed4c5c883ef97e49520d1f267974d067b2bafad01155424396b16580a47d248",
-      "bytes": 24829
-    },
-    {
-      "id": "firm-special-condition-vendor-disclosure-alterations",
-      "name": "Special condition – vendor disclosure (alterations)",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition for vendor disclosure of alterations.",
-      "file": "docx/Special conditions/Special condition – vendor disclosure (alterations).docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Vendor Disclosure - alterations.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "7b42d30a4706feae6fffcc164150c9d2ed894bdf7113644f6ed673bf26248872",
-      "bytes": 19441
-    },
-    {
-      "id": "firm-special-condition-vendor-to-make-good-swimming-pool",
-      "name": "Special condition – vendor to make good swimming pool",
-      "category": "Special conditions",
-      "kind": "docx",
-      "matterTypes": [
-        "Sale"
-      ],
-      "description": "Special condition requiring the vendor to make good the swimming pool and provide a compliance certificate.",
-      "file": "docx/Special conditions/Special condition – vendor to make good swimming pool.docx",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Vendor to make good swimming pool and provide compliance certificate.docx",
-      "fields": [],
-      "insertMarkers": [],
-      "sha256": "be34747010830ba4711da31901410af7a3a2b78886a8069bbf2d9ce505a53f82",
-      "bytes": 18909
-    }
-  ],
-  "staticAttachments": [
-    {
-      "name": "Strata By-Laws 2016",
-      "file": "static/Strata By Laws - 2016.pdf",
-      "note": "Not converted to a merge precedent (PDF, and the Matter Manager only merges Word/text). Include as a static attachment on strata matters if needed. The 2016 model by-laws should be checked before use.",
-      "source": "Documents/Auswide/Precedents/Sale/Contract/Strata By Laws - 2016_5.pdf",
-      "bytes": 120305
-    }
-  ],
-  "notFound": [
-    {
-      "describedAs": "Auswide/Precedents/Sale – Special Conditions 2026 - amended for equity (2 docx)",
-      "result": "The path Auswide/Precedents/Sale does not exist on the connected OneDrive (nicole@auswideconveyancing.com.au personal drive). Search for that filename also returned nothing. The 38 docx + 1 pdf under Documents/Auswide/Precedents were all downloaded. These two files may only be on the Surface local copy."
-    }
-  ],
-  "fieldReplacements": {
-    "transfer duty amount": "duty_amount",
-    "your reference": "other_side_ref",
-    "land area (square metres)": "property_area",
-    "land area": "property_area",
-    "council name": "council_name",
-    "annual council rates": "council_rates_annual",
-    "quarterly water rates": "water_rates_quarterly",
-    "title type": "title_type",
-    "balance of deposit": "deposit_balance",
-    "balance of deposit due date": "deposit_balance_due",
-    "other party address": "other_side_address",
-    "other side's postal address": "other_side_address"
+  {
+   "id": "firm-letter-of-advice-land-no-cooling-off",
+   "name": "Letter of advice – land (no cooling-off)",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Letter of advice for a land purchase where cooling-off is waived (section 66W).",
+   "file": "docx/Purchase letters/Letter of advice – land (no cooling-off).docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - Land NO cool off.docx",
+   "fields": [
+    "client_address",
+    "client_names",
+    "client_salutation",
+    "conveyancer_email",
+    "deposit_percent",
+    "duty_amount",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "late_settlement_daily",
+    "lot_dp",
+    "matter_number",
+    "price",
+    "property_address",
+    "property_area",
+    "settlement_period",
+    "today_long"
+   ],
+   "sha256": "8353491ed6b8bd8577840cb04fea6257e483a42f40fdb8a704ab369cd4db6316",
+   "bytes": 443851
   },
-  "notes": " v1.1: cheap [insert: …] markers replaced with Matter Manager merge fields. Remaining markers are left as [insert: …]."
+  {
+   "id": "firm-letter-of-advice-off-the-plan-land-with-cooling-off",
+   "name": "Letter of advice – off-the-plan land (with cooling-off)",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Letter of advice for an off-the-plan land purchase with a cooling-off period.",
+   "file": "docx/Purchase letters/Letter of advice – off-the-plan land (with cooling-off).docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - OTP land cool off_3.docx",
+   "fields": [
+    "agent_firm",
+    "client_address",
+    "client_names",
+    "client_salutation",
+    "community_levies_quarterly",
+    "conveyancer_email",
+    "conveyancer_name",
+    "council_rates_annual",
+    "duty_amount",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "late_settlement_daily",
+    "lot_dp",
+    "matter_number",
+    "padmount_location",
+    "price",
+    "property_address",
+    "property_area",
+    "purchaser_names",
+    "sunset_date_long",
+    "today_long",
+    "vendor_names",
+    "water_rates_quarterly"
+   ],
+   "sha256": "a8378774b5f3ac767431f75490f1702c345e04af4018b3e586a7923d3e984856",
+   "bytes": 284815
+  },
+  {
+   "id": "firm-letter-of-advice-off-the-plan-land-no-cooling-off",
+   "name": "Letter of advice – off-the-plan land (no cooling-off)",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Letter of advice for an off-the-plan land purchase with no cooling-off period.",
+   "file": "docx/Purchase letters/Letter of advice – off-the-plan land (no cooling-off).docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - OTP land no cool off _13.docx",
+   "fields": [
+    "agent_firm",
+    "client_address",
+    "client_names",
+    "client_salutation",
+    "community_levies_quarterly",
+    "conveyancer_email",
+    "conveyancer_name",
+    "council_rates_annual",
+    "duty_amount",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "late_settlement_daily",
+    "lot_dp",
+    "matter_number",
+    "padmount_location",
+    "price",
+    "property_address",
+    "property_area",
+    "purchaser_names",
+    "sunset_date_long",
+    "today_long",
+    "vendor_names",
+    "water_rates_quarterly"
+   ],
+   "sha256": "8c7d8e499472775a1a9ccb0a7865c498e76ee00d2e4b645804f9866114fa77e0",
+   "bytes": 290362
+  },
+  {
+   "id": "firm-letter-of-advice-standard-house",
+   "name": "Letter of advice – standard house",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Letter of advice for a standard house purchase (off-the-plan template).",
+   "file": "docx/Purchase letters/Letter of advice – standard house.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - Standard house OTP_2.docx",
+   "fields": [
+    "agent_firm",
+    "client_address",
+    "client_names",
+    "client_salutation",
+    "conveyancer_email",
+    "conveyancer_name",
+    "council_rates_annual",
+    "duty_amount",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "land_tax_annual",
+    "late_settlement_daily",
+    "lot_dp",
+    "matter_number",
+    "price",
+    "property_address",
+    "property_area",
+    "purchaser_names",
+    "sunset_date_long",
+    "today_long",
+    "vendor_names",
+    "water_rates_quarterly"
+   ],
+   "sha256": "9c6237f7fd0bccafe234983b1e0ce22e98af5585df58c990b0f9feac39a36e6c",
+   "bytes": 437323
+  },
+  {
+   "id": "firm-letter-of-advice-standard-unit",
+   "name": "Letter of advice – standard unit",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Letter of advice for a standard unit/apartment purchase.",
+   "file": "docx/Purchase letters/Letter of advice – standard unit.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Letter of Advice - Standard unit OTP_9.docx",
+   "fields": [
+    "agent_firm",
+    "client_address",
+    "client_names",
+    "client_salutation",
+    "conveyancer_email",
+    "conveyancer_name",
+    "council_rates_annual",
+    "duty_amount",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "land_tax_annual",
+    "late_settlement_daily",
+    "lot_dp",
+    "matter_number",
+    "price",
+    "property_address",
+    "property_area",
+    "purchaser_names",
+    "sunset_date_long",
+    "today_long",
+    "vendor_names",
+    "water_rates_quarterly"
+   ],
+   "sha256": "df7ac932fa2a1870d7bddf1473b4e4d39ecd4d0a490935892edde20d4ae6d708",
+   "bytes": 289420
+  },
+  {
+   "id": "firm-letter-of-advice-strata-with-cooling-off",
+   "name": "Letter of advice – strata (with cooling-off)",
+   "category": "Purchase letters",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase"
+   ],
+   "description": "Letter of advice for a strata purchase with a cooling-off period, including inclusions list.",
+   "file": "docx/Purchase letters/Letter of advice – strata (with cooling-off).docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Letter of advice - strata with cool off.docx",
+   "fields": [
+    "agent_firm",
+    "agent_name",
+    "building_age",
+    "client_address",
+    "client_names",
+    "client_salutation",
+    "cooling_off_date_long",
+    "cooling_off_end",
+    "deposit_balance",
+    "deposit_balance_due_long",
+    "duty_amount",
+    "exclusions",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "inclusions",
+    "lot_dp",
+    "matter_number",
+    "price",
+    "property_address",
+    "property_area",
+    "settlement_date_long",
+    "settlement_period",
+    "strata_admin_fund",
+    "strata_capital_works_fund",
+    "strata_complaint",
+    "strata_levies_quarterly",
+    "title_type",
+    "today_long",
+    "unit_entitlement",
+    "units_in_block"
+   ],
+   "sha256": "49a790c349d0167531b6201950642d1e1d209c72c02ec96a1fbc8555b58c417a",
+   "bytes": 344735
+  },
+  {
+   "id": "firm-90-day-builder-s-warranty",
+   "name": "90-day builder’s warranty",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on the 90-day vendor/builder warranty for a new property.",
+   "file": "docx/Letter of advice items/90-day builder’s warranty.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/90 day builders warranty_3.docx",
+   "fields": [],
+   "sha256": "184f3b599f93b5396b3c47db1442d56450d64bea8f817a133499647be051967d",
+   "bytes": 18105
+  },
+  {
+   "id": "firm-badgerys-creek-airport",
+   "name": "Badgerys Creek Airport",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on the Western Sydney Airport / Badgerys Creek.",
+   "file": "docx/Letter of advice items/Badgerys Creek Airport.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Badgerys Creek Airport_1.docx",
+   "fields": [],
+   "sha256": "b70fff9753cdf2beb7b80fc801fd3c75f18c927bea75bdb6d7524373f658b900",
+   "bytes": 17898
+  },
+  {
+   "id": "firm-bal-ratings",
+   "name": "BAL ratings",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on Bushfire Attack Level (BAL) ratings.",
+   "file": "docx/Letter of advice items/BAL ratings.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/BAL ratings.docx",
+   "fields": [],
+   "sha256": "876fbe84852d8ee5f0523c9b2b7cd63456eb5e125940a89b6f6e322d73646e2e",
+   "bytes": 877437
+  },
+  {
+   "id": "firm-bushfire-category-1",
+   "name": "Bushfire Category 1",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on Category 1 bushfire-prone land.",
+   "file": "docx/Letter of advice items/Bushfire Category 1.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Bushfire Category 1.docx",
+   "fields": [],
+   "sha256": "633fac1ace7fc34f283494ce1d4cbd97770e4bea2878b036f796416338176d6f",
+   "bytes": 17724
+  },
+  {
+   "id": "firm-cladding",
+   "name": "Cladding",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on combustible cladding.",
+   "file": "docx/Letter of advice items/Cladding.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Cladding_1.docx",
+   "fields": [],
+   "sha256": "d62211395dc7da411573713a84bc3a7c890535a7279c0ca26c4ea21e58febc4a",
+   "bytes": 18928
+  },
+  {
+   "id": "firm-crown-land-licence-jetty",
+   "name": "Crown land licence (jetty)",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on a Crown land licence for a jetty.",
+   "file": "docx/Letter of advice items/Crown land licence (jetty).docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Crown Land Licence (Jetty).docx",
+   "fields": [],
+   "sha256": "0f0882c01c0edf6b377bccf9d05ce349931695c58fa35ae808a50080c06bf6d1",
+   "bytes": 11699
+  },
+  {
+   "id": "firm-embedded-network",
+   "name": "Embedded network",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on embedded electricity/gas/utility networks.",
+   "file": "docx/Letter of advice items/Embedded network.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Embedded Network_2.docx",
+   "fields": [],
+   "sha256": "c0620b3aa45ac28def512a12df7e768da46d288285cdfea9d80de91489ee5f7d",
+   "bytes": 18228
+  },
+  {
+   "id": "firm-heritage-listing",
+   "name": "Heritage listing",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on heritage listing.",
+   "file": "docx/Letter of advice items/Heritage listing.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Heritage listing advice.docx",
+   "fields": [],
+   "sha256": "6fe2ad5c2212965ec1ddd944428252e2748a9ac13c1d3366dc0039179bdb4349",
+   "bytes": 19293
+  },
+  {
+   "id": "firm-limitation-on-title",
+   "name": "Limitation on title",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on a limitation recorded on title.",
+   "file": "docx/Letter of advice items/Limitation on title.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Limitation on Title.docx",
+   "fields": [],
+   "sha256": "bf9cf546a0c44e5f6abe1e59661fa3ab487316654040431d52e858962a73191a",
+   "bytes": 18278
+  },
+  {
+   "id": "firm-mine-subsidence",
+   "name": "Mine subsidence",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on mine subsidence.",
+   "file": "docx/Letter of advice items/Mine subsidence.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Mine Subsidence.docx",
+   "fields": [],
+   "sha256": "22f3919305f19f4cb629f20c9beef08853fd8c0c700c59b81a31b10332c795ad",
+   "bytes": 17984
+  },
+  {
+   "id": "firm-padmount-station",
+   "name": "Padmount station",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on an electrical padmount station.",
+   "file": "docx/Letter of advice items/Padmount station.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Padmount Station.docx",
+   "fields": [],
+   "sha256": "032ab169783288aba66a3087cb780228ad865cc18bec857baf99941bc2e66e21",
+   "bytes": 160065
+  },
+  {
+   "id": "firm-party-walls",
+   "name": "Party walls",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on party walls.",
+   "file": "docx/Letter of advice items/Party walls.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Party Walls.docx",
+   "fields": [],
+   "sha256": "df078617e61769a3e61bcd7f13fa2029afa2288a4a13223237fc78de068cfbf7",
+   "bytes": 19518
+  },
+  {
+   "id": "firm-purchasing-from-an-owner-builder",
+   "name": "Purchasing from an owner-builder",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on buying from an owner-builder.",
+   "file": "docx/Letter of advice items/Purchasing from an owner-builder.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Purchasing from an Owner Builder.docx",
+   "fields": [],
+   "sha256": "04b51ac1cfcfc901be6e296f32682d79b5c283ec9110b24a1748370dc161bd13",
+   "bytes": 19316
+  },
+  {
+   "id": "firm-reservations-and-conditions-in-the-crown-grant",
+   "name": "Reservations and conditions in the Crown grant",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on reservations and conditions in the Crown grant.",
+   "file": "docx/Letter of advice items/Reservations and conditions in the Crown grant.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Reservations and conditions in the crown grant_9.docx",
+   "fields": [],
+   "sha256": "f17de48a78f4450066549627b20f77eab418a62990ffa6c39603f90895fd1ed5",
+   "bytes": 18094
+  },
+  {
+   "id": "firm-scheduled-lands-riverstone-land-not-affected",
+   "name": "Scheduled lands – Riverstone (land not affected)",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on Riverstone scheduled lands where the land is not affected.",
+   "file": "docx/Letter of advice items/Scheduled lands – Riverstone (land not affected).docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Scheduled Lands - Riverstone (land not affected)_1.docx",
+   "fields": [],
+   "sha256": "3786ae35c707456d2611606ba436b818324b334528c7a0f3993990a5ecc2afa0",
+   "bytes": 155913
+  },
+  {
+   "id": "firm-short-term-holiday-letting-regulations",
+   "name": "Short-term holiday letting regulations",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item on short-term holiday letting regulations.",
+   "file": "docx/Letter of advice items/Short-term holiday letting regulations.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Short Term Holiday Letting Regulations.docx",
+   "fields": [],
+   "sha256": "d7147f764361bfdcd7529c3876cb40087a7ed0aa581997d0f6d87e93351b713e",
+   "bytes": 18946
+  },
+  {
+   "id": "firm-short-term-holiday-letting-regulations-copy-2",
+   "name": "Short-term holiday letting regulations (copy 2)",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Second copy of the short-term holiday letting regulations item. Review whether both copies are needed.",
+   "file": "docx/Letter of advice items/Short-term holiday letting regulations (copy 2).docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/Short Term Holiday Letting Regulations_1.docx",
+   "fields": [],
+   "sha256": "1d95f542190db057d688c0747823dcd9ec1500e1f2679a82891bd210464c5e7b",
+   "bytes": 18946
+  },
+  {
+   "id": "firm-what-is-a-stratum",
+   "name": "What is a stratum",
+   "category": "Letter of advice items",
+   "kind": "docx",
+   "matterTypes": [
+    "Purchase",
+    "Off-the-Plan Purchase"
+   ],
+   "description": "Advice item explaining stratum lots.",
+   "file": "docx/Letter of advice items/What is a stratum.docx",
+   "source": "Documents/Auswide/Precedents/Purchase/Items for Letter of Advice/What is a Stratum_2.docx",
+   "fields": [],
+   "sha256": "1fb8f4ccc8302f6f01a9db991b0c37ded3c6b771e4400eb0ff38f770524b517a",
+   "bytes": 17970
+  },
+  {
+   "id": "firm-letter-to-other-side-enclose-exchanged-contract",
+   "name": "Letter to other side – enclose exchanged contract",
+   "category": "Sale contract",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Letter to the other side enclosing the vendor’s signed contract to complete exchange.",
+   "file": "docx/Sale contract/Letter to other side – enclose exchanged contract.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/SOLICITOR letter - enclose exchanged contract_3.docx",
+   "fields": [
+    "conveyancer_email",
+    "conveyancer_name",
+    "cooling_off_end",
+    "exchange_date_long",
+    "firm_abn",
+    "firm_address",
+    "firm_email",
+    "firm_licence",
+    "firm_logo",
+    "firm_name",
+    "firm_phone",
+    "matter_number",
+    "other_side_address",
+    "other_side_firm",
+    "other_side_name",
+    "other_side_ref",
+    "property_address",
+    "purchaser_names",
+    "settlement_date_long",
+    "today_long",
+    "vendor_names"
+   ],
+   "sha256": "574ca242f82ecb358cdc6179b239e43adb6b38b17cb83a38dfe6fd99a563747c",
+   "bytes": 266880
+  },
+  {
+   "id": "firm-special-conditions-2020-on-sale",
+   "name": "Special conditions – 2020 on sale",
+   "category": "Sale contract",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Main special conditions precedent headed ‘Special Conditions – 2020’. Review whether this edition is still the current precedent before use.",
+   "file": "docx/Sale contract/Special conditions – 2020 on sale.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions - 2020 onsale.docx",
+   "fields": [
+    "council_name",
+    "head_contract_date",
+    "head_contract_vendor",
+    "property_address",
+    "purchaser_names",
+    "sunset_date_long",
+    "vendor_names"
+   ],
+   "sha256": "a00112e550fe6a661fab3f6344dcc2d43a72dc92aeed9dba3e247ab5164f92c0",
+   "bytes": 44577
+  },
+  {
+   "id": "firm-warning-home-building-act-tourist-and-holiday-rentals",
+   "name": "Warning – Home Building Act (tourist and holiday rentals)",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Warning clause on the Home Building Act for tourist and holiday-rental sales.",
+   "file": "docx/Special conditions/Warning – Home Building Act (tourist and holiday rentals).docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Holiday Rentals and Tourist Parks/WARNING - Home Building Act for sale of tourist and holiday rentals.docx",
+   "fields": [],
+   "sha256": "972fcc9b639b36cec36a1043d4bf436e510a878a14e612a465e52f92a4a5c548",
+   "bytes": 17994
+  },
+  {
+   "id": "firm-special-condition-christmas-closure",
+   "name": "Special condition – Christmas closure",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition for the Christmas/New Year closure period.",
+   "file": "docx/Special conditions/Special condition – Christmas closure.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Christmas Closure.docx",
+   "fields": [
+    "closure_end",
+    "closure_settlement_date",
+    "closure_start"
+   ],
+   "sha256": "7b1835708357a149c895b9dedaa627b3b6cb55190d4d9ee4501824ff55443770",
+   "bytes": 17808
+  },
+  {
+   "id": "firm-special-condition-incomplete-building",
+   "name": "Special condition – incomplete building",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition where building work is incomplete.",
+   "file": "docx/Special conditions/Special condition – incomplete building.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/incomplete building clause.docx",
+   "fields": [],
+   "sha256": "0e021fc0384fe2a7bf97886f94076255c86e045e576a3716167c140b2d0830ae",
+   "bytes": 21451
+  },
+  {
+   "id": "firm-special-condition-land-tax-purchaser-delay-2",
+   "name": "Special condition – land tax (purchaser delay 2%)",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition making 2% land tax payable if the purchaser delays.",
+   "file": "docx/Special conditions/Special condition – land tax (purchaser delay 2%).docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Land Tax - purchaser delay 2% payable.docx",
+   "fields": [
+    "land_tax_cutoff_date"
+   ],
+   "sha256": "100cfcecd99de6fc402694e10c36df8f1696ef66f157dbf1c9d6ac3167e124a3",
+   "bytes": 17737
+  },
+  {
+   "id": "firm-special-condition-owner-builder",
+   "name": "Special condition – owner-builder",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition for an owner-builder sale.",
+   "file": "docx/Special conditions/Special condition – owner-builder.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Owner Builder clause.docx",
+   "fields": [],
+   "sha256": "7c28fa6b65ae51c7aac3287bb09c748a1ef9bb7751045a4396190a5e6cbe09e9",
+   "bytes": 18905
+  },
+  {
+   "id": "firm-special-condition-subject-to-construction-certificate",
+   "name": "Special condition – subject to construction certificate",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition making the sale subject to a construction certificate.",
+   "file": "docx/Special conditions/Special condition – subject to construction certificate.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Sale subject to Construction Certificate.docx",
+   "fields": [
+    "council_name"
+   ],
+   "sha256": "cf5f91b7d221e7ea7387f0da70feeaa80a727b3c8750b2e72b0475a10791702c",
+   "bytes": 18388
+  },
+  {
+   "id": "firm-special-condition-subject-to-finance",
+   "name": "Special condition – subject to finance",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition making the contract subject to finance.",
+   "file": "docx/Special conditions/Special condition – subject to finance.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Subject to Finance.docx",
+   "fields": [],
+   "sha256": "d1af123bba6ba5e17d703b074f211b4091127ac963fe3e55fe7278ba98862838",
+   "bytes": 20311
+  },
+  {
+   "id": "firm-special-condition-subject-to-registration",
+   "name": "Special condition – subject to registration",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition making the contract subject to registration of a plan.",
+   "file": "docx/Special conditions/Special condition – subject to registration.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Subject to Registration.docx",
+   "fields": [],
+   "sha256": "8ed4c5c883ef97e49520d1f267974d067b2bafad01155424396b16580a47d248",
+   "bytes": 24829
+  },
+  {
+   "id": "firm-special-condition-vendor-disclosure-alterations",
+   "name": "Special condition – vendor disclosure (alterations)",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition for vendor disclosure of alterations.",
+   "file": "docx/Special conditions/Special condition – vendor disclosure (alterations).docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Vendor Disclosure - alterations.docx",
+   "fields": [],
+   "sha256": "7b42d30a4706feae6fffcc164150c9d2ed894bdf7113644f6ed673bf26248872",
+   "bytes": 19441
+  },
+  {
+   "id": "firm-special-condition-vendor-to-make-good-swimming-pool",
+   "name": "Special condition – vendor to make good swimming pool",
+   "category": "Special conditions",
+   "kind": "docx",
+   "matterTypes": [
+    "Sale"
+   ],
+   "description": "Special condition requiring the vendor to make good the swimming pool and provide a compliance certificate.",
+   "file": "docx/Special conditions/Special condition – vendor to make good swimming pool.docx",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Special Conditions/Vendor to make good swimming pool and provide compliance certificate.docx",
+   "fields": [],
+   "sha256": "be34747010830ba4711da31901410af7a3a2b78886a8069bbf2d9ce505a53f82",
+   "bytes": 18909
+  }
+ ],
+ "staticAttachments": [
+  {
+   "name": "Strata By-Laws 2016",
+   "file": "static/Strata By Laws - 2016.pdf",
+   "note": "Not converted to a merge precedent (PDF, and the Matter Manager only merges Word/text). Include as a static attachment on strata matters if needed. The 2016 model by-laws should be checked before use.",
+   "source": "Documents/Auswide/Precedents/Sale/Contract/Strata By Laws - 2016_5.pdf",
+   "bytes": 120305
+  }
+ ],
+ "notFound": [
+  {
+   "describedAs": "Auswide/Precedents/Sale – Special Conditions 2026 - amended for equity (2 docx)",
+   "result": "The path Auswide/Precedents/Sale does not exist on the connected OneDrive (nicole@auswideconveyancing.com.au personal drive). Search for that filename also returned nothing. The 38 docx + 1 pdf under Documents/Auswide/Precedents were all downloaded. These two files may only be on the Surface local copy."
+  }
+ ],
+ "fieldReplacements": {
+  "transfer duty amount": "duty_amount",
+  "your reference": "other_side_ref",
+  "land area (square metres)": "property_area",
+  "land area": "property_area",
+  "council name": "council_name",
+  "annual council rates": "council_rates_annual",
+  "quarterly water rates": "water_rates_quarterly",
+  "title type": "title_type",
+  "balance of deposit": "deposit_balance",
+  "balance of deposit due date": "deposit_balance_due",
+  "other party address": "other_side_address",
+  "other side's postal address": "other_side_address"
+ },
+ "notes": " v1.1: cheap [insert: …] markers replaced with Matter Manager merge fields. Remaining markers are left as [insert: …]. v1.2 (7 Dec 2026, preview): every placeholder converted to a Matter Manager merge field (old Word form fields, Smokeball MERGEFIELDs, [insert: …] markers, blanks and old sample values from earlier matters). Matter-specific details with no home on the matter are Fill-in details typed on the matter's Precedents tab. PO Box letterhead added. Legal wording unchanged; see precedent-fields-work/VERIFY-FOR-NICOLE.txt. v1.3 (10 Dec 2026): letterhead shows \"Mailing Address: PO Box ...\" and \"Office: 30 Tickle Drive, Thirlmere NSW 2572\" ({{firm_office_address}}).",
+ "updated": "2026-12-10"
 }
