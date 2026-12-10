@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.26-pwa">
+<meta name="awmm-version" content="2.10.27-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14374,6 +14374,77 @@ if(typeof mailPreview==='function'){
  };
 }
 window.AWMM_SIG={sigList,sigLoad,sigParse,sigReadImport,sigAutoDefaults,buildEml:typeof buildEml==='function'?buildEml:null};
+/* ================= AC-52: MyAuswide invite – "Send email" from the matter's MyAuswide tab (Nicole, 10 Dec 2026 8:50pm) =================
+   Nicole wants to send the MyAuswide invite without copying and pasting. The button opens the normal "Email from …" window (60-mail.js) with:
+   - To: the first client on the matter who has an email address (other clients can be ticked too),
+   - Subject and body: the email precedent "MyAuswide – your secure client app" if the firm has saved one (Precedents, kind Email),
+     otherwise the built-in wording below; {{fields}} are merged from the matter on Preview,
+   - the sender's Outlook signature (AC-46 Settings > Email signatures, chosen in the window as usual).
+   Then Preview > "Open draft in Outlook": a DRAFT is made in her own mailbox for her to check and press Send in Outlook.
+   For this email the "Send now" button is removed, so Matter Manager never sends it. The draft copy is filed in the matter's Emails folder
+   with a file note (same code path as every other Outlook draft, mailCreateDraft). Nothing else is written.
+   Clients never sign in to Microsoft: link -> their email address -> texted code. */
+const MYA_PREC_NAME='MyAuswide – your secure client app';
+const MYA_SUBJECT='MyAuswide – your secure client app ({{property_address}})';
+function myaBody(withSig){return [
+ 'Dear {{client_first_name}},','',
+ 'We would like to introduce you to MyAuswide, our secure client app, for your matter at {{property_address}}.','',
+ 'What is MyAuswide?',
+ 'MyAuswide is a secure app from Auswide Conveyancing. You can follow your matter, see your key dates, send us documents, message our office and sign documents we send you, all in one safe place.','',
+ 'Open MyAuswide here: '+(typeof PT_APP_URL!=='undefined'?PT_APP_URL:'https://my.auswideconveyancing.com.au'),'',
+ 'How to sign in',
+ 'Open the link and type the email address you gave us. We then text a one-time code to the mobile number we hold for you; type it in and you are in. You do not need a Microsoft account or a password.','',
+ 'Add it to your phone',
+ '- iPhone: open the link in Safari, tap Share, then Add to Home Screen.',
+ '- Android: open the link in Chrome, tap the menu (three dots), then Install app or Add to Home screen.','',
+ 'MyAuswide is free for you to use.','',
+ 'Please be careful of email fraud. We will never change our bank details by email. Before you pay, always call us on 02 9629 6685 to check our bank details.','',
+ 'If you have any questions, please call us on 02 9629 6685.','',
+ 'Kind regards,'
+].concat(withSig?[]:['{{conveyancer_name}}','Licensed Conveyancer – Licence No. 1210064','{{firm_name}} | 02 9629 6685']).join('\n');}
+function myaStoredPrec(){const nm=MYA_PREC_NAME.toLowerCase();return (state.precedents||[]).find(p=>p&&isEmailPrec(p)&&String(p.name||'').trim().toLowerCase()===nm)||null;}
+function myaSendInvite(){
+ const m=draft;if(!m||!m.id)return;
+ if(state.mode!=='cloud'){alert('Sending the MyAuswide email needs shared mode (signed in with Microsoft 365), so the draft can be made in your Outlook.');return;}
+ const cl=(m.clients||[]).map(getContact).filter(c=>c&&c.email);
+ if(!cl.length){alert('No client on this matter has an email address. Add one to the client card first.');return;}
+ const hasSig=!!(typeof sigDefaultFor==='function'&&sigDefaultFor(state.me.email));
+ const stored=myaStoredPrec();
+ const pre={toEmail:cl[0].email,toId:cl[0].id};
+ if(stored)pre.templateId=stored.id;else{pre.subject=MYA_SUBJECT;pre.body=myaBody(hasSig);}
+ mailCompose(pre);
+ compose.myaInvite=true;
+ const h=$('#modal h2');if(h)h.textContent='MyAuswide email to the client – '+(m.number||'');
+ const hint=$('#modal > p.hint');if(hint)hint.innerHTML='Check the wording, then press <b>Preview…</b> and <b>Open draft in Outlook</b>. A draft is made in your Outlook; you check it and press Send there. <b>Nothing is sent from Matter Manager.</b>';
+}
+/* Draft only for this email: remove "Send now" from the preview, keep "Open draft in Outlook" as the main button. */
+if(typeof mailPreview==='function'){
+ const myaOrigPreview=mailPreview;
+ mailPreview=async function(){
+  const inv=!!(compose&&compose.myaInvite);
+  const r=await myaOrigPreview.apply(this,arguments);
+  if(inv&&compose&&compose.ready){
+   compose.ready.myaInvite=true;
+   const s=$('#btnMailSend');if(s)s.remove();
+   const ob=$('#btnMailOpen');if(ob){ob.textContent='Open draft in Outlook';ob.dataset.label=ob.textContent;ob.className='btn';}
+   const hint=$('#modal > p.hint');if(hint)hint.innerHTML='A <b>draft</b> is made in your Outlook with your signature. Check it and press Send in Outlook. <b>Nothing is sent from Matter Manager.</b> A copy is filed in this matter\'s Emails folder with a file note.';
+  }
+  return r;
+ };
+}
+if(typeof mailSendNow==='function'){
+ const myaOrigSendNow=mailSendNow;
+ mailSendNow=async function(){if(compose&&(compose.myaInvite||(compose.ready&&compose.ready.myaInvite)))return mailCreateDraft();return myaOrigSendNow.apply(this,arguments);};
+}
+/* "Back to edit" rebuilds the window: keep this email draft-only. */
+let myaBack=false;
+document.addEventListener('click',function(e){const b=e.target&&e.target.closest&&e.target.closest('[data-act=mailBack]');if(b&&compose)myaBack=!!(compose.myaInvite||(compose.ready&&compose.ready.myaInvite));},true);
+if(typeof mailCompose==='function'){
+ const myaOrigCompose=mailCompose;
+ mailCompose=function(){const r=myaOrigCompose.apply(this,arguments);if(myaBack&&compose)compose.myaInvite=true;myaBack=false;return r;};
+}
+document.addEventListener('click',function(e){const el=e.target.closest&&e.target.closest('[data-mya="send"]');if(!el)return;e.preventDefault();myaSendInvite();});
+window.AWMM_MYA_SEND={myaSendInvite,myaBody,MYA_SUBJECT,MYA_PREC_NAME,draftOnly:()=>!!(compose&&(compose.myaInvite||(compose.ready&&compose.ready.myaInvite)))};
 /* ================= PleaseSign, Hazletts searches and InfoTrack intake =================
    (a) Works now: deep links + copy matter details + upload / save-from-email of returned documents.
    (b) API connectors: off by default; keys only in this browser's localStorage (Settings > Integrations). */
@@ -15678,7 +15749,7 @@ function ptTabHtml(m,d,rs,tid){
  <div class="row pt-access"><div><h2 style="margin:0">MyAuswide</h2><div class="hint" id="ptClients">${clients.length?clients.map(c=>esc(c.name)+(c.email?' &lt;'+esc(c.email)+'&gt;':' – no email')).join(' · '):'No client linked to this matter.'}</div></div><span class="spacer"></span>
   ${m.demo?'<button type="button" class="btn sec" data-pt="simClient" id="ptSim" title="Preview only: add a message as if the client had written it">Simulate a client message</button>':''}
   <a class="btn sec" id="ptOpenApp" href="${PT_APP_URL}" target="_blank" rel="noopener noreferrer" title="Opens the client portal in a new tab">Open MyAuswide</a>
-  <button type="button" class="btn" data-pt="invite" id="ptInvite">Invite client</button></div>
+  <button type="button" class="btn" data-pt="invite" id="ptInvite">Invite client</button> <button type="button" class="btn" data-mya="send" id="ptSendInvite" title="Opens the MyAuswide email to the client as an Outlook draft with your signature. Nothing is sent until you press Send in Outlook.">Send email</button></div>
  <div class="hint pt-recinfo" id="ptRecordInfo"><b>Kept on the matter file:</b> every message, staff note and alert is copied automatically to ${(()=>{const l=(m.documents||[]).filter(z=>z.ptLog).sort((a,b)=>a.ptLog<b.ptLog?-1:1);return l.length?l.map(z=>'<span class="mono">MyAuswide/'+esc(z.name)+'</span>').join(', '):'a monthly log in the MyAuswide folder';})()} (${(int.record||[]).length} recorded). Client messages also get a file note. Client uploads are copied to MyAuswide/Client uploads.</div>
  ${ptSetupHtml(m,d)}
 <div class="pt-grid">
@@ -15750,7 +15821,7 @@ const PT_CLICK={
   $('#modalWrap').hidden=false;},
  async simGo(){const m=draft;const text=String($('#ptSimText').value||'').trim();if(!text)return;const att=$('#ptSimAttach')&&$('#ptSimAttach').checked;closeModal();await ptSimulateClient(m,(ptCur&&ptCur.tid)||'t1',text,att?'DEMO bank letter.pdf':'');ptRerender();},
  invite(){const m=draft;const cl=(m.clients||[]).map(getContact).filter(Boolean);const me=ptFirmContact();
-  const body=c=>'Dear '+c.name+',\n\nAuswide Conveyancing has set up MyAuswide for '+(m.address||'your matter')+'. MyAuswide is our secure client app, where you can message us, see progress and key dates, read documents from us, complete your enquiry form and send us documents.\n\nOpen MyAuswide here:\n'+PT_APP_URL+'\n\nSign in with this email address ('+c.email+'). You will get a one-time code by email, then a code by text to your mobile.\n\nOn your phone you can add MyAuswide to your home screen.\n\nIf you have any questions, call us on 02 9629 6685.\n\nKind regards,\n'+me+'\nLicensed Conveyancer – Licence No. 1210064\nAuswide Conveyancing Pty Ltd · 02 9629 6685';
+  const body=c=>'Dear '+c.name+',\n\nAuswide Conveyancing has set up MyAuswide for '+(m.address||'your matter')+'. MyAuswide is our secure client app, where you can message us, see progress and key dates, read documents from us, complete your enquiry form and send us documents.\n\nOpen MyAuswide here:\n'+PT_APP_URL+'\n\nOpen the link and type this email address ('+c.email+'). We then text a one-time code to your mobile; type it in and you are in. You do not need a Microsoft account or a password.\n\nOn your phone you can add MyAuswide to your home screen.\n\nIf you have any questions, call us on 02 9629 6685.\n\nKind regards,\n'+me+'\nLicensed Conveyancer – Licence No. 1210064\nAuswide Conveyancing Pty Ltd · 02 9629 6685';
   $('#modal').innerHTML=`<div id="ptInviteBox"><h2>Invite client to MyAuswide – draft</h2><div class="errbox" id="ptInviteNote"><b>Preview only – nothing has been sent. This is a draft.</b> Matter Manager does not send this invitation: no email, no text, no guest invitation and no sharing change. ${esc(me)} sends it herself from Outlook, after checking it.</div>
   ${cl.length?cl.map(c=>c.email?`<div class="pt-invite" data-invite="${esc(String(c.email).toLowerCase())}"><p><b>To:</b> ${esc(c.name)} &lt;${esc(c.email)}&gt;<br><b>Subject:</b> You're invited to MyAuswide – ${esc(m.address||m.number)}</p><pre class="pt-invite-body" id="ptInviteBody" style="white-space:pre-wrap;font-family:inherit">${esc(body(c))}</pre>
    <p><b>Client portal link:</b> <a id="ptInviteLink" href="${PT_APP_URL}" target="_blank" rel="noopener noreferrer">${PT_APP_URL}</a></p>
@@ -17310,7 +17381,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.26-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.27-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
