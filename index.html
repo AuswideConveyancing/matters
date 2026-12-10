@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.21-pwa">
+<meta name="awmm-version" content="2.10.22-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4126,6 +4126,7 @@ function upsert(kind,rec,etag){const arr=state[kind];const i=arr.findIndex(x=>x.
 function removeCached(kind,id){state[kind]=state[kind].filter(x=>x.id!==id);delete state.etags[kind][id];}
 function getRec(kind,id){return state[kind].find(x=>x.id===id);}
 async function saveRec(kind,rec,opts={}){
+ if(kind==='matters'&&typeof window!=='undefined'&&window.AWMM_LOTPLAN)await window.AWMM_LOTPLAN.beforeSave(rec); /* AC-68 lot/plan sync */
  rec._meta={by:state.me.name||state.me.email||'Unknown user',email:state.me.email||'',at:Date.now()};rec.updated=rec._meta.at;if(!rec.companyId)rec.companyId=state.company;
  if(kind==='contacts'&&rec._fromIndex)delete rec._fromIndex;
  const etag=state.etags[kind][rec.id];const isNew=opts.isNew!=null?opts.isNew:(etag==null&&!getRec(kind,rec.id));
@@ -5316,7 +5317,7 @@ function mxClientHtml(m){
 function mxSubHtml(m){
  const closed=CLOSED.includes(m.status);
  const parts=[`<span class="mx-num">${esc(m.number)}</span>`,`<span class="mx-type">${esc(m.type)}</span>`,`<span class="mx-addr">${esc(m.address||'(no address)')}</span>`];
- if(m.titleRef)parts.push(`<span class="mx-ref">Title ref ${esc(m.titleRef)}</span>`);
+ {const _t=lpEff(m).titleRef;if(_t)parts.push(`<span class="mx-ref">Title ref ${esc(_t)}</span>`);}
  return `<div class="mx-line"><h1 id="matterHeading" class="mx-h1">${m.demo?'<span class="badge demo">DEMO</span> ':''}${parts.join('<span class="mx-dot" aria-hidden="true"> · </span>')}</h1></div>
   <div class="mx-chips" id="mxChips"><span class="mx-chip ${closed?'closed':'open'}">${closed?'Closed':'Open'}</span>${mxStaff(m).map(n=>`<span class="mx-chip staff" title="${esc(n)}" aria-label="${esc(n)}">${esc(mxInitials(n))}</span>`).join('')}<span class="mx-chip type">${esc(m.type)}</span></div>`;
 }
@@ -5388,7 +5389,7 @@ function mxDetailsHtml(m){
   mxKv('Name',lend?esc(lend.name):'')+mxKv('Phone',lend?esc(lend.phone||lend.mobile||''):'')+mxKv('Loan number',esc(dfl.lender_account_number||''))+mxKv('Loan amount',lamt)+edit('details'));
  const pp=m.property||{};
  const prop=mxRow('property','Property','',m.address||'No address',
-  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="prop" id="mxPropBtn">Property details</button>`+mxKv('Address',esc(m.address||''))+(pp.kind?mxKv('Property type',esc(pp.kind)):'')+mxKv('Lot / DP',esc(m.lotDp||''))+mxKv('Title reference',esc(m.titleRef||''))+mxKv('Title type',esc(m.titleType||''))+mxKv('Council',esc(m.councilName||''))+edit('property'));
+  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="prop" id="mxPropBtn">Property details</button>`+mxKv('Address',esc(m.address||''))+(pp.kind?mxKv('Property type',esc(pp.kind)):'')+mxKv('Lot / DP',esc(lpEff(m).lotDp||''))+mxKv('Title reference',esc(lpEff(m).titleRef||''))+mxKv('Title type',esc(m.titleType||''))+mxKv('Council',esc(m.councilName||''))+edit('property'));
  const conv=mxRow('conv','Conveyancing details','',d.settlement?'Settlement '+fmtDate(d.settlement):'',
   `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="conv" id="mxConvBtn">Conveyancing details</button> <button type="button" class="btn sm sec mx-pop" data-mc="open" data-kind="settle" id="mxSettleBtn">Settlement financials</button>`+mxKv('Exchange',d.exchange?esc(fmtDateLong(d.exchange)):'')+mxKv('Cooling-off ends',co&&co.date?esc(fmtDateLong(co.date)):(co&&co.auction?'None (auction)':(co&&co.waived?'None (s66W)':'')))+mxKv('Settlement',d.settlement?esc(fmtDateLong(d.settlement)):'')+mxKv('Price',m.price!=null&&m.price!==''?esc(money(m.price)):'')+mxKv('Deposit',m.deposit!=null&&m.deposit!==''?esc(money(m.deposit)):'')+edit('property')+' '+`<button type="button" class="w-open mx-edit" data-act="mxGo" data-tab="dates">Critical dates</button>`+(typeof dtRowHtml==='function'?dtRowHtml(m):''));
  return `<section class="mx-card mx-details" id="mxDetails" aria-label="Matter details"><h2>Matter details</h2>${info}${parties}${type}${solic}${lenderRow}${prop}${conv}</section>`;
@@ -7696,6 +7697,192 @@ window.addEventListener('resize',place);
 document.addEventListener('scroll',function(e){if(box&&e.target===box)return;place();},true);
 window.AWMM_ADDR={version:1,nswNorm:nswNorm,nswWheres:nswWheres,interstate:interstate,close:close,selector:SEL};
 })();
+/* ================= Lot / plan sync (AC-68, PREVIEW) =================
+   Nicole: when the lot and plan is typed anywhere in a file, copy it to every other place that holds it, so staff never retype it.
+   SOURCE OF TRUTH: matter.lotDp (text such as "Lot 110 DP 1164155"; strata "Lot 3 SP 45678"). Everything else is derived from it:
+     - matter.titleRef   the folio identifier  110/1164155   (strata: 3/SP45678; with a section: 1/2/758000)
+     - matter.property.strataPlan   "SP 45678" (strata plans only)
+     - merge fields {{lot_dp}} {{title_ref}} {{lot_number}} {{plan_number}} {{plan_type}} {{strata_plan}} {{owners_corporation}}, the Hazletts request,
+       the Hazletts order pop-up, the file header card: these READ the saved values and fall back to the derived ones when a field is still blank.
+   RULES: an empty place is filled automatically. A place that only mirrors the old lot/plan is updated quietly. A place holding a DIFFERENT typed
+   value is never overwritten silently: a small prompt "Lot/plan differs: update everywhere?" asks first (Keep = nothing changes).
+   A folio that is not lot/plan style (Auto Consol, Vol/Fol) is left alone. Self-contained: one hook in saveRec (10-store.js), one in fieldValues
+   (50-precedents.js), three read-fallbacks (72-hazletts.js, 30-matter.js). Nothing here writes anywhere except through the normal saveRec. */
+(function(){
+'use strict';
+var LABEL={lotDp:'Lot / DP',titleRef:'Title reference',strataPlan:'Strata plan no.'};
+var SRCTXT={lotDp:'the lot and plan',titleRef:'the title reference',strataPlan:'the strata plan no.'};
+var F=['lotDp','titleRef','strataPlan'];
+function clean(s){return String(s==null?'':s).replace(/\(.*?\)/g,' ').replace(/\s+/g,' ').trim();}
+function norm(s){return clean(s).toLowerCase().replace(/\s+/g,'');}
+function stripZ(p){return String(p).replace(/^0+(?=\d)/,'');}
+var SEP='(?:\\s*[,\\/]\\s*|\\s+in\\s+|\\s+)?';
+var RX_LOT=new RegExp('^(?:lot\\s*)?(\\d+[A-Za-z]?|[A-Za-z])'+SEP+'(?:(?:sec(?:tion)?\\.?|s\\.?)\\s*(\\d+)'+SEP+')?(dp|sp|deposited\\s+plan|strata\\s+plan)\\s*(?:no\\.?\\s*)?(\\d+)\\b','i');
+var RX_FOLIO=/^(\d+[A-Za-z]?|[A-Za-z])\s*\/\s*(?:(\d+)\s*\/\s*)?(SP|DP)?\s*(\d+)$/i;
+var RX_STRATA=/^(?:(SP|CP|Strata\s+Plan|Community\s+Plan)\s*)?(?:No\.?\s*)?(\d+)$/i;
+/* "Lot 110 DP 1164155" -> {lot:'110',sec:'',type:'DP',plan:'1164155'} ; null when it is not a single lot on a DP or SP */
+function parse(s){var t=clean(s);if(!t)return null;var m=RX_LOT.exec(t);if(!m)return null;
+ var k=m[3].toLowerCase();return {lot:m[1],sec:m[2]||'',type:/^s/.test(k)?'SP':'DP',plan:m[4]};}
+function parseFolio(s){var t=clean(s);if(!t)return null;var m=RX_FOLIO.exec(t);if(!m)return null;
+ return {lot:m[1],sec:m[2]||'',type:(m[3]||'DP').toUpperCase()==='SP'?'SP':'DP',plan:m[4]};}
+function parseStrata(s){var t=clean(s);if(!t)return null;var m=RX_STRATA.exec(t);if(!m)return null;if(m[1]&&/^(cp|community)/i.test(m[1]))return null;return stripZ(m[2]);}
+function key(i){return i?[i.lot.toUpperCase(),i.sec||'',i.type,stripZ(i.plan)].join('|'):'';}
+function canon(i){return 'Lot '+i.lot+(i.sec?' Sec '+i.sec:'')+' '+i.type+' '+i.plan;}
+function folio(i){return i.type==='SP'?i.lot+'/SP'+i.plan:i.lot+(i.sec?'/'+i.sec:'')+'/'+i.plan;}
+function strataTxt(i){return i.type==='SP'?'SP '+i.plan:'';}
+function desired(f,i){return !i?'':f==='lotDp'?canon(i):f==='titleRef'?folio(i):strataTxt(i);}
+function identOf(f,v){
+ if(f==='lotDp')return parse(v.lotDp);
+ if(f==='titleRef')return parseFolio(v.titleRef);
+ var sp=parseStrata(v.strataPlan);if(!sp)return null;var l=parse(v.lotDp)||parseFolio(v.titleRef);if(!l)return null;
+ return {lot:l.lot,sec:l.sec||'',type:'SP',plan:sp};}
+function same(f,have,i){
+ if(f==='lotDp'){var a=parse(have);return !!a&&key(a)===key(i);}
+ if(f==='titleRef'){var b=parseFolio(have);return !!b&&key(b)===key(i);}
+ var c=parseStrata(have);return c!=null&&i.type==='SP'&&c===stripZ(i.plan);}
+function vals(o){o=o||{};return {lotDp:String(o.lotDp||''),titleRef:String(o.titleRef||''),strataPlan:String((o.property||{}).strataPlan||'')};}
+
+/* The plan: given the values now and the values before the edit, what to set quietly and what clashes.
+   cur/prev = {lotDp,titleRef,strataPlan}; opt.auto = values this module filled itself (counted as "mirror" values). */
+function planSync(cur,prev,opt){
+ opt=opt||{};var auto=opt.auto||{};prev=prev||{lotDp:'',titleRef:'',strataPlan:''};
+ var out={set:{},conflicts:[],src:'',ident:null,fillOnly:false};
+ var chg=F.filter(function(f){return norm(cur[f])!==norm(prev[f]);});
+ var order=['lotDp','titleRef','strataPlan'].filter(function(f){return chg.indexOf(f)>=0;});
+ var src=order.filter(function(f){return identOf(f,cur);})[0]||order[0]||'';
+ if(!src){out.fillOnly=true;src=identOf('lotDp',cur)?'lotDp':identOf('titleRef',cur)?'titleRef':'';if(!src)return out;}
+ out.src=src;var ident=identOf(src,cur);var pIdent=out.fillOnly?null:identOf(src,prev);
+ /* the field that drives the sync was emptied: clear only the places that were mirroring it */
+ if(!ident){
+  if(!out.fillOnly&&!String(cur[src]).trim()&&pIdent){F.forEach(function(t){if(t===src||!String(cur[t]).trim())return;
+   if(norm(cur[t])===norm(desired(t,pIdent))||norm(cur[t])===norm(auto[t]))out.set[t]='';});}
+  return out;}
+ out.ident=ident;
+ F.forEach(function(t){if(t===src)return;
+  var want=desired(t,ident);var have=String(cur[t]||'');
+  if(!want){if(t==='strataPlan'&&!out.fillOnly&&have.trim()&&pIdent&&norm(have)===norm(desired(t,pIdent)))out.set[t]='';return;} /* now a DP: an old mirrored strata plan goes */
+  if(!have.trim()){out.set[t]=want;return;}
+  if(same(t,have,ident))return;
+  if(out.fillOnly)return;
+  if(t==='titleRef'&&!parseFolio(have))return; /* Auto Consol / Vol-Fol and similar: not a lot/plan folio, leave */
+  if((t!=='lotDp'||src==='lotDp')&&((pIdent&&norm(have)===norm(desired(t,pIdent)))||(auto[t]&&norm(have)===norm(auto[t])))){out.set[t]=want;return;} /* only mirrored the old value (the lot/plan itself is never changed quietly by editing a derived field) */
+  out.conflicts.push({f:t,have:have,want:want});});
+ return out;}
+
+/* matter copy with blanks filled (never saved): what readers should show for a file whose fields are still blank */
+function eff(m){
+ if(!m||typeof m!=='object')return m;var v=vals(m);var p=planSync(v,v);var k=Object.keys(p.set);
+ if(!k.length)return m;var c=Object.assign({},m);c.property=Object.assign({},m.property||{});
+ k.forEach(function(f){if(!p.set[f])return;if(f==='strataPlan')c.property.strataPlan=p.set[f];else c[f]=p.set[f];});return c;}
+function applySet(o,set){Object.keys(set).forEach(function(f){if(f==='strataPlan'){o.property=o.property||{};o.property.strataPlan=set[f];}else o[f]=set[f];});}
+
+/* ---------- the small prompt ---------- */
+var memo={},liveNotes={};
+function takeNotes(rec){var k=rec.id||'new';var a=(liveNotes[k]||[]).filter(function(c){return Date.now()-c.at<600000&&(c.f==='strataPlan'?String((rec.property||{}).strataPlan||''):String(rec[c.f]||''))===c.want;});delete liveNotes[k];return a;}
+function injectCss(){if(document.getElementById('lpCss'))return;var s=document.createElement('style');s.id='lpCss';
+ s.textContent='#lpPrompt{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:100000;display:flex;align-items:center;justify-content:center;padding:12px}'+
+ '#lpPrompt .lpbox{background:#fff;color:#14284b;border-radius:10px;max-width:460px;width:100%;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3);font:14px/1.4 "Segoe UI",Arial,sans-serif}'+
+ '#lpPrompt h3{margin:0 0 6px;font-size:16px}#lpPrompt ul{margin:8px 0 12px;padding-left:18px}#lpPrompt .lprow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}'+
+ '.lp-hint{font-size:12px;color:#5a6b85;margin-top:2px}';document.head.appendChild(s);}
+function escH(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function ask(res,cur){
+ return new Promise(function(resolve){
+  if(typeof document==='undefined'||!document.body){resolve(false);return;}
+  injectCss();var old=document.getElementById('lpPrompt');if(old)old.remove();
+  var d=document.createElement('div');d.id='lpPrompt';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','lpTitle');
+  d.innerHTML='<div class="lpbox"><h3 id="lpTitle">Lot/plan differs: update everywhere?</h3>'+
+   '<div>You entered <b>'+escH(cur[res.src])+'</b> as '+SRCTXT[res.src]+'. These places hold something different:</div><ul>'+
+   res.conflicts.map(function(c){return '<li>'+escH(LABEL[c.f])+': <b>'+escH(c.have)+'</b> &rarr; <b>'+escH(c.want)+'</b></li>';}).join('')+'</ul>'+
+   '<div class="lprow"><button type="button" class="btn sec" id="lpNo">Keep what is there</button><button type="button" class="btn" id="lpYes">Update everywhere</button></div></div>';
+  document.body.appendChild(d);
+  function done(v){document.removeEventListener('keydown',onKey,true);d.remove();resolve(v);}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();done(false);}}
+  document.addEventListener('keydown',onKey,true);
+  d.querySelector('#lpYes').addEventListener('click',function(){done(true);});
+  d.querySelector('#lpNo').addEventListener('click',function(){done(false);});
+  setTimeout(function(){var b=d.querySelector('#lpYes');if(b)b.focus();},0);});}
+function decide(id,res,cur){
+ var k=(id||'new')+'|'+res.src+'|'+norm(cur[res.src])+'|'+res.conflicts.map(function(c){return c.f+'='+norm(c.have);}).join(';');
+ var m=memo[k];if(m&&Date.now()-m.at<120000)return Promise.resolve(m.yes);
+ return ask(res,cur).then(function(yes){memo[k]={at:Date.now(),yes:yes};return yes;});}
+
+/* ---------- save hook: every matter save (details form, property card, contract auto-fill, questionnaire import, Hazletts...) ---------- */
+async function beforeSave(rec){
+ try{
+  if(!rec||typeof rec!=='object')return;
+  var prevRec=(rec.id&&typeof getRec==='function')?getRec('matters',rec.id):null;
+  var cur=vals(rec),prev=vals(prevRec||{});
+  var res=planSync(cur,prev);var set=Object.assign({},res.set);var overwritten=[];
+  if(res.conflicts.length){
+   var yes=await decide(rec.id,res,cur);
+   if(yes)res.conflicts.forEach(function(c){set[c.f]=c.want;overwritten.push(c);});}
+  var noted=takeNotes(rec);noted.forEach(function(c){if(!overwritten.some(function(o){return o.f===c.f;}))overwritten.push(c);});
+  applySet(rec,set);
+    /* a Hazletts request that is still only "requested" carries the lot/plan and folio: keep it in step */
+  var pend=0;
+  if((rec.lotDp||rec.titleRef)&&Array.isArray(rec.searchRequests))rec.searchRequests.forEach(function(r){if(r&&r.status==='requested'&&(r.lotDp!==(rec.lotDp||'')||r.titleRef!==(rec.titleRef||''))){r.lotDp=rec.lotDp||'';r.titleRef=rec.titleRef||'';pend++;}});
+  if(!overwritten.length&&!pend){refreshOpen(rec,set);return;}
+  if(typeof uid==='function'){
+   rec.fileNotes=rec.fileNotes||[];
+   rec.fileNotes.push({id:uid(),at:Date.now(),by:(typeof state!=='undefined'&&state.me&&state.me.name)||'',text:'Lot / plan synced (guide only - please check): '+
+    (overwritten.length?overwritten.map(function(c){return LABEL[c.f]+' changed from '+c.have+' to '+c.want;}).join('; ')+'. ':'')+
+    (pend?pend+' Hazletts request'+(pend===1?'':'s')+' not yet ordered updated to '+(rec.lotDp||'')+' / '+(rec.titleRef||'')+'.':'')});}
+  refreshOpen(rec,set);
+ }catch(e){console.warn('lot/plan sync',e);}
+}
+/* keep an open matter page in step (only fields the person has not edited themselves) */
+function refreshOpen(rec,set){
+ try{
+  if(typeof draft==='undefined'||!draft||!rec.id||draft.id!==rec.id||draft===rec)return;
+  var base=(typeof draftBase!=='undefined'&&draftBase&&draftBase.id===rec.id)?draftBase:null;
+  Object.keys(set).forEach(function(f){
+   var dv=f==='strataPlan'?(draft.property||{}).strataPlan:draft[f];var bv=base?(f==='strataPlan'?(base.property||{}).strataPlan:base[f]):dv;
+   if(String(dv||'')!==String(bv||''))return;
+   var one={};one[f]=set[f];applySet(draft,one);if(base)applySet(base,one);
+   var el=document.getElementById(f==='lotDp'?'fLotDp':f==='titleRef'?'fTitle':'');if(el&&document.activeElement!==el)el.value=set[f];});
+ }catch(e){}}
+
+/* ---------- live behaviour while typing (details form + Property details card) ---------- */
+var GROUPS={details:{lotDp:'fLotDp',titleRef:'fTitle'},card:{lotDp:'ppLotDp',titleRef:'ppTitleRef',strataPlan:'ppStrataPlan'}};
+var snap={details:null,card:null},autoV={details:{},card:{}},busy=false;
+function groupOf(el){if(!el||!el.id)return '';for(var g in GROUPS){for(var f in GROUPS[g]){if(GROUPS[g][f]===el.id)return g;}}return '';}
+function readG(g){var o={lotDp:'',titleRef:'',strataPlan:''};var ids=GROUPS[g];
+ F.forEach(function(f){var el=ids[f]?document.getElementById(ids[f]):null;if(el)o[f]=el.value;
+  else if(f==='strataPlan'&&g==='details'&&typeof draft!=='undefined'&&draft)o[f]=String((draft.property||{}).strataPlan||'');});return o;}
+function setG(g,f,v){
+ var id=GROUPS[g][f],el=id?document.getElementById(id):null;
+ if(el){el.value=v;el.dataset.lpAuto=v;autoV[g][f]=v;busy=true;try{el.dispatchEvent(new Event('input',{bubbles:true}));}finally{busy=false;}return;}
+ if(f==='strataPlan'&&g==='details'&&typeof draft!=='undefined'&&draft){draft.property=draft.property||{};draft.property.strataPlan=v;autoV[g][f]=v;if(typeof setDirty==='function')setDirty(true);}}
+function applyLive(g,set){Object.keys(set).forEach(function(f){setG(g,f,set[f]);});}
+document.addEventListener('focusin',function(e){var g=groupOf(e.target);if(g)snap[g]=readG(g);});
+document.addEventListener('input',function(e){
+ if(busy)return;var g=groupOf(e.target);if(!g)return;
+ var cur=readG(g);var res=planSync(cur,snap[g]||cur,{auto:autoV[g]});
+ if(Object.keys(res.set).length)applyLive(g,res.set);},false);
+document.addEventListener('change',function(e){
+ if(busy)return;var g=groupOf(e.target);if(!g)return;
+ var cur=readG(g);var res=planSync(cur,snap[g]||cur,{auto:autoV[g]});
+ var go=function(){if(Object.keys(res.set).length)applyLive(g,res.set);snap[g]=readG(g);};
+ if(!res.conflicts.length){go();return;}
+ var id=(typeof draft!=='undefined'&&draft&&draft.id)||'new';
+ decide(id,res,cur).then(function(yes){if(yes)res.conflicts.forEach(function(c){res.set[c.f]=c.want;(liveNotes[id]=liveNotes[id]||[]).push({f:c.f,have:c.have,want:c.want,at:Date.now()});});go();});},false);
+/* when a form opens: fill an empty title reference / strata plan from the lot and plan already on the file (not saved until the person saves) */
+function initGroup(g){
+ var ids=GROUPS[g];var lot=document.getElementById(ids.lotDp);if(!lot||lot.dataset.lpInit)return;lot.dataset.lpInit='1';
+ var cur=readG(g);snap[g]=cur;autoV[g]={};var p=planSync(cur,cur);if(!Object.keys(p.set).length)return;
+ if(g==='card'){applyLive(g,p.set);snap[g]=readG(g);return;}
+ Object.keys(p.set).forEach(function(f){
+  if(f==='strataPlan'||!p.set[f])return;var el=document.getElementById(ids[f]);if(!el)return;
+  el.value=p.set[f];el.dataset.lpAuto=p.set[f];autoV[g][f]=p.set[f];
+  if(typeof draft!=='undefined'&&draft)draft[f]=p.set[f]; /* shown and kept on the open copy; not marked unsaved, saved with the next Save changes */
+  var h=document.createElement('div');h.className='lp-hint';h.textContent='Filled from Lot / DP. Press Save changes to keep it.';injectCss();if(el.parentNode)el.parentNode.appendChild(h);});
+ snap[g]=readG(g);}
+function scan(){try{if(typeof document==='undefined'||!document.body)return;initGroup('details');initGroup('card');}catch(e){console.warn('lot/plan init',e);}}
+if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){var t=null;new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;scan();},30);}).observe(document.documentElement,{childList:true,subtree:true});}
+
+window.lpEff=eff;
+window.AWMM_LOTPLAN={parse:parse,parseFolio:parseFolio,planSync:planSync,eff:eff,beforeSave:beforeSave,folioOf:function(s){var i=parse(s);return i?folio(i):'';},version:'AC-68 preview'};
+})();
 /* ================= Settings / backup / shared storage ================= */
 function integ(){return Object.assign({psEnabled:false,psKey:'',psSecret:'',psBase:'https://public.pleasesign.com.au',psAnchor:'Signature',psApp:'https://secure.pleasesign.com.au/login',itEnabled:false,itKey:'',itBase:'https://stagesearch.infotrack.com.au',itApp:'https://search.infotrack.com.au/',itIntake:'https://search.infotrack.com.au/app/portal/intake/auswide-conveyancing-pty-ltd'},LS.get('integ.'+state.company,state.company==='c1'?LS.get('integ',{}):{}));}
 function saveIntegLS(ig){LS.set('integ.'+state.company,ig);}
@@ -9465,7 +9652,8 @@ fgrp('Property and money').push(['pexa_fee','PEXA settlement fee (set in Setting
 FIELD_GROUPS.push(['Fill-in details (typed on the matter’s Precedents tab)',DOC_FILLS.map(([k,l,t])=>[k,l,m=>docFillValue(m,k,t)])]);
 const FIELDS=[];FIELD_GROUPS.forEach(([g,list])=>list.forEach(([k,l,f])=>FIELDS.push({key:k,label:l,get:f,group:g})));
 const FIELD_KEYS=new Set(FIELDS.map(f=>f.key));
-function fieldValues(m){const v={};FIELDS.forEach(f=>{let x='';try{x=f.get(m);}catch(e){x='';}if(x!=null&&String(x).trim()!=='')v[f.key]=String(x);else if(LH_OPTIONAL.has(f.key))v[f.key]='';});return v;}
+function fieldValues(m){if(typeof window!=='undefined'&&window.AWMM_LOTPLAN)m=window.AWMM_LOTPLAN.eff(m); /* AC-68 */
+ const v={};FIELDS.forEach(f=>{let x='';try{x=f.get(m);}catch(e){x='';}if(x!=null&&String(x).trim()!=='')v[f.key]=String(x);else if(LH_OPTIONAL.has(f.key))v[f.key]='';});return v;}
 const MISS_OPEN='\u00abMISSING: ',MISS_CLOSE='\u00bb',LOGO_MARK='%%FIRM_LOGO%%';
 /* Picture fields: the merge leaves a marker, insertImages() turns it into a picture. Letterhead logo is bigger than the old {{firm_logo}}. */
 const LH_MARKS={firm_logo:'%%FIRM_LOGO%%',firm_letterhead_logo:'%%FIRM_LOGO_LH%%',firm_badge_aic:'%%FIRM_BADGE_AIC%%',firm_badge_pexa:'%%FIRM_BADGE_PEXA%%',firm_badge_award:'%%FIRM_BADGE_AWARD%%',firm_letterhead_bg:'%%FIRM_BG%%'};
@@ -13285,6 +13473,7 @@ function hzRows(m){
 }
 function hzLabel(m,key){const r=hzRows(m).find(x=>x.key===key);return r?r.label:key;}
 function hzOrderText(m,item){
+ m=window.AWMM_LOTPLAN?window.AWMM_LOTPLAN.eff(m):m; /* AC-68 */
  const cfg=hzCfg();const L=['Hazletts order – '+(item?item.label:'search'),'Client reference: '+(m.number||''),'Property: '+(m.address||''),'Lot / DP: '+(m.lotDp||''),'Title reference: '+(m.titleRef||''),'Council: '+(m.councilName||'')];
  if(cfg.account)L.push('Hazletts account: '+cfg.account);
  (typeof fileCardOrderLines==='function'?fileCardOrderLines(m):[]).forEach(line=>L.push(line));
@@ -13620,7 +13809,7 @@ function hzBuildRequestItems(m,keys){
   return {key:k,label:r.label,where:r.where||'',product:pr?pr.product:r.label,provider:hzProviderOf(k),price:pr?pr.price:null,needsPrice:!pr,status:'requested',orderedAt:'',hazlettsRef:'',error:''};}).filter(Boolean);
 }
 function hzOrderPopup(){
- const m=getMatter(draft.id)||draft;const keys=[...document.querySelectorAll('#hzTable [data-hzsel]:checked')].map(i=>i.dataset.hzsel);
+ const m=lpEff(getMatter(draft.id)||draft);const keys=[...document.querySelectorAll('#hzTable [data-hzsel]:checked')].map(i=>i.dataset.hzsel);
  if(!keys.length)return;
  const items=hzBuildRequestItems(m,keys);const priced=items.filter(i=>i.price!=null);
  const total=Math.round(priced.reduce((t,i)=>t+i.price,0)*100)/100;const unpriced=items.filter(i=>i.price==null);
@@ -13656,9 +13845,9 @@ async function hzConfirmRequest(){
    if(!okKeys.length)return;
    const items=hzBuildRequestItems(x,okKeys);const total=Math.round(items.reduce((t,i)=>t+(i.price||0),0)*100)/100;const now=Date.now();
    made={id:'hzr-'+uid(),schema:1,status:'requested',requestedBy:state.me.name||state.me.email||'',requestedByEmail:state.me.email||'',requestedAt:now,requestedAtISO:new Date(now).toISOString(),
-    matterId:x.id,matterNumber:x.number||'',titleRef:x.titleRef||'',lotDp:x.lotDp||'',address:x.address||'',priceListDate:HZ_PRICE_LIST_DATE,gstInclusive:true,total,totalComplete:items.every(i=>i.price!=null),items};
+    matterId:x.id,matterNumber:x.number||'',titleRef:lpEff(x).titleRef||'',lotDp:lpEff(x).lotDp||'',address:x.address||'',priceListDate:HZ_PRICE_LIST_DATE,gstInclusive:true,total,totalComplete:items.every(i=>i.price!=null),items};
    x.searchRequests.push(made);
-   x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:now,by:state.me.name,text:'Hazletts order requested: '+items.map(i=>i.label+(i.price!=null?' ('+money(i.price)+')':' (no price on list)')).join('; ')+'. Total '+money(total)+' incl GST'+(made.totalComplete?'':' (plus searches with no listed price)')+'. Title reference: '+(x.titleRef||'NOT ENTERED')+'. Not yet ordered.'});
+   x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:now,by:state.me.name,text:'Hazletts order requested: '+items.map(i=>i.label+(i.price!=null?' ('+money(i.price)+')':' (no price on list)')).join('; ')+'. Total '+money(total)+' incl GST'+(made.totalComplete?'':' (plus searches with no listed price)')+'. Title reference: '+(lpEff(x).titleRef||'NOT ENTERED')+'. Not yet ordered.'});
   });
   if(draft&&draft.id===mid){['searches','fileNotes','searchRequests'].forEach(k=>{draft[k]=clone(saved[k]||[]);if(draftBase)draftBase[k]=clone(saved[k]||[]);});}
   hzSel[mid]={};closeModal();
@@ -15819,7 +16008,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.21-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.22-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';

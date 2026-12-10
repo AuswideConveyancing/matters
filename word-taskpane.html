@@ -1877,6 +1877,7 @@ function upsert(kind,rec,etag){const arr=state[kind];const i=arr.findIndex(x=>x.
 function removeCached(kind,id){state[kind]=state[kind].filter(x=>x.id!==id);delete state.etags[kind][id];}
 function getRec(kind,id){return state[kind].find(x=>x.id===id);}
 async function saveRec(kind,rec,opts={}){
+ if(kind==='matters'&&typeof window!=='undefined'&&window.AWMM_LOTPLAN)await window.AWMM_LOTPLAN.beforeSave(rec); /* AC-68 lot/plan sync */
  rec._meta={by:state.me.name||state.me.email||'Unknown user',email:state.me.email||'',at:Date.now()};rec.updated=rec._meta.at;if(!rec.companyId)rec.companyId=state.company;
  if(kind==='contacts'&&rec._fromIndex)delete rec._fromIndex;
  const etag=state.etags[kind][rec.id];const isNew=opts.isNew!=null?opts.isNew:(etag==null&&!getRec(kind,rec.id));
@@ -2365,7 +2366,8 @@ fgrp('Property and money').push(['pexa_fee','PEXA settlement fee (set in Setting
 FIELD_GROUPS.push(['Fill-in details (typed on the matter’s Precedents tab)',DOC_FILLS.map(([k,l,t])=>[k,l,m=>docFillValue(m,k,t)])]);
 const FIELDS=[];FIELD_GROUPS.forEach(([g,list])=>list.forEach(([k,l,f])=>FIELDS.push({key:k,label:l,get:f,group:g})));
 const FIELD_KEYS=new Set(FIELDS.map(f=>f.key));
-function fieldValues(m){const v={};FIELDS.forEach(f=>{let x='';try{x=f.get(m);}catch(e){x='';}if(x!=null&&String(x).trim()!=='')v[f.key]=String(x);else if(LH_OPTIONAL.has(f.key))v[f.key]='';});return v;}
+function fieldValues(m){if(typeof window!=='undefined'&&window.AWMM_LOTPLAN)m=window.AWMM_LOTPLAN.eff(m); /* AC-68 */
+ const v={};FIELDS.forEach(f=>{let x='';try{x=f.get(m);}catch(e){x='';}if(x!=null&&String(x).trim()!=='')v[f.key]=String(x);else if(LH_OPTIONAL.has(f.key))v[f.key]='';});return v;}
 const MISS_OPEN='\u00abMISSING: ',MISS_CLOSE='\u00bb',LOGO_MARK='%%FIRM_LOGO%%';
 /* Picture fields: the merge leaves a marker, insertImages() turns it into a picture. Letterhead logo is bigger than the old {{firm_logo}}. */
 const LH_MARKS={firm_logo:'%%FIRM_LOGO%%',firm_letterhead_logo:'%%FIRM_LOGO_LH%%',firm_badge_aic:'%%FIRM_BADGE_AIC%%',firm_badge_pexa:'%%FIRM_BADGE_PEXA%%',firm_badge_award:'%%FIRM_BADGE_AWARD%%',firm_letterhead_bg:'%%FIRM_BG%%'};
