@@ -1224,6 +1224,35 @@ body.sg-open{overflow:hidden}
 .adrs-foot{padding:5px 10px;font-size:11px;line-height:1.35;color:var(--muted);background:#f7f9fc;white-space:normal}
 @media print{.adrs-box{display:none!important}}
 
+/* ===== PREVIEW: pinned documents (star) and clean document names ===== */
+.pin-star{display:inline-block;border:0;background:none;padding:0 4px 0 0;margin:0;font-size:16px;line-height:1;color:#9aa5b5;cursor:pointer;vertical-align:-1px;font-family:inherit}
+.pin-star:hover,.pin-star:focus{color:#d99a1e;outline:none}
+.pin-star:focus-visible{outline:2px solid #d99a1e;outline-offset:1px;border-radius:3px}
+.pin-star.on{color:#e0a020}
+tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
+.pin-ext{display:inline-block;margin-left:5px;padding:0 4px;border-radius:3px;font-size:10px;line-height:15px;font-weight:600;letter-spacing:.2px;vertical-align:1px;border:1px solid #c9d1dc;background:#f1f4f8;color:#4a5870;white-space:nowrap}
+.pin-ext-pdf{border-color:#e3b4b4;background:#fbeeee;color:#a3302f}
+.pin-ext-word{border-color:#b7c8e6;background:#edf2fb;color:#234a8c}
+.pin-ext-xls{border-color:#b3d6bf;background:#edf7f0;color:#22693c}
+.pin-ext-mail{border-color:#d8c9a6;background:#faf5e8;color:#7a5a16}
+.pin-ext-img{border-color:#cbbbe3;background:#f4effb;color:#5a3d8a}
+.pin-quick{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:6px 0;padding:5px 8px;border:1px solid #f0dca6;background:#fff9e8;border-radius:6px;font-size:12px}
+.pin-quick-h{font-weight:600;color:#7a5a16;white-space:nowrap}
+.pin-quick-h span{color:#e0a020}
+.pin-qitem{display:inline-flex;align-items:center;gap:2px;max-width:100%}
+.pin-qitem .pin-star{font-size:14px;padding-right:2px}
+.pin-qopen{border:0;background:none;padding:0;font:inherit;color:var(--navy);cursor:pointer;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;text-align:left}
+.pin-qfolder{color:var(--muted);font-size:11px;margin-left:3px}
+.pin-qfolder::before{content:'· '}
+.fm-menu .pin-menu-star{display:inline-block;width:14px;color:#e0a020}
+#mxFiles .pin-quick{font-size:11px;padding:4px 6px}
+.mx-ftable td.nm .pin-star{font-size:14px}
+/* star stays on the same line as the name, even in the narrow Files panel */
+#spDocTable tbody td:first-child,#docTable tbody td:first-child,#mxFileTable td.nm{padding-left:24px;position:relative}
+#spDocTable tbody tr.fm-folder td:first-child{padding-left:8px}
+#spDocTable tbody td:first-child > .pin-star,#docTable tbody td:first-child > .pin-star,#mxFileTable td.nm > .pin-star{position:absolute;left:4px;top:5px;padding:0;width:18px;text-align:center}
+#mxFileTable td.nm > .pin-star{top:4px}
+
 body{background:#fff}
 #tpApp{padding:12px 14px;max-width:520px}
 #tpApp h1{font-size:17px;margin:0 0 8px}

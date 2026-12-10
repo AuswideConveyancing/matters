@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.22-pwa">
+<meta name="awmm-version" content="2.10.23-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1232,6 +1232,35 @@ body.sg-open{overflow:hidden}
 .adrs-note{padding:7px 10px;color:var(--muted);font-style:italic}
 .adrs-foot{padding:5px 10px;font-size:11px;line-height:1.35;color:var(--muted);background:#f7f9fc;white-space:normal}
 @media print{.adrs-box{display:none!important}}
+
+/* ===== PREVIEW: pinned documents (star) and clean document names ===== */
+.pin-star{display:inline-block;border:0;background:none;padding:0 4px 0 0;margin:0;font-size:16px;line-height:1;color:#9aa5b5;cursor:pointer;vertical-align:-1px;font-family:inherit}
+.pin-star:hover,.pin-star:focus{color:#d99a1e;outline:none}
+.pin-star:focus-visible{outline:2px solid #d99a1e;outline-offset:1px;border-radius:3px}
+.pin-star.on{color:#e0a020}
+tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
+.pin-ext{display:inline-block;margin-left:5px;padding:0 4px;border-radius:3px;font-size:10px;line-height:15px;font-weight:600;letter-spacing:.2px;vertical-align:1px;border:1px solid #c9d1dc;background:#f1f4f8;color:#4a5870;white-space:nowrap}
+.pin-ext-pdf{border-color:#e3b4b4;background:#fbeeee;color:#a3302f}
+.pin-ext-word{border-color:#b7c8e6;background:#edf2fb;color:#234a8c}
+.pin-ext-xls{border-color:#b3d6bf;background:#edf7f0;color:#22693c}
+.pin-ext-mail{border-color:#d8c9a6;background:#faf5e8;color:#7a5a16}
+.pin-ext-img{border-color:#cbbbe3;background:#f4effb;color:#5a3d8a}
+.pin-quick{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:6px 0;padding:5px 8px;border:1px solid #f0dca6;background:#fff9e8;border-radius:6px;font-size:12px}
+.pin-quick-h{font-weight:600;color:#7a5a16;white-space:nowrap}
+.pin-quick-h span{color:#e0a020}
+.pin-qitem{display:inline-flex;align-items:center;gap:2px;max-width:100%}
+.pin-qitem .pin-star{font-size:14px;padding-right:2px}
+.pin-qopen{border:0;background:none;padding:0;font:inherit;color:var(--navy);cursor:pointer;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;text-align:left}
+.pin-qfolder{color:var(--muted);font-size:11px;margin-left:3px}
+.pin-qfolder::before{content:'· '}
+.fm-menu .pin-menu-star{display:inline-block;width:14px;color:#e0a020}
+#mxFiles .pin-quick{font-size:11px;padding:4px 6px}
+.mx-ftable td.nm .pin-star{font-size:14px}
+/* star stays on the same line as the name, even in the narrow Files panel */
+#spDocTable tbody td:first-child,#docTable tbody td:first-child,#mxFileTable td.nm{padding-left:24px;position:relative}
+#spDocTable tbody tr.fm-folder td:first-child{padding-left:8px}
+#spDocTable tbody td:first-child > .pin-star,#docTable tbody td:first-child > .pin-star,#mxFileTable td.nm > .pin-star{position:absolute;left:4px;top:5px;padding:0;width:18px;text-align:center}
+#mxFileTable td.nm > .pin-star{top:4px}
 
 </style>
 </head>
@@ -5403,9 +5432,9 @@ function mxFileRows(m){
  if(state.mode==='cloud'){
   if(!mxFiles.items||mxFiles.mid!==m.id)return null;
   mxFiles.items.filter(it=>!it.folder).forEach(it=>{const r=recs.find(x=>x.itemId===it.id)||null;const by=it.lastModifiedBy&&it.lastModifiedBy.user?(it.lastModifiedBy.user.displayName||it.lastModifiedBy.user.email||''):(r&&r.by)||'';
-   rows.push({name:it.name,folder:it._folder||'',status:status(r),at:it.lastModifiedDateTime?Date.parse(it.lastModifiedDateTime):(r&&r.at)||0,size:it.size!=null?it.size:r&&r.size,by,open:`data-act="spPreview" data-path="${esc(it._path||'')}" data-name="${esc(it.name)}" data-url="${esc(it.webUrl||'')}"`});});
+   rows.push({pinkey:'i:'+it.id,name:it.name,folder:it._folder||'',status:status(r),at:it.lastModifiedDateTime?Date.parse(it.lastModifiedDateTime):(r&&r.at)||0,size:it.size!=null?it.size:r&&r.size,by,open:`data-act="spPreview" data-path="${esc(it._path||'')}" data-name="${esc(it.name)}" data-url="${esc(it.webUrl||'')}"`});});
  }else{
-  recs.filter(r=>r.path).forEach(r=>rows.push({name:r.name,folder:dfFolderOfPath(m,r.path),status:status(r),at:r.at||0,size:r.size,by:r.by||'',open:`data-act="dlDoc" data-id="${esc(r.id)}"`}));
+  recs.filter(r=>r.path).forEach(r=>rows.push({pinkey:'d:'+r.id,name:r.name,folder:dfFolderOfPath(m,r.path),status:status(r),at:r.at||0,size:r.size,by:r.by||'',open:`data-act="dlDoc" data-id="${esc(r.id)}"`}));
  }
  return rows.sort((a,b)=>(b.at||0)-(a.at||0));
 }
@@ -5415,7 +5444,7 @@ function mxFilesHtml(m){
  const cnt=f=>rows?rows.filter(r=>r.folder===f).length:0;
  const chip=(k,label,n,drop)=>`<button type="button" class="mx-fchip${mxFolder===k?' active':''}${n?'':' empty'}" data-act="mxFolder" data-mxf="${esc(k)}"${drop?' data-mxdrop="1"':''} title="${drop?'Show this folder – drop files here to save them in it':'Show every file'}">${esc(label)}${rows?` <span class="n">${n}</span>`:''}</button>`;
  const shown=rows?rows.filter(r=>!mxFolder||(mxFolder==='/'?r.folder==='':r.folder===mxFolder)):[];
- const body=rows===null?(mxFiles.err?`<div class="errbox">${esc(mxFiles.err)}</div>`:'<div class="hint">Loading files…</div>'):shown.length?`<div class="mx-ftwrap"><table class="mx-ftable" id="mxFileTable"><thead><tr><th>Name</th><th>Status</th><th>Date</th><th class="num">Size</th><th>Staff</th></tr></thead><tbody>${shown.map(r=>`<tr data-folder="${esc(r.folder)}"><td class="nm"><button type="button" class="w-open" ${r.open} title="${esc(r.name)}">${typeof dnNameHtml==='function'?dnNameHtml(r.name):esc(r.name)}</button>${r.folder?` <span class="hint">${esc(r.folder)}</span>`:''}</td><td><span class="mx-fstat">${esc(r.status)}</span></td><td class="hint">${r.at?esc(fmtDate(sydParts(r.at).date)):''}</td><td class="num hint">${esc(mxSize(r.size))}</td><td title="${esc(r.by)}">${esc(mxInitials(r.by))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No files here yet. Drop files on a folder above, or use Import.</div>';
+ const body=rows===null?(mxFiles.err?`<div class="errbox">${esc(mxFiles.err)}</div>`:'<div class="hint">Loading files…</div>'):shown.length?`<div class="mx-ftwrap"><table class="mx-ftable" id="mxFileTable"><thead><tr><th>Name</th><th>Status</th><th>Date</th><th class="num">Size</th><th>Staff</th></tr></thead><tbody>${shown.map(r=>`<tr data-folder="${esc(r.folder)}" data-pinkey="${esc(r.pinkey||'')}"><td class="nm"><button type="button" class="w-open" ${r.open} title="${esc(r.name)}">${typeof dnNameHtml==='function'?dnNameHtml(r.name):esc(r.name)}</button>${r.folder?` <span class="hint">${esc(r.folder)}</span>`:''}</td><td><span class="mx-fstat">${esc(r.status)}</span></td><td class="hint">${r.at?esc(fmtDate(sydParts(r.at).date)):''}</td><td class="num hint">${esc(mxSize(r.size))}</td><td title="${esc(r.by)}">${esc(mxInitials(r.by))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No files here yet. Drop files on a folder above, or use Import.</div>';
  return `<section class="mx-card mx-files" id="mxFiles" aria-label="Files and folders"><div class="mx-fhead"><h2>Files</h2><span class="spacer"></span><button type="button" class="btn sec sm" data-act="mxFilesRefresh" title="Read the folder again">Refresh</button><button type="button" class="btn sec sm" data-act="mxGo" data-tab="docs" title="Full folder tools: move, rename, Create PDF, combine">Manage</button></div>
  <div class="mx-fchips" id="mxFolders" role="group" aria-label="Folders">${chip('','All files',rows?rows.length:0,false)}${chip('/','Main folder',cnt(''),true)}${names.map(f=>chip(f,f,cnt(f),true)).join('')}</div>${body}</section>`;
 }
@@ -12173,6 +12202,421 @@ function pcMountSearches(){
 if(typeof tabDocs==='function'){const pcOrigTabDocs=tabDocs;tabDocs=function(b){pcOrigTabDocs(b);try{pcMountDocs();}catch(e){console.error(e);}};}
 if(typeof tabSearches==='function'){const pcOrigTabSearches=tabSearches;tabSearches=function(b){pcOrigTabSearches(b);try{pcMountSearches();}catch(e){console.error(e);}};}
 window.AWMM_PC={pcOpen,pcClassify,pcParseRange,pcState:()=>pc,PC_SLOTS};
+/* ================= PREVIEW: pin documents to the top of a folder (star) + clean document names (no .pdf / .docx) =================
+   Pin: a star on each document row in the matter folders (Documents & letters list and the Files panel on the matter page),
+   plus "Pin to top" / "Unpin" on right-click. Pinned documents go to the top of their folder in the order they were pinned.
+   Saved on the matter record as pinnedDocs (a list of {id,key,alts,path,name,folder,at,by}) through mutateRec, so it syncs to
+   everyone in shared mode like other small changes. key is the stable SharePoint item id ("i:<id>") or, in local mode, the
+   document record id ("d:<id>"); alts hold the other ids and path holds the file path as a fallback, so a pin follows a file
+   that is moved or renamed in the app.
+   Clean names: DISPLAY ONLY. Document names are shown without the file extension, with a small type badge (PDF, Word, ...).
+   The full name is the tooltip. Files are never renamed; opening, downloading, emailing, merging and precedents still use the
+   real file name. */
+const PIN_EXT_RE=/\.(pdf|docx|docm|doc|dotx|dot|rtf|odt|msg|eml|xlsx|xlsm|xls|xlsb|csv|pptx|ppt|jpg|jpeg|png|gif|bmp|tif|tiff|heic|heif|webp|txt|html|htm|zip|7z|xml|json)$/i;
+function pinExtOf(name){const m=PIN_EXT_RE.exec(String(name||'').trim());return m?m[1].toLowerCase():'';}
+function pinDatedStem(name){
+ const full=String(name||'');const dated=(typeof displayDocName==='function')?String(displayDocName(full)||full):full;
+ return dated;
+}
+/* shown name: date stamp hidden (existing 2.10.6 behaviour) and the extension hidden */
+function pinCleanName(name){
+ const full=String(name||'');const dated=pinDatedStem(full);const ext=pinExtOf(dated);
+ if(!ext)return dated;
+ const stem=dated.slice(0,dated.length-ext.length-1).trim();
+ return stem||dated;
+}
+function pinTypeOf(name){
+ const ext=pinExtOf(name);if(!ext)return null;
+ let label=ext.toUpperCase(),cls='other';
+ if(ext==='pdf'){label='PDF';cls='pdf';}
+ else if(/^(docx|docm|doc|dotx|dot|rtf|odt)$/.test(ext)){label='Word';cls='word';}
+ else if(/^(xlsx|xlsm|xls|xlsb|csv)$/.test(ext)){label='Excel';cls='xls';}
+ else if(/^(msg|eml)$/.test(ext)){label='Email';cls='mail';}
+ else if(/^(jpg|jpeg|png|gif|bmp|tif|tiff|heic|heif|webp)$/.test(ext)){label='Image';cls='img';}
+ else if(/^(zip|7z)$/.test(ext)){label='Zip';cls='zip';}
+ return {ext,label,cls};
+}
+function pinBadgeHtml(name){
+ const t=pinTypeOf(name);if(!t)return '';
+ return '<span class="pin-ext pin-ext-'+t.cls+'" aria-hidden="true" title="'+esc(String(name))+' ('+esc(t.label)+' file)">'+esc(t.label)+'</span>';
+}
+/* the three main document lists build their names with dnNameHtml: show the clean name, badge and full-name tooltip */
+if(typeof dnNameHtml==='function'){
+ dnNameHtml=function(name){
+  const full=String(name||'');
+  return '<span class="dn-shown pin-clean" data-fullname="'+esc(full)+'" title="'+esc(full)+'">'+esc(pinCleanName(full))+'</span>'+pinBadgeHtml(full);
+ };
+}
+/* ---------- other document lists: clean the shown text in place (display only) ---------- */
+const PIN_LIST_SEL=[
+ '#cpList .cpn',                 /* Create combined PDF: parts list */
+ 'label:has(> input.cmpDoc)',    /* Outlook draft: attachments from the matter */
+ 'label:has(> input.cmpSp)',
+ '.hzdoc',                       /* Searches: search results on the file */
+ '#ptFirmDocs li > span.mono',   /* MyAuswide: shared with the client */
+ 'li[id^="ptUp_"] span.mono',
+ '.sg-docbtn > span.mono',       /* Prepare for signing: documents */
+ '#dfMoveTitle + p > b'          /* Move to folder dialog heading */
+].join(',');
+const PIN_OPT_SEL=['#ptSendSel option[value]:not([value=""])','#psDoc option[value]:not([value=""])'].join(','); /* document pickers */
+function pinLooksLikeFile(t){return !!pinExtOf(t);}
+function pinCleanTextIn(el){
+ if(!el)return;
+ for(const n of Array.from(el.childNodes)){
+  if(n.nodeType!==3)continue;
+  const raw=n.nodeValue;const t=raw.trim();
+  if(!t||!pinLooksLikeFile(t))continue;
+  const clean=pinCleanName(t);
+  if(clean===t)continue;
+  n.nodeValue=raw.replace(t,clean);
+  if(!el.hasAttribute('data-fullname'))el.setAttribute('data-fullname',t);
+  if(!el.getAttribute('title'))el.setAttribute('title',t);
+  if(!el.querySelector(':scope > .pin-ext'))n.after(document.createRange().createContextualFragment(pinBadgeHtml(t)));
+ }
+}
+function pinCleanOption(o){
+ const t=(o.textContent||'').trim();if(!t)return;
+ const m=/^(.*?)(\s\((?:Word|PDF)\))?$/.exec(t);const base=m[1].trim();const tail=m[2]||'';
+ if(!pinLooksLikeFile(base))return;
+ const clean=pinCleanName(base);if(clean===base)return;
+ o.textContent=clean+tail;o.setAttribute('title',t);
+}
+let pinCleaning=false;
+function pinCleanAll(root){
+ if(pinCleaning)return;pinCleaning=true;
+ try{
+  const scope=root&&root.querySelectorAll?root:document;
+  scope.querySelectorAll(PIN_LIST_SEL).forEach(pinCleanTextIn);
+  scope.querySelectorAll(PIN_OPT_SEL).forEach(pinCleanOption);
+  /* tooltip on names that dnNameHtml already cleaned (button titles in the Files panel keep the full name) */
+ }catch(e){console.error(e);}
+ pinCleaning=false;
+}
+/* ---------- pins on the matter record ---------- */
+function pinNormPath(p){return String(p||'').replace(/^\/+|\/+$/g,'').toLowerCase();}
+function pinListOf(m){return (m&&Array.isArray(m.pinnedDocs))?m.pinnedDocs:[];}
+/* keys that identify one document: stable ids first, then its path */
+function pinKeysOfDoc(d){
+ const ks=[];const add=k=>{if(k&&!ks.includes(k))ks.push(k);};
+ if(!d)return ks;
+ add(d.key);if(d.itemId)add('i:'+d.itemId);if(d.docId)add('d:'+d.docId);
+ (d.alts||[]).forEach(add);
+ if(d.path)add('p:'+pinNormPath(d.path));
+ return ks;
+}
+function pinKeysOfEntry(e){
+ const ks=[];const add=k=>{if(k&&!ks.includes(k))ks.push(k);};
+ if(!e)return ks;
+ add(e.key);add(e.id);(e.alts||[]).forEach(add);
+ if(e.path)add('p:'+pinNormPath(e.path));
+ return ks;
+}
+function pinFindIndex(m,d){
+ const list=pinListOf(m);const ks=new Set(pinKeysOfDoc(d));
+ for(let i=0;i<list.length;i++){if(pinKeysOfEntry(list[i]).some(k=>ks.has(k)))return i;}
+ return -1;
+}
+function pinIsPinned(m,d){return pinFindIndex(m,d)>=0;}
+/* the documents of a matter with their keys (Documents & letters list when loaded, otherwise the Files panel / document records) */
+function pinDocsOf(m){
+ if(!m)return [];
+ if(typeof dfDocList==='function'){const l=dfDocList(m);if(l.length)return l;}
+ const recs=m.documents||[];
+ if(state.mode==='cloud'&&typeof mxFiles!=='undefined'&&mxFiles.items&&mxFiles.mid===m.id){
+  return mxFiles.items.filter(it=>!it.folder).map(it=>{const rec=recs.find(d=>d.itemId===it.id)||null;return {key:'i:'+it.id,name:it.name,folder:it._folder||'',itemId:it.id,docId:rec?rec.id:'',path:matterFolder(m)+'/'+(it._folder?it._folder+'/':'')+it.name,rec};});
+ }
+ return recs.filter(d=>d.path).map(d=>({key:(state.mode==='cloud'&&d.itemId)?'i:'+d.itemId:'d:'+d.id,name:d.name,folder:(typeof dfFolderOfPath==='function')?dfFolderOfPath(m,d.path):'',itemId:d.itemId||'',docId:d.id,path:d.path,rec:d}));
+}
+function pinDocByKey(m,key){return pinDocsOf(m).find(d=>d.key===key)||null;}
+function pinSyncDraft(mid,saved){
+ if(draft&&draft.id===mid&&saved){draft.pinnedDocs=clone(saved.pinnedDocs||[]);if(draftBase)draftBase.pinnedDocs=clone(saved.pinnedDocs||[]);}
+}
+async function pinToggle(mid,key,want){
+ const m0=getMatter(mid);if(!m0)return;
+ const d=pinDocByKey(m0,key);if(!d){toast('That document could not be found. Press Refresh and try again.');return;}
+ let nowPinned=false;
+ const saved=await mutateRec('matters',mid,x=>{
+  x.pinnedDocs=Array.isArray(x.pinnedDocs)?x.pinnedDocs:[];
+  const i=pinFindIndex(x,d);
+  const turnOn=want==null?i<0:!!want;
+  if(i>=0)x.pinnedDocs.splice(i,1);
+  if(turnOn){
+   const alts=[];if(d.itemId)alts.push('i:'+d.itemId);if(d.docId)alts.push('d:'+d.docId);
+   x.pinnedDocs.push({id:d.key,key:d.key,alts:alts.filter(a=>a!==d.key),path:d.path||'',name:d.name||'',folder:d.folder||'',at:Date.now(),by:(state.me&&state.me.name)||''});
+  }
+  nowPinned=turnOn;
+ });
+ pinSyncDraft(mid,saved);
+ toast(nowPinned?'Pinned "'+pinCleanName(d.name)+'" to the top of '+(d.folder?'the "'+d.folder+'" folder':'the main folder'):'Unpinned "'+pinCleanName(d.name)+'"');
+ pinRefreshViews();
+}
+function pinRefreshViews(){
+ try{if(typeof dfApply==='function'&&document.getElementById('dfTree'))dfApply();}catch(e){console.error(e);}
+ try{if(typeof mxRefreshFiles==='function'&&document.getElementById('mxFiles'))mxRefreshFiles();}catch(e){console.error(e);}
+ pinCleanAll(document);
+}
+/* ---------- stars, order and the Pinned list ---------- */
+const PIN_STAR_ON='\u2605',PIN_STAR_OFF='\u2606';
+function pinStarHtml(key,on,name){
+ const lab=on?'Unpin "'+pinCleanName(name)+'"':'Pin "'+pinCleanName(name)+'" to the top of its folder';
+ return '<button type="button" class="pin-star'+(on?' on':'')+'" data-pinkey="'+esc(key)+'" aria-pressed="'+(on?'true':'false')+'" title="'+esc(lab)+(on?'':'')+'" aria-label="'+esc(lab)+'">'+(on?PIN_STAR_ON:PIN_STAR_OFF)+'</button>';
+}
+function pinSetStar(host,key,on,name,where){
+ let b=host.querySelector(':scope > .pin-star');
+ if(!b){b=document.createElement('button');b.type='button';if(where==='before')host.insertBefore(b,host.firstChild);else host.appendChild(b);}
+ b.className='pin-star'+(on?' on':'');
+ b.setAttribute('data-pinkey',key);b.setAttribute('aria-pressed',on?'true':'false');
+ const lab=on?'Unpin "'+pinCleanName(name)+'"':'Pin "'+pinCleanName(name)+'" to the top of its folder';
+ b.title=lab;b.setAttribute('aria-label',lab);
+ b.textContent=on?PIN_STAR_ON:PIN_STAR_OFF;
+}
+/* reorder file rows in a tbody: folder rows first, then pinned files in pinned order, then the rest as they were */
+function pinOrderRows(tbody,rowDoc,m){
+ if(!tbody)return;
+ const rows=Array.from(tbody.children).filter(r=>r.tagName==='TR');
+ /* remember the order the list was drawn in, so unpinning puts a document back where it was */
+ rows.forEach(tr=>{if(!tr.hasAttribute('data-pin-ix'))tr.setAttribute('data-pin-ix',String(pinNextIx++));});
+ const oix=tr=>+tr.getAttribute('data-pin-ix');
+ const folders=[],pinned=[],rest=[];
+ rows.forEach(tr=>{
+  const d=rowDoc(tr);
+  if(!d){folders.push(tr);return;}
+  const pi=pinFindIndex(m,d);
+  if(pi>=0)pinned.push({tr,pi});else rest.push(tr);
+ });
+ pinned.sort((a,b)=>a.pi-b.pi||oix(a.tr)-oix(b.tr));
+ rest.sort((a,b)=>oix(a)-oix(b));
+ const want=folders.concat(pinned.map(x=>x.tr),rest);
+ if(!want.every((tr,i)=>rows[i]===tr))want.forEach(tr=>tbody.appendChild(tr));
+ const pinSet=new Set(pinned.map(x=>x.tr));
+ rows.forEach(tr=>tr.classList.toggle('pin-row',pinSet.has(tr)));
+}
+let pinNextIx=0;
+function pinQuickHtml(m,docs,where){
+ const list=pinListOf(m);
+ const items=[];
+ list.forEach(e=>{const ks=new Set(pinKeysOfEntry(e));const d=docs.find(x=>pinKeysOfDoc(x).some(k=>ks.has(k)));if(d&&!items.some(i=>i.d.key===d.key))items.push({d});});
+ if(!items.length)return '';
+ return '<div class="pin-quick" data-pinwhere="'+where+'" aria-label="Pinned documents"><span class="pin-quick-h"><span aria-hidden="true">'+PIN_STAR_ON+'</span> Pinned</span>'+
+  items.map(({d})=>'<span class="pin-qitem">'+pinStarHtml(d.key,true,d.name)+'<button type="button" class="pin-qopen" data-pinopen="'+esc(d.key)+'" title="'+esc(d.name)+' (open)">'+esc(pinCleanName(d.name))+'</button>'+pinBadgeHtml(d.name)+(d.folder?'<span class="pin-qfolder">'+esc(d.folder)+'</span>':'')+'</span>').join('')+'</div>';
+}
+function pinPlaceQuick(anchor,html,where,mode){
+ const parent=anchor&&anchor.parentNode;if(!parent)return;
+ let q=null;
+ Array.from(parent.children).forEach(c=>{if(c.classList&&c.classList.contains('pin-quick')&&c.getAttribute('data-pinwhere')===where)q=c;});
+ if(!html){if(q)q.remove();return;}
+ if(!q){q=document.createElement('div');}
+ const tmp=document.createElement('div');tmp.innerHTML=html;const fresh=tmp.firstElementChild;
+ if(q.parentNode)q.replaceWith(fresh);else if(mode==='before')parent.insertBefore(fresh,anchor);else parent.insertBefore(fresh,anchor.nextSibling);
+}
+/* Documents & letters list */
+function pinDecorateDocs(){
+ const m=(typeof dfCurMatter==='function')?dfCurMatter():null;if(!m)return;
+ const docs=pinDocsOf(m);const byKey=new Map(docs.map(d=>[d.key,d]));
+ const tables=[document.getElementById('spDocTable'),document.getElementById('docTable')].filter(Boolean);
+ tables.forEach(table=>{
+  const tb=table.tBodies[0];if(!tb)return;
+  const rowDoc=tr=>{
+   if(tr.classList.contains('fm-folder')||tr.getAttribute('data-folder'))return null;
+   let key=tr.getAttribute('data-dfdoc')||'';
+   if(!key){const it=tr.getAttribute('data-item');if(it)key='i:'+it;else{const dl=tr.querySelector('[data-act=dlDoc]');if(dl)key='d:'+dl.getAttribute('data-id');}}
+   return byKey.get(key)||null;
+  };
+  Array.from(tb.children).forEach(tr=>{
+   if(tr.tagName!=='TR')return;const d=rowDoc(tr);const td=tr.querySelector('td');if(!d||!td)return;
+   pinSetStar(td,d.key,pinIsPinned(m,d),d.name,'before');
+  });
+  pinOrderRows(tb,rowDoc,m);
+ });
+ const showing=document.getElementById('dfShowing');
+ if(showing)pinPlaceQuick(showing,pinQuickHtml(m,docs,'docs'),'docs','before');
+}
+if(typeof dfApply==='function'){
+ const pinOrigDfApply=dfApply;
+ dfApply=function(){const r=pinOrigDfApply.apply(this,arguments);try{pinDecorateDocs();}catch(e){console.error(e);}return r;};
+}
+/* Files panel on the matter page (left column) */
+function pinMxKeyOfRow(tr,m){
+ const k=tr.getAttribute('data-pinkey');if(k)return k;
+ const dl=tr.querySelector('[data-act=dlDoc]');if(dl)return 'd:'+dl.getAttribute('data-id');
+ const pv=tr.querySelector('[data-act=spPreview]');
+ if(pv){
+  const full=pv.getAttribute('data-path')||'';
+  const docs=pinDocsOf(m);
+  const root=(typeof GraphStore!=='undefined'&&GraphStore.root)?GraphStore.root+'/':'';
+  const hit=docs.find(d=>d.path&&(full===d.path||(root&&full===root+d.path)||full.endsWith('/'+d.path)));
+  if(hit)return hit.key;
+ }
+ return '';
+}
+function pinDecorateMx(){
+ const host=document.getElementById('mxFiles');if(!host)return;
+ const m=draft&&draft.id?(getMatter(draft.id)||draft):null;if(!m)return;
+ const docs=pinDocsOf(m);const byKey=new Map(docs.map(d=>[d.key,d]));
+ const table=document.getElementById('mxFileTable');
+ if(table&&table.tBodies[0]){
+  const tb=table.tBodies[0];
+  const rowDoc=tr=>byKey.get(tr.getAttribute('data-pinkey')||'')||null;
+  Array.from(tb.children).forEach(tr=>{
+   if(tr.tagName!=='TR')return;
+   const key=pinMxKeyOfRow(tr,m);if(!key)return;
+   tr.setAttribute('data-pinkey',key);
+   const d=byKey.get(key);const td=tr.querySelector('td.nm')||tr.querySelector('td');if(!d||!td)return;
+   pinSetStar(td,key,pinIsPinned(m,d),d.name,'before');
+  });
+  pinOrderRows(tb,rowDoc,m);
+ }
+ const chips=document.getElementById('mxFolders');
+ if(chips)pinPlaceQuick(chips,pinQuickHtml(m,docs,'mx'),'mx','after');
+}
+if(typeof mxRefreshFiles==='function'){
+ const pinOrigMxRefresh=mxRefreshFiles;
+ mxRefreshFiles=function(){const r=pinOrigMxRefresh.apply(this,arguments);try{pinDecorateMx();}catch(e){console.error(e);}return r;};
+}
+/* ---------- stars and Pinned list: clicks ---------- */
+function pinMid(){return draft&&draft.id?draft.id:null;}
+function pinOpenDoc(key){
+ const m=draft&&draft.id?(getMatter(draft.id)||draft):null;const d=m&&pinDocByKey(m,key);if(!d)return;
+ if(state.mode==='cloud'){
+  const root=(typeof GraphStore!=='undefined'&&GraphStore.root)?GraphStore.root+'/':'';
+  let full=d.path||'';if(root&&full.indexOf(root)!==0)full=root+full;
+  const it=(typeof spDocs!=='undefined'&&spDocs.items||[]).find(x=>x.id===d.itemId);
+  if(typeof previewFile==='function')previewFile(d.name,full,it&&it.webUrl||(d.rec&&d.rec.webUrl)||'');
+  return;
+ }
+ const b=document.querySelector('#docTable [data-act=dlDoc][data-id="'+(d.docId||'')+'"]')||document.querySelector('#mxFileTable [data-act=dlDoc][data-id="'+(d.docId||'')+'"]');
+ if(b)b.click();
+}
+document.addEventListener('click',e=>{
+ const t=e.target;if(!t||!t.closest)return;
+ const s=t.closest('.pin-star[data-pinkey]');
+ if(s){e.preventDefault();e.stopPropagation();const mid=pinMid();if(mid)Promise.resolve(pinToggle(mid,s.getAttribute('data-pinkey'))).catch(err=>{console.error(err);alert('Could not save the pin: '+(err&&err.message||err));});return;}
+ const o=t.closest('.pin-qopen[data-pinopen]');
+ if(o){e.preventDefault();e.stopPropagation();pinOpenDoc(o.getAttribute('data-pinopen'));}
+},true);
+/* ---------- right-click menu: Pin to top / Unpin ---------- */
+function pinMenuLabel(m,d){return pinIsPinned(m,d)?'Unpin':'Pin to top';}
+function pinAddMenuButton(menu,key,label,first){
+ if(!menu||menu.querySelector('[data-pinmenu]'))return;
+ const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.setAttribute('data-pinmenu',key);
+ b.textContent=(label==='Unpin'?PIN_STAR_ON:PIN_STAR_OFF)+' '+label;
+ if(first&&menu.firstChild)menu.insertBefore(b,menu.firstChild);else menu.appendChild(b);
+}
+/* Documents & letters: add to the existing file menu */
+/* wrap fmOpen so the item is there however the menu is opened (mouse right-click or Shift+F10) */
+function pinDecorateFmMenu(){
+ const menu=document.getElementById('fmMenu');if(!menu||menu.hidden)return;
+ const info=(typeof fmCtx!=='undefined')?fmCtx:null;if(!info||info.kind!=='file')return;
+ const m=(typeof dfCurMatter==='function')?dfCurMatter():null;if(!m)return;
+ const k=(typeof dfKeyOfInfo==='function')?dfKeyOfInfo(info):'';
+ const d=k?pinDocByKey(m,k):null;if(!d)return;
+ pinAddMenuButton(menu,d.key,pinMenuLabel(m,d),true);
+}
+/* Files panel: its own small menu with Pin to top / Unpin */
+function pinMxMenuClose(){const m=document.getElementById('pinMxMenu');if(m){m.hidden=true;m.innerHTML='';}}
+function pinMxMenuOpen(x,y,key,label){
+ let m=document.getElementById('pinMxMenu');
+ if(!m){m=document.createElement('div');m.id='pinMxMenu';m.className='fm-menu no-print';m.setAttribute('role','menu');document.body.appendChild(m);}
+ m.innerHTML='';pinAddMenuButton(m,key,label,true);m.hidden=false;
+ m.style.left='0px';m.style.top='0px';
+ const r=m.getBoundingClientRect();let L=x,T=y;
+ if(L+r.width>window.innerWidth-8)L=Math.max(8,window.innerWidth-r.width-8);
+ if(T+r.height>window.innerHeight-8)T=Math.max(8,y-r.height);
+ m.style.left=L+'px';m.style.top=T+'px';
+ const b=m.querySelector('button');if(b)b.focus();
+}
+document.addEventListener('contextmenu',e=>{
+ const tr=e.target&&e.target.closest&&e.target.closest('#mxFileTable tbody tr');if(!tr)return;
+ const m=draft&&draft.id?(getMatter(draft.id)||draft):null;if(!m)return;
+ const key=tr.getAttribute('data-pinkey')||pinMxKeyOfRow(tr,m);const d=key?pinDocByKey(m,key):null;if(!d)return;
+ e.preventDefault();
+ if(typeof fmClose==='function')fmClose();
+ pinMxMenuOpen(e.clientX,e.clientY,d.key,pinMenuLabel(m,d));
+});
+document.addEventListener('click',e=>{
+ const b=e.target&&e.target.closest&&e.target.closest('[data-pinmenu]');
+ if(b){
+  e.preventDefault();e.stopPropagation();
+  if(typeof fmClose==='function')fmClose();pinMxMenuClose();
+  const mid=pinMid();if(mid)Promise.resolve(pinToggle(mid,b.getAttribute('data-pinmenu'))).catch(err=>{console.error(err);alert('Could not save the pin: '+(err&&err.message||err));});
+  return;
+ }
+ const mm=document.getElementById('pinMxMenu');
+ if(mm&&!mm.hidden&&!(e.target.closest&&e.target.closest('#pinMxMenu')))pinMxMenuClose();
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pinMxMenuClose();});
+window.addEventListener('scroll',pinMxMenuClose,{passive:true});
+/* ---------- a pin follows a file moved or renamed in the app (path fallback) ---------- */
+function pinRelinkPath(x,oldPath,newPath,newName){
+ if(!Array.isArray(x.pinnedDocs)||!oldPath)return;
+ x.pinnedDocs.forEach(p=>{if(p&&p.path&&pinNormPath(p.path)===pinNormPath(oldPath)){p.path=newPath||p.path;if(newName)p.name=newName;}});
+}
+if(typeof dfMove==='function'){
+ const pinOrigDfMove=dfMove;
+ dfMove=async function(mid,key){
+  const m=getMatter(mid);const before=m?dfDocList(m).find(x=>x.key===key):null;const oldPath=before&&before.path;
+  const r=await pinOrigDfMove.apply(this,arguments);
+  if(r&&oldPath){try{const m2=getMatter(mid);const after=m2?dfDocList(m2).find(x=>x.key===key):null;
+    if(after&&after.path&&pinNormPath(after.path)!==pinNormPath(oldPath)&&pinListOf(m2).some(p=>p.path&&pinNormPath(p.path)===pinNormPath(oldPath))){
+     const saved=await mutateRec('matters',mid,x=>pinRelinkPath(x,oldPath,after.path,after.name));pinSyncDraft(mid,saved);pinRefreshViews();}
+  }catch(e){console.error(e);}}
+  return r;
+ };
+}
+/* a pin stored for a file (by path) follows it when it is renamed in the app */
+function pinRelinkFile(x,keys,oldPath,newPath,newName){
+ if(!Array.isArray(x.pinnedDocs))return;
+ const ks=new Set(keys||[]);
+ x.pinnedDocs.forEach(p=>{
+  if(!p)return;
+  const hit=pinKeysOfEntry(p).some(k=>ks.has(k))||(oldPath&&p.path&&pinNormPath(p.path)===pinNormPath(oldPath));
+  if(hit){if(newPath)p.path=newPath;if(newName)p.name=newName;}
+ });
+}
+async function pinAfterRename(mid,keys,oldPath){
+ try{
+  const m=getMatter(mid);if(!m||!pinListOf(m).length)return;
+  const rec=(m.documents||[]).find(d=>(d.itemId&&keys.includes('i:'+d.itemId))||keys.includes('d:'+d.id));
+  if(!rec||!rec.path)return;
+  if(oldPath&&pinNormPath(rec.path)===pinNormPath(oldPath))return;
+  const saved=await mutateRec('matters',mid,x=>pinRelinkFile(x,keys,oldPath,rec.path,rec.name));pinSyncDraft(mid,saved);
+ }catch(e){console.error(e);}
+}
+if(typeof spRename==='function'){
+ const pinOrigSpRename=spRename;
+ spRename=async function(id){
+  const it=(typeof spItem==='function')?spItem(id):null;const oldName=it&&it.name;const mid=(typeof spDocs!=='undefined')?spDocs.mid:null;
+  const m=mid?getMatter(mid):null;const rec=m&&(m.documents||[]).find(d=>d.itemId===id);
+  const oldPath=rec&&rec.path?rec.path:(m&&oldName?matterFolder(m)+'/'+((it&&it._folder)?it._folder+'/':'')+oldName:'');
+  const r=await pinOrigSpRename.apply(this,arguments);
+  if(mid)await pinAfterRename(mid,['i:'+id],oldPath);
+  return r;
+ };
+}
+if(typeof fmDoRename==='function'){
+ const pinOrigFmRename=fmDoRename;
+ fmDoRename=async function(info){
+  const mid=draft&&draft.id;const m=mid?getMatter(mid):null;
+  const rec=m&&info&&info.docId?(m.documents||[]).find(d=>d.id===info.docId):null;const oldPath=rec&&rec.path;
+  const r=await pinOrigFmRename.apply(this,arguments);
+  if(mid&&info&&info.docId&&!(state.mode==='cloud'&&info.item))await pinAfterRename(mid,['d:'+info.docId],oldPath);
+  return r;
+ };
+}
+/* ---------- keep the shown names clean as lists are redrawn ---------- */
+let pinCleanTimer=null;
+new MutationObserver(muts=>{
+ if(pinCleaning)return;
+ if(!muts.some(mu=>mu.addedNodes&&mu.addedNodes.length))return;
+ if(pinCleanTimer)return;
+ pinCleanTimer=setTimeout(()=>{pinCleanTimer=null;pinCleanAll(document);},30);
+}).observe(document.documentElement,{childList:true,subtree:true});
+window.AWMM_PIN={pinCleanName,pinTypeOf,pinToggle,pinListOf,pinDocsOf,pinFindIndex,pinDecorateDocs,pinDecorateMx};
+
+if(typeof fmOpen==='function'){
+ const pinOrigFmOpen=fmOpen;
+ fmOpen=function(){const r=pinOrigFmOpen.apply(this,arguments);try{pinDecorateFmMenu();}catch(e){console.error(e);}return r;};
+}
 /* ================= Auto-fill the file from a contract or an email (guide only) =================
    When a contract (PDF or Word) is put on a matter, or an email is filed to it, the text is read IN THIS BROWSER
    (nothing is uploaded anywhere; no AI service) and agent / client / property details are copied into the matching
@@ -16008,7 +16452,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.22-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.23-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
