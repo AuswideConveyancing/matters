@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.18-pwa">
+<meta name="awmm-version" content="2.10.20-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1208,6 +1208,19 @@ body.sg-open{overflow:hidden}
 @media (max-width:900px){.sg-body{grid-template-columns:1fr;overflow:auto}.sg-side{overflow:visible}.sg-main{min-height:70vh}}
 .sg-live{margin:8px 16px 0}
 .sg-noacc{color:var(--red)}
+
+/* AC-64 preview: Client tab AML/CTF cards and Property & Contract inclusions */
+.aml-party h3{margin:0 10px 0 0}
+.aml-h{font-size:14px;margin:14px 0 6px;color:var(--navy);border-bottom:1px solid var(--line);padding-bottom:3px}
+.aml-chk{display:flex;gap:8px;align-items:flex-start;padding-top:6px}
+.aml-chk input{margin-top:3px}
+.aml-party .fgrid textarea{min-height:52px}
+#pepFileLevel>summary{cursor:pointer;margin-bottom:8px}
+.incl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}
+.incl-item{display:flex;gap:8px;align-items:center;padding:5px 8px;border:1px solid var(--line);border-radius:4px;cursor:pointer;background:#fff;min-height:34px}
+.incl-item.on{background:var(--greenbg);border-color:#b7dcc6}
+.badge.incl-auto{background:var(--amberbg);color:var(--amber);font-size:11px;padding:1px 6px}
+#noteTimelineSec .mx-tl{max-height:none}
 
 </style>
 </head>
@@ -4619,6 +4632,7 @@ function renderMatterPage(){
  const isNew=!draft.id;
  const tabs=matterTabs(draft);
  if(activeTab==='duties'&&!tabs.some(t=>t[0]==='duties'))activeTab='details';
+ if(!isNew&&typeof mtAlias==='function')activeTab=mtAlias(activeTab); /* AC-64: old 'details' / 'pep' open the Client tab */
  if(!isNew){
   const m=draft;
   app().innerHTML=mxShell(m)+`
@@ -4650,14 +4664,17 @@ function renderMatterPage(){
 }
 /* matter sections; the Duties section (33-duties.js) appears after Critical dates only on a purchase / off-the-plan file where staff added it */
 function matterTabs(m){
+ if(m&&m.id&&typeof MT_TABS_EXISTING!=='undefined'){const t2=MT_TABS_EXISTING.map(x=>x.slice());if(typeof dtShown==='function'&&dtShown(m))t2.splice(4,0,['duties','Duties']);return t2;} /* AC-64: Note, Client, Property & Contract on a saved matter */
  const tabs=[['details','Parties, property & contract'],['pep','PEP and sanctions'],['dates','Critical dates'],['checklist','Workflow checklist'],['notes','File notes'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Emails'],['searches','Searches'],['integr','Hazletts & e-sign'],['pexa','PEXA details'],['adjust','Adjustments & settlement'],['portal','MyAuswide']];
  if(typeof dtShown==='function'&&dtShown(m))tabs.splice(3,0,['duties','Duties']);
  return tabs;
 }
 function mtabsInner(tabs,isNew){return tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${activeTab===k?'active':''}"${isNew&&k!=='details'?' disabled title="Create the matter first"':''}>${l}</button>`).join('');}
 function renderTab(){
- const b=$('#tabBody');if(!b)return;omNoteTab();
- ({details:tabDetails,pep:tabPep,dates:tabDates,checklist:tabChecklist,notes:tabNotes,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,searches:tabSearches,integr:tabIntegr,pexa:tabPexa,portal:(typeof tabPortal==='function'?tabPortal:tabDetails),duties:(typeof tabDuties==='function'?tabDuties:tabDetails)}[activeTab]||tabDetails)(b);
+ const b=$('#tabBody');if(!b)return;
+ if(typeof mtAlias==='function'){const k2=mtAlias(activeTab);if(k2!==activeTab){activeTab=k2;$$('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));}}
+ omNoteTab();
+ ({client:(typeof tabClient==='function'?tabClient:tabDetails),property:(typeof tabProperty==='function'?tabProperty:tabDetails),notes:(draft&&draft.id&&typeof tabNoteAll==='function'?tabNoteAll:tabNotes),details:tabDetails,pep:tabPep,dates:tabDates,checklist:tabChecklist,adjust:tabAdjust,prec:tabMatterPrec,docs:tabDocs,invoices:tabInvoices,mail:tabMail,searches:tabSearches,integr:tabIntegr,pexa:tabPexa,portal:(typeof tabPortal==='function'?tabPortal:tabDetails),duties:(typeof tabDuties==='function'?tabDuties:tabDetails)}[activeTab]||tabDetails)(b);
  refreshMatterContactStrip();
  if(typeof mxRefreshLive==='function')mxRefreshLive();
 }
@@ -5360,9 +5377,9 @@ function mxDetailsHtml(m){
   mxKv('Name',lend?esc(lend.name):'')+mxKv('Phone',lend?esc(lend.phone||lend.mobile||''):'')+mxKv('Loan number',esc(dfl.lender_account_number||''))+mxKv('Loan amount',lamt)+edit('details'));
  const pp=m.property||{};
  const prop=mxRow('property','Property','',m.address||'No address',
-  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="prop" id="mxPropBtn">Property details</button>`+mxKv('Address',esc(m.address||''))+(pp.kind?mxKv('Property type',esc(pp.kind)):'')+mxKv('Lot / DP',esc(m.lotDp||''))+mxKv('Title reference',esc(m.titleRef||''))+mxKv('Title type',esc(m.titleType||''))+mxKv('Council',esc(m.councilName||''))+edit('details'));
+  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="prop" id="mxPropBtn">Property details</button>`+mxKv('Address',esc(m.address||''))+(pp.kind?mxKv('Property type',esc(pp.kind)):'')+mxKv('Lot / DP',esc(m.lotDp||''))+mxKv('Title reference',esc(m.titleRef||''))+mxKv('Title type',esc(m.titleType||''))+mxKv('Council',esc(m.councilName||''))+edit('property'));
  const conv=mxRow('conv','Conveyancing details','',d.settlement?'Settlement '+fmtDate(d.settlement):'',
-  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="conv" id="mxConvBtn">Conveyancing details</button> <button type="button" class="btn sm sec mx-pop" data-mc="open" data-kind="settle" id="mxSettleBtn">Settlement financials</button>`+mxKv('Exchange',d.exchange?esc(fmtDateLong(d.exchange)):'')+mxKv('Cooling-off ends',co&&co.date?esc(fmtDateLong(co.date)):(co&&co.auction?'None (auction)':(co&&co.waived?'None (s66W)':'')))+mxKv('Settlement',d.settlement?esc(fmtDateLong(d.settlement)):'')+mxKv('Price',m.price!=null&&m.price!==''?esc(money(m.price)):'')+mxKv('Deposit',m.deposit!=null&&m.deposit!==''?esc(money(m.deposit)):'')+edit('details')+' '+`<button type="button" class="w-open mx-edit" data-act="mxGo" data-tab="dates">Critical dates</button>`+(typeof dtRowHtml==='function'?dtRowHtml(m):''));
+  `<button type="button" class="btn sm mx-pop" data-mc="open" data-kind="conv" id="mxConvBtn">Conveyancing details</button> <button type="button" class="btn sm sec mx-pop" data-mc="open" data-kind="settle" id="mxSettleBtn">Settlement financials</button>`+mxKv('Exchange',d.exchange?esc(fmtDateLong(d.exchange)):'')+mxKv('Cooling-off ends',co&&co.date?esc(fmtDateLong(co.date)):(co&&co.auction?'None (auction)':(co&&co.waived?'None (s66W)':'')))+mxKv('Settlement',d.settlement?esc(fmtDateLong(d.settlement)):'')+mxKv('Price',m.price!=null&&m.price!==''?esc(money(m.price)):'')+mxKv('Deposit',m.deposit!=null&&m.deposit!==''?esc(money(m.deposit)):'')+edit('property')+' '+`<button type="button" class="w-open mx-edit" data-act="mxGo" data-tab="dates">Critical dates</button>`+(typeof dtRowHtml==='function'?dtRowHtml(m):''));
  return `<section class="mx-card mx-details" id="mxDetails" aria-label="Matter details"><h2>Matter details</h2>${info}${parties}${type}${solic}${lenderRow}${prop}${conv}</section>`;
 }
 /* ---- left column: files ---- */
@@ -5659,7 +5676,7 @@ async function mcSave(vals,extra,note){
  const saved=await mutateRec('matters',id,x=>{fn(x);if(note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note});}});
  if(draft&&draft.id===id){fn(draft);draft.fileNotes=clone(saved.fileNotes||[]);if(draftBase){fn(draftBase);draftBase.fileNotes=clone(saved.fileNotes||[]);}}
  if(typeof mxRefreshLive==='function')mxRefreshLive();
- if(typeof activeTab!=='undefined'&&(['details','dates','adjust','searches'].includes(activeTab)||(activeTab==='duties'&&!dtQuiet))&&typeof renderTab==='function')renderTab();
+ if(typeof activeTab!=='undefined'&&(['details','client','property','dates','adjust','searches'].includes(activeTab)||(activeTab==='duties'&&!dtQuiet))&&typeof renderTab==='function')renderTab();
  const ed=$('#editedBy');if(ed)ed.innerHTML=editedLine(getMatter(id)||saved);
  return saved;
 }
@@ -6493,6 +6510,427 @@ async function clDelete(id){
  }catch(err){console.error(err);alert('The point was not deleted: '+(err&&err.message||err));}
  mxRefreshRight();if(typeof mxRefreshLive==='function')mxRefreshLive();if(typeof activeTab!=='undefined'&&(activeTab==='checklist'||activeTab==='notes'))renderTab();
 }
+
+/* ================= Matter file tabs: Note, Client (with PEP and AML), Property & Contract (AC-64 preview) =================
+   Asked by Nicole (10 Dec 2026): "the tabs to note, client and within the client there should be the PEP and AML requirements,
+   property and contract tab and include an inclusions section".
+   - A NEW matter keeps the one combined set-up form (key 'details') so creating a file is unchanged.
+   - On a saved matter the old 'Parties, property & contract' and 'PEP and sanctions' sections are split into:
+       notes    -> Note                (add file note, file notes, general matter notes, timeline)
+       client   -> Client              (matter type, status, clients, other party, other side, agent, lender, loan,
+                                         per-client AML/CTF customer due diligence, file-level PEP / sanctions tests)
+       property -> Property & Contract (auto-fill panel, residential, property, title, council, rates, price, deposit, duty,
+                                         possession, improvements, inclusions, exclusions, search / PEXA / LRS fees)
+   - Old links and remembered tabs ('details', 'pep') open the Client tab, so nothing that pointed at them breaks.
+   No field is removed: every input keeps its id and data-bind, so saving, sharing (SharePoint) and merge fields are unchanged. */
+function mtAlias(k){if(!draft||!draft.id)return k;return k==='details'||k==='pep'?'client':k;}
+const MT_TABS_EXISTING=[['notes','Note'],['client','Client'],['property','Property & Contract'],['dates','Critical dates'],['checklist','Workflow checklist'],['prec','Precedents'],['docs','Documents & letters'],['invoices','Invoices'],['mail','Emails'],['searches','Searches'],['integr','Hazletts & e-sign'],['pexa','PEXA details'],['adjust','Adjustments & settlement'],['portal','MyAuswide']];
+
+/* ---------- Client tab ---------- */
+function mtClientFieldsHtml(d){
+ return `<div class="card" id="clientDetailsSec"><h2>Client and parties</h2><div class="fgrid">
+ <div><label class="f">Matter type</label><select data-bind="type" id="fType">${opts(TYPES,d.type)}</select></div>
+ <div><label class="f">Status</label><select data-bind="status" id="fStatus">${opts(STATUSES,d.status)}</select></div>
+ <div class="span3"><label class="f">Client(s)</label>
+  <div class="chips">${(d.clients||[]).map(id=>{const c=getContact(id);const name=esc(contactName(id)||'(deleted contact)');return c?`<span class="chip openable" data-act="editContact" data-id="${id}" title="Open contact card">${name} ${voiBadge(c)}<button data-act="rmClient" data-id="${id}" title="Remove">&times;</button></span>${c.email?`<button class="btn sec sm" data-act="emailContact" data-id="${id}" title="Create an Outlook draft to this contact">Email</button>`:''}`:`<span class="chip">${name}<button data-act="rmClient" data-id="${id}" title="Remove">&times;</button></span>`;}).join('')||'<span class="hint">No client linked yet.</span>'}</div>
+  <div class="row" style="flex-wrap:nowrap"><select id="addClient" data-change="addClient"><option value="">Link an existing contact as client…</option>${state.contacts.filter(c=>!(d.clients||[]).includes(c.id)).sort((a,b)=>(a.category==='Client'?0:1)-(b.category==='Client'?0:1)||a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.category)}</option>`).join('')}</select><button class="btn sec sm" data-act="newContactFor" data-field="clients" data-cat="Client">+ New client</button></div></div>
+ <div class="span2"><label class="f">Other party (vendor / purchaser) name(s)</label><input type="text" data-bind="otherParty" id="fOtherParty" value="${esc(d.otherParty||'')}" placeholder="e.g. John Smith and Mary Smith"></div>
+ ${contactField('otherSide',"Other side's conveyancer / solicitor",'Conveyancer / Solicitor')}
+ <div><label class="f">Other side's reference (Your ref)</label><input type="text" data-bind="otherSideRef" id="fOtherSideRef" value="${esc(d.otherSideRef||'')}" placeholder="Their file / reference number"></div>
+ <div class="span2"><label class="f">Other side's postal address</label><input type="text" data-bind="otherSidePostal" id="fOtherSidePostal" value="${esc(d.otherSidePostal||'')}" placeholder="Leave blank to use the address on their contact card"></div>
+ ${contactField('agent','Agent','Agent')}
+ ${contactField('lender','Lender','Lender')}
+ <div><label class="f" for="fLoanNo">Lender loan / account number(s)</label><input type="text" data-bind="docFill.lender_account_number" id="fLoanNo" value="${esc((d.docFill||{}).lender_account_number||'')}" placeholder="e.g. 1234 5678"><div class="hint">Also fills {{lender_account_number}} in precedents.</div></div>
+ <div><label class="f" for="fLoanAmt">Loan amount (A$)</label><input type="text" inputmode="decimal" data-bind="docFill.loan_amount" id="fLoanAmt" value="${esc((d.docFill||{}).loan_amount||'')}" placeholder="e.g. 650000"><div class="hint">${(()=>{const n=Number(String((d.docFill||{}).loan_amount||'').replace(/[$,\s]/g,''));return (d.docFill||{}).loan_amount&&isFinite(n)?money(n):'Also fills {{loan_amount}} in precedents.';})()}</div></div>
+ </div></div>`;
+}
+function tabClient(b){
+ const d=draft;
+ const tmp=document.createElement('div');tabPep(tmp); /* the existing file-level PEP / sanctions tests and the contact-card summary, unchanged */
+ b.innerHTML=(typeof afPanelHtml==='function'?afPanelHtml(getMatter(d.id)||d):'')+mtClientFieldsHtml(d)+amlSectionHtml(d)+`<details class="card" id="pepFileLevel" open><summary><b>File-level PEP and sanctions tests</b> <span class="hint">(the earlier PEP and sanctions tab – kept as it was)</span></summary>${tmp.innerHTML}</details>`;
+}
+
+/* ---------- Property & Contract tab ---------- */
+function tabProperty(b){
+ const d=draft;
+ b.innerHTML=`${typeof afPanelHtml==='function'?afPanelHtml(getMatter(d.id)||d):''}<div class="card" id="propertySec"><h2>Property</h2><div class="fgrid">
+ <div class="span2"><label class="f">Property address</label><input type="text" data-bind="address" id="fAddress" value="${esc(d.address)}" placeholder="Street, suburb, NSW postcode"></div>
+ <div><label class="f">Residential property?</label><label style="display:flex;gap:8px;align-items:center;padding-top:7px"><input type="checkbox" data-bind="residential" data-rerender="1" ${d.residential!==false?'checked':''}> Yes – statutory cooling-off applies to purchases</label></div>
+ <div><label class="f">Lot / DP (or SP)</label><input type="text" data-bind="lotDp" id="fLotDp" value="${esc(d.lotDp)}" placeholder="e.g. Lot 12 DP 123456"></div>
+ <div><label class="f">Title reference (folio identifier)</label><input type="text" data-bind="titleRef" id="fTitle" value="${esc(d.titleRef)}" placeholder="e.g. 12/123456"></div>
+ <div><label class="f">Title type</label><input type="text" data-bind="titleType" id="fTitleType" value="${esc(d.titleType||'')}" placeholder="e.g. Torrens, Strata, Old System"></div>
+ <div><label class="f">Land / unit area</label><input type="text" data-bind="propertyArea" id="fPropertyArea" value="${esc(d.propertyArea||'')}" placeholder="e.g. 450 m²"></div>
+ <div><label class="f">Council</label><input type="text" data-bind="councilName" id="fCouncilName" value="${esc(d.councilName||'')}" placeholder="e.g. The Hills Shire Council"></div>
+ <div><label class="f">Annual council rates (A$)</label><input type="number" step="0.01" min="0" data-bind="councilRatesAnnual" data-num="1" id="fCouncilRates" value="${d.councilRatesAnnual??''}"></div>
+ <div><label class="f">Quarterly water rates (A$)</label><input type="number" step="0.01" min="0" data-bind="waterRatesQuarterly" data-num="1" id="fWaterRates" value="${d.waterRatesQuarterly??''}"></div>
+ </div></div>
+ <div class="card" id="contractSec"><h2>Contract</h2><div class="fgrid">
+ <div><label class="f">Price (A$)</label><input type="number" step="0.01" min="0" data-bind="price" data-num="1" id="fPrice" value="${d.price??''}"><div class="hint">${money(d.price)}</div></div>
+ <div><label class="f">Deposit (A$)</label><input type="number" step="0.01" min="0" data-bind="deposit" data-num="1" id="fDeposit" value="${d.deposit??''}"><div class="hint">${money(d.deposit)}${d.price&&d.deposit?' · '+round2(d.deposit/d.price*100)+'% of price':''}</div></div>
+ <div><label class="f">Transfer duty (A$)</label><input type="number" step="0.01" min="0" data-bind="dutyAmount" data-num="1" id="fDutyAmount" value="${d.dutyAmount??''}"><div class="hint">${money(d.dutyAmount)}</div></div>
+ <div><label class="f">Balance of deposit (A$)</label><input type="number" step="0.01" min="0" data-bind="depositBalance" data-num="1" id="fDepositBalance" value="${d.depositBalance??''}"><div class="hint">${money(d.depositBalance)||'The part of the deposit still to be paid'}</div></div>
+ <div><label class="f">Balance of deposit due</label><input type="date" data-bind="depositBalanceDue" id="fDepositBalanceDue" value="${esc(d.depositBalanceDue||'')}"><div class="hint">${fmtDateLong(d.depositBalanceDue)}</div></div>
+ <div><label class="f">Key dates</label><div style="padding-top:6px"><button type="button" class="btn sec sm" data-act="mxGo" data-tab="dates">Open Critical dates</button></div><div class="hint">Exchange, cooling-off and settlement stay on Critical dates.</div></div>
+ </div></div>
+ ${typeof inclSectionHtml==='function'?inclSectionHtml(d):''}
+ ${feeFieldsHtml(d)}`;
+ if(typeof inclAfterRender==='function')inclAfterRender(b);
+}
+
+/* ---------- Note tab ---------- */
+function tabNoteAll(b){
+ tabNotes(b); /* add file note + file notes list, unchanged */
+ const d=draft;const first=b.querySelector('.card');
+ const gen=`<div class="card" id="generalNotesSec"><h2>General matter notes</h2><textarea data-bind="notes" id="fNotes" placeholder="General matter notes (use File notes for time-stamped entries)">${esc(d.notes)}</textarea><p class="hint">Saved with the matter when you click <b>Save changes</b>.</p></div>`;
+ if(first)first.insertAdjacentHTML('afterend',gen);else b.insertAdjacentHTML('afterbegin',gen);
+ const m=getMatter(d.id)||d;
+ const tl=(typeof mxTimelineHtml==='function'?mxTimelineHtml(m):'').replace('id="mxTimeline"','id="ntTimeline"').replace('id="mxTimelineEmpty"','id="ntTimelineEmpty"');
+ b.insertAdjacentHTML('beforeend',`<div class="card" id="noteTimelineSec"><h2>Timeline</h2>${tl}</div>`);
+}
+
+/* ================= AML/CTF customer due diligence, per client on the matter =================
+   Tranche 2 of the AML/CTF Act 2006 (as amended by the AML/CTF Amendment Act 2024) covers conveyancers from 1 July 2026
+   (AUSTRAC enrolment by 29 July 2026). Stored on the matter: m.aml.parties['k_'+contactId] = {...}. Guide only: Nicole checks it. */
+const AML_CUST_TYPES=['Individual','Company','Trust (trustee)','SMSF / super fund','Partnership','Other'];
+const AML_ID_METHODS=['Face-to-face VOI (ARNECC VOI Standard)','Identity agent (VOI Standard)','Digital VOI provider','Electronic check (reliable and independent data)','Other – see notes'];
+const AML_ID_RESULTS=['Verified','In progress','Not verified – do not proceed'];
+const AML_PEP=['Not a PEP','PEP','Former PEP'];
+const AML_PEP_TYPES=['Domestic PEP','Foreign PEP','International organisation PEP'];
+const AML_PEP_LINK=['The client','Family member of a PEP','Close associate of a PEP','Beneficial owner or person acting for the client'];
+const AML_PEP_HOW=['Asked the client','Screening database / provider','Internet / open-source search','More than one of these'];
+const AML_SANCT=['No match','Possible match – reviewed and cleared','Confirmed match – do not proceed, escalate'];
+const AML_RISK=['Low','Medium','High'];
+function blankAmlParty(){return {custType:'',purpose:'',actingFor:'',idMethod:'',idDocs:'',idDate:'',idBy:'',idResult:'',voiStd:false,pepStatus:'',pepType:'',pepLink:'',pepHow:'',pepDate:'',pepApproval:false,pepApprovalBy:'',sanctResult:'',sanctSource:'',sanctDate:'',boDetails:'',boVerified:false,boDocs:'',sof:'',sow:'',sofEvidence:'',risk:'',riskWhy:'',edd:'',smrConsidered:false,checkedBy:'',checkedDate:''};}
+function amlKey(cid){return 'k_'+String(cid).replace(/[^A-Za-z0-9_-]/g,'_');}
+function amlPartyOf(m,cid){const s=((m&&m.aml&&m.aml.parties)||{})[amlKey(cid)]||{};return Object.assign(blankAmlParty(),s);}
+function amlNeeds(p){
+ const foreign=p.pepStatus==='PEP'&&p.pepType==='Foreign PEP';
+ const pepHigh=(p.pepStatus==='PEP'||p.pepStatus==='Former PEP')&&p.risk==='High';
+ const edd=p.risk==='High'||foreign;
+ const entity=/Company|Trust|SMSF|Partnership/.test(p.custType||'');
+ return {edd,sow:edd||pepHigh,senior:foreign||pepHigh,entity};
+}
+function amlMissing(p){
+ const n=amlNeeds(p);const miss=[];
+ if(!p.custType)miss.push('customer type');
+ if(p.idResult!=='Verified')miss.push('ID verified');
+ if(!p.idDate)miss.push('ID date');
+ if(!p.pepStatus)miss.push('PEP check');
+ if(!p.sanctResult)miss.push('sanctions check');
+ if(n.entity&&!p.boDetails)miss.push('beneficial owners');
+ if(!p.risk)miss.push('risk rating');
+ if(n.sow&&(!p.sof||!p.sow))miss.push('source of funds and wealth');
+ if(n.edd&&!p.edd)miss.push('enhanced due diligence notes');
+ if(n.senior&&!p.pepApproval)miss.push('senior manager approval');
+ if(!p.checkedBy||!p.checkedDate)miss.push('checked by and date');
+ return miss;
+}
+function amlStatusBadge(p){const miss=amlMissing(p);if(/do not proceed/.test(p.idResult+' '+p.sanctResult))return '<span class="badge red aml-stop">Do not proceed – escalate</span>';return miss.length?`<span class="badge amber aml-incomplete" title="${esc('Still to do: '+miss.join(', '))}">CDD incomplete (${miss.length})</span>`:'<span class="badge green aml-complete">CDD complete</span>';}
+function amlSel(cid,f,list,v,blank,id){return `<select id="${id}" data-bind="aml.parties.${amlKey(cid)}.${f}" data-rerender="1">${opts(list,v,blank||'Choose…')}</select>`;}
+function amlTxt(cid,f,v,id,ph){return `<input type="text" id="${id}" data-bind="aml.parties.${amlKey(cid)}.${f}" value="${esc(v||'')}" placeholder="${esc(ph||'')}">`;}
+function amlArea(cid,f,v,id,ph){return `<textarea id="${id}" data-bind="aml.parties.${amlKey(cid)}.${f}" placeholder="${esc(ph||'')}" rows="2">${esc(v||'')}</textarea>`;}
+function amlDate(cid,f,v,id){return `<input type="date" id="${id}" data-bind="aml.parties.${amlKey(cid)}.${f}" data-rerender="1" value="${esc(v||'')}">`;}
+function amlChk(cid,f,v,id,label){return `<label class="aml-chk"><input type="checkbox" id="${id}" data-bind="aml.parties.${amlKey(cid)}.${f}" data-rerender="1" ${v?'checked':''}> ${label}</label>`;}
+function amlPartyCard(d,c,i){
+ const cid=c.id;const p=amlPartyOf(d,cid);const n=amlNeeds(p);const pre='aml'+i+'_';const ca=amlOf(c);
+ const card=`<span class="hint">Contact card: ${voiBadge(c)||'no VOI recorded'}${ca.pep?' · PEP / sanctions: '+esc(ca.pep):''}${ca.risk?' · risk '+esc(ca.risk):''}</span>`;
+ return `<div class="card aml-party" data-aml-cid="${esc(cid)}" id="${pre}card">
+ <div class="row"><h3 style="margin:0">${esc(c.name)}</h3>${amlStatusBadge(p)}<span class="spacer"></span><button type="button" class="btn sec sm" data-amlact="copy" data-cid="${esc(cid)}" title="Fill empty boxes from this client's contact card">Copy from contact card</button></div>
+ <div>${card}</div>
+ <h4 class="aml-h">1. Customer and purpose</h4><div class="fgrid">
+  <div><label class="f" for="${pre}custType">Customer type</label>${amlSel(cid,'custType',AML_CUST_TYPES,p.custType,'Choose…',pre+'custType')}</div>
+  <div class="span2"><label class="f" for="${pre}purpose">Nature and purpose of the transaction</label>${amlTxt(cid,'purpose',p.purpose,pre+'purpose','e.g. buying a home to live in; selling an investment property')}</div>
+  <div class="span3"><label class="f" for="${pre}actingFor">Person acting for the customer, and their authority (if any)</label>${amlTxt(cid,'actingFor',p.actingFor,pre+'actingFor','e.g. attorney under power of attorney, director signing for a company – also verify them')}</div>
+ </div>
+ <h4 class="aml-h">2. Identity verification (VOI)</h4><div class="fgrid">
+  <div><label class="f" for="${pre}idMethod">Method</label>${amlSel(cid,'idMethod',AML_ID_METHODS,p.idMethod,'Choose…',pre+'idMethod')}</div>
+  <div class="span2"><label class="f" for="${pre}idDocs">Documents sighted</label>${amlTxt(cid,'idDocs',p.idDocs,pre+'idDocs','e.g. Australian passport ••••1234 + Medicare card (record the last 4 digits only)')}</div>
+  <div><label class="f" for="${pre}idDate">Date verified</label>${amlDate(cid,'idDate',p.idDate,pre+'idDate')}</div>
+  <div><label class="f" for="${pre}idBy">Verified by</label>${amlTxt(cid,'idBy',p.idBy,pre+'idBy','Name')}</div>
+  <div><label class="f" for="${pre}idResult">Result</label>${amlSel(cid,'idResult',AML_ID_RESULTS,p.idResult,'Not recorded',pre+'idResult')}</div>
+  <div class="span3">${amlChk(cid,'voiStd',p.voiStd,pre+'voiStd','VOI done to the ARNECC Model Participation Rules Verification of Identity Standard (needed for PEXA lodgment) <span class="badge amber">[VERIFY]</span>')}<div class="hint">Face-to-face VOI under the VOI Standard is one accepted way to verify identity. Check the current ARNECC MPR version and the AUSTRAC rules on reliable and independent data for the AML/CTF verification. [VERIFY]</div></div>
+ </div>
+ <h4 class="aml-h">3. PEP and sanctions</h4><div class="fgrid">
+  <div><label class="f" for="${pre}pepStatus">Politically exposed person?</label>${amlSel(cid,'pepStatus',AML_PEP,p.pepStatus,'Not checked',pre+'pepStatus')}</div>
+  ${p.pepStatus&&p.pepStatus!=='Not a PEP'?`<div><label class="f" for="${pre}pepType">Type of PEP</label>${amlSel(cid,'pepType',AML_PEP_TYPES,p.pepType,'Choose…',pre+'pepType')}</div><div><label class="f" for="${pre}pepLink">Who is the PEP?</label>${amlSel(cid,'pepLink',AML_PEP_LINK,p.pepLink,'Choose…',pre+'pepLink')}</div>`:''}
+  <div><label class="f" for="${pre}pepHow">How checked</label>${amlSel(cid,'pepHow',AML_PEP_HOW,p.pepHow,'Choose…',pre+'pepHow')}</div>
+  <div><label class="f" for="${pre}pepDate">Date of PEP check</label>${amlDate(cid,'pepDate',p.pepDate,pre+'pepDate')}</div>
+  <div><label class="f" for="${pre}sanctResult">Sanctions check (DFAT Consolidated List)</label>${amlSel(cid,'sanctResult',AML_SANCT,p.sanctResult,'Not checked',pre+'sanctResult')}</div>
+  <div><label class="f" for="${pre}sanctSource">Checked using</label>${amlTxt(cid,'sanctSource',p.sanctSource,pre+'sanctSource','e.g. DFAT Consolidated List search, screening provider')}</div>
+  <div><label class="f" for="${pre}sanctDate">Date of sanctions check</label>${amlDate(cid,'sanctDate',p.sanctDate,pre+'sanctDate')}</div>
+  ${n.senior||p.pepApproval?`<div class="span3">${amlChk(cid,'pepApproval',p.pepApproval,pre+'pepApproval','Senior manager approval given to act for this PEP')} ${amlTxt(cid,'pepApprovalBy',p.pepApprovalBy,pre+'pepApprovalBy','Approved by and date')}<div class="hint">Needed for a foreign PEP, and for a domestic or international organisation PEP (or former PEP) rated high risk. [VERIFY]</div></div>`:''}
+ </div>
+ ${n.entity||p.boDetails?`<h4 class="aml-h">4. Beneficial owners (company or trust)</h4><div class="fgrid"><div class="span3"><label class="f" for="${pre}boDetails">Beneficial owners and who controls the customer</label>${amlArea(cid,'boDetails',p.boDetails,pre+'boDetails','Each individual who owns 25% or more or controls the company / trust; trustees, appointors and key beneficiaries')}<div class="hint">Identify each beneficial owner and take reasonable steps to verify them. The 25% figure is the usual threshold. [VERIFY]</div></div><div class="span2"><label class="f" for="${pre}boDocs">Records checked</label>${amlTxt(cid,'boDocs',p.boDocs,pre+'boDocs','e.g. ASIC company search, trust deed, SMSF deed')}</div><div>${amlChk(cid,'boVerified',p.boVerified,pre+'boVerified','Beneficial owners verified')}</div></div>`:''}
+ <h4 class="aml-h">${n.entity||p.boDetails?'5':'4'}. Source of funds and wealth</h4>
+ ${n.sow?'<div class="errbox aml-need-sow">Higher risk: record where the money for this transaction comes from (source of funds) and how the client built their wealth (source of wealth), with evidence.</div>':'<p class="hint">Needed when the client is high risk or a foreign PEP. Optional otherwise.</p>'}
+ <div class="fgrid">
+  <div><label class="f" for="${pre}sof">Source of funds</label>${amlArea(cid,'sof',p.sof,pre+'sof','e.g. deposit from savings; balance from a loan with the lender on this file')}</div>
+  <div><label class="f" for="${pre}sow">Source of wealth</label>${amlArea(cid,'sow',p.sow,pre+'sow','e.g. salary as a nurse for 15 years; sale of previous home')}</div>
+  <div><label class="f" for="${pre}sofEvidence">Evidence sighted</label>${amlArea(cid,'sofEvidence',p.sofEvidence,pre+'sofEvidence','e.g. bank statements, loan approval, settlement statement')}</div>
+ </div>
+ <h4 class="aml-h">${n.entity||p.boDetails?'6':'5'}. Risk rating and enhanced due diligence</h4><div class="fgrid">
+  <div><label class="f" for="${pre}risk">ML/TF risk rating</label>${amlSel(cid,'risk',AML_RISK,p.risk,'Not rated',pre+'risk')}</div>
+  <div class="span2"><label class="f" for="${pre}riskWhy">Reasons for the rating</label>${amlTxt(cid,'riskWhy',p.riskWhy,pre+'riskWhy','e.g. local individual, loan-funded, known to us')}</div>
+  <div class="span3"><label class="f" for="${pre}edd">Enhanced due diligence notes${n.edd?' <span class="badge red">Required</span>':''}</label>${amlArea(cid,'edd',p.edd,pre+'edd','What extra checks were done and what was found')}</div>
+  <div class="span3">${amlChk(cid,'smrConsidered',p.smrConsidered,pre+'smrConsidered','Considered whether a suspicious matter report to AUSTRAC is needed (do not tell the client – tipping off is an offence)')}</div>
+  <div><label class="f" for="${pre}checkedBy">Checked by</label>${amlTxt(cid,'checkedBy',p.checkedBy,pre+'checkedBy','Name')}</div>
+  <div><label class="f" for="${pre}checkedDate">Date checked</label>${amlDate(cid,'checkedDate',p.checkedDate,pre+'checkedDate')}</div>
+ </div></div>`;
+}
+function amlSectionHtml(d){
+ const clients=(d.clients||[]).map(getContact).filter(Boolean);
+ return `<div id="amlSec"><div class="card"><h2 style="margin:0 0 6px">PEP and AML/CTF requirements</h2>
+ <div class="disclaimer" id="amlDisclaimer"><b>Guide only – verify before relying on it.</b> A checklist for customer due diligence under the AML/CTF Act 2006 (Tranche 2: conveyancers from 1 July 2026). It is a record of the checks done on this file, not legal advice. Check it against AUSTRAC's current guidance and your own AML/CTF program. Items marked [VERIFY] need checking.</div>
+ <p class="hint">One card for each client on this file. Saved with the matter when you click <b>Save changes</b>. Don't record full ID numbers: last 4 digits only. Keep records for 7 years. [VERIFY]</p></div>
+ ${clients.length?clients.map((c,i)=>amlPartyCard(d,c,i)).join(''):'<div class="card"><div class="empty" id="amlNoClient">No client linked yet. Link a client above to start their AML/CTF checklist.</div></div>'}</div>`;
+}
+function amlCopyFromCard(cid){
+ const c=getContact(cid);if(!c||!draft)return 0;const a=amlOf(c);const k=amlKey(cid);
+ draft.aml=draft.aml||{};draft.aml.parties=draft.aml.parties||{};const p=Object.assign(blankAmlParty(),draft.aml.parties[k]||{});let n=0;
+ const put=(f,v)=>{if(v!==''&&v!=null&&v!==false&&(p[f]===''||p[f]==null)){p[f]=v;n++;}};
+ const ct={individual:'Individual',company:'Company',trust:'Trust (trustee)'}[a.customerType]||'';
+ put('custType',ct);
+ if(a.verified||a.result==='Verified')put('idResult','Verified');
+ put('idDate',a.date||'');put('idBy',a.by||'');
+ put('idDocs',typeof idSummary==='function'?idSummary(c):'');
+ if(a.method&&!p.idMethod){p.idMethod=/face/i.test(a.method)?AML_ID_METHODS[0]:AML_ID_METHODS[4];n++;}
+ put('boDetails',a.beneficialOwners||'');put('sof',a.sourceOfFunds||'');
+ const r=String(a.risk||'').toLowerCase();put('risk',r==='low'?'Low':r==='medium'?'Medium':r==='high'?'High':'');
+ if(a.pep==='No match'){put('pepStatus','Not a PEP');put('sanctResult','No match');}
+ if(a.pepDate){put('pepDate',a.pepDate);put('sanctDate',a.pepDate);}
+ draft.aml.parties[k]=p;if(n)setDirty(true);return n;
+}
+document.addEventListener('click',e=>{
+ const el=e.target&&e.target.closest&&e.target.closest('[data-amlact]');if(!el||!draft||current.view!=='matter')return;
+ if(el.dataset.amlact==='copy'){const n=amlCopyFromCard(el.dataset.cid);renderTab();toast(n?('Copied '+n+' item'+(n===1?'':'s')+' from the contact card. Click Save changes to keep them.'):'Nothing new to copy from the contact card.');}
+});
+window.AWMM_TABS={mtAlias,amlNeeds,amlMissing,amlPartyOf,amlKey,blankAmlParty,amlCopyFromCard};
+
+/* ================= Inclusions, improvements and possession from the contract (AC-64 preview) =================
+   On the Property & Contract tab. Staff can tick by hand. When a contract PDF is put on the matter, the front page is read IN THIS
+   BROWSER with the bundled pdf.js (nothing is sent anywhere) and marked boxes are detected:
+     - tick glyphs in the text layer (☒ ☑ ✓ ✔ X, Wingdings ticks) just before the item words, and
+     - ticked form check boxes (fillable PDF fields) just before the item words; typed form fields for "other" and exclusions.
+   Rules: a box staff ticked or unticked by hand (or confirmed) is never changed by a contract; differences are listed instead.
+   A scanned / image-only contract, or one where no ticks can be read, leaves everything as it is and says "please tick by hand".
+   Stored on the matter as m.contractIncl. Guide only – staff check against the contract. */
+const INCL_DEFS={
+ possession:[['vacant',/vacant\s+possession/i,'Vacant possession'],['tenancies',/subject\s+to\s+existing\s+tenanc/i,'Subject to existing tenancies']],
+ improvements:[['house',/\bhouse\b/i,'House'],['garage',/\bgarage\b/i,'Garage'],['carport',/\bcar\s*port\b/i,'Carport'],['homeUnit',/\bhome\s*unit\b/i,'Home unit'],['carspace',/\bcar\s*space\b/i,'Carspace'],['storage',/\bstorage\s*space\b/i,'Storage space'],['none',/\bnone\b/i,'None'],['other',/\bother\b/i,'Other']],
+ inclusions:[['aircon',/\bair[\s-]*conditioning\b/i,'Air conditioning'],['blinds',/\bblinds\b/i,'Blinds'],['wardrobes',/\bbuilt[\s-]*in\s+wardrobes\b/i,'Built-in wardrobes'],['fans',/\bceiling\s+fans\b/i,'Ceiling fans'],['clothesline',/\bclothes\s*line\b/i,'Clothes line'],
+  ['curtains',/\bcurtains\b/i,'Curtains'],['dishwasher',/\bdish\s*washer\b/i,'Dishwasher'],['ev',/\bEV\s+charger\b|\belectric\s+vehicle\s+charger\b/i,'EV charger'],['floor',/\bfixed\s+floor\s+coverings\b/i,'Fixed floor coverings'],
+  ['screens',/\binsect\s+screens\b/i,'Insect screens'],['internet',/\binternet\s*\/?\s*TV\s+receiver\b|\bTV\s+antenna\b/i,'Internet/TV receiver'],['lights',/\blight\s+fittings\b/i,'Light fittings'],['pool',/\bpool\s+equipment\b/i,'Pool equipment'],
+  ['rangehood',/\brange\s*hood\b/i,'Range hood'],['solar',/\bsolar\s+panels\b/i,'Solar panels'],['battery',/\bsolar\s+power\s+battery\b|\bsolar\s+battery\b/i,'Solar power battery'],['stove',/\bstove\b/i,'Stove'],['other',/\bother\b/i,'Other']]
+};
+const INCL_TICK=/[\u2612\u2611\u2713\u2714\u2717\u2718\u25A0\u25A3\u22A0\u2327\uF0FE\uF0FD\uF078\uF0FC\u00FE\u00FD]/;
+const INCL_BOX=/[\u2610\u25A1\u2751\u2752\u25A2\uF0A8\uF06F\uF071\u00A8]/;
+function blankIncl(){return {possession:{vacant:false,tenancies:false},improvements:{},improvementsOther:'',inclusions:{},inclusionsOther:'',exclusions:'',src:{},auto:null,confirmedAt:null,confirmedBy:''};}
+function inclOf(m){const b=blankIncl(),s=(m&&m.contractIncl)||{};return Object.assign(b,s,{possession:Object.assign({},b.possession,s.possession||{}),improvements:Object.assign({},s.improvements||{}),inclusions:Object.assign({},s.inclusions||{}),src:Object.assign({},s.src||{})});}
+function inclLabel(g,k){const d=(INCL_DEFS[g]||[]).find(x=>x[0]===k);return d?d[2]:k;}
+function inclProtected(src){return src==='manual'||src==='confirmed';}
+
+/* ---------- detection (pure; takes positioned text items and form widgets per page) ---------- */
+/* pages: [{items:[{s,x,y,w,h}], widgets:[{kind:'check'|'text', on, value, rect:[x1,y1,x2,y2]}]}] */
+function inclRows(items){
+ const its=items.filter(i=>typeof i.s==='string'&&i.s!=='').slice().sort((a,b)=>b.y-a.y||a.x-b.x);const rows=[];
+ its.forEach(it=>{const r=rows.find(r=>Math.abs(r.y-it.y)<=Math.max(2.5,(it.h||10)*.45));if(r)r.items.push(it);else rows.push({y:it.y,items:[it]});});
+ rows.sort((a,b)=>b.y-a.y);
+ return rows.map(r=>{r.items.sort((a,b)=>a.x-b.x);let s='';const xs=[];let end=null;
+  r.items.forEach(it=>{if(end!=null){const gap=it.x-end;if(gap>14){s+='\t';xs.push(end);}else if(gap>1.2&&!/\s$/.test(s)&&!/^\s/.test(it.s)){s+=' ';xs.push(end);}}
+   const n=it.s.length||1;for(let i=0;i<it.s.length;i++){s+=it.s[i];xs.push(it.x+(it.w||0)*i/n);}end=it.x+(it.w||0);});
+  return {y:r.y,s,xs,x0:r.items[0].x,h:Math.max(...r.items.map(i=>i.h||10))};});
+}
+function inclMarkBefore(row,idx){
+ let j=idx-1;while(j>=0&&/\s/.test(row.s[j]))j--;if(j<0)return null;
+ let k=j;while(k>=0&&!/\s/.test(row.s[k])&&j-k<4)k--;
+ const g=row.s.slice(k+1,j+1);if(!g)return null;
+ if(INCL_TICK.test(g))return true;
+ const rest=g.replace(new RegExp(INCL_BOX.source,'g'),'').replace(/[\[\]()]/g,'');
+ if(/^[Xx]$/.test(rest))return true;
+ if(INCL_BOX.test(g)||/^\[\s*\]$/.test(g))return false;
+ return null;
+}
+function inclWidgetBefore(page,row,labelX){
+ let best=null;
+ (page.widgets||[]).forEach(w=>{if(w.kind!=='check')return;const [x1,y1,x2,y2]=w.rect;
+  const cy=row.y+row.h*.35;if(cy<Math.min(y1,y2)-4||cy>Math.max(y1,y2)+4)return;
+  const dx=labelX-Math.max(x1,x2);if(dx<-4||dx>30)return;if(!best||dx<best.dx)best={dx,on:!!w.on};});
+ return best?best.on:null;
+}
+function inclTextWidgetAfter(page,row,afterX){
+ let best=null;
+ (page.widgets||[]).forEach(w=>{if(w.kind!=='text'||!String(w.value||'').trim())return;const [x1,y1,x2,y2]=w.rect;
+  const cy=row.y+row.h*.35;if(cy<Math.min(y1,y2)-4||cy>Math.max(y1,y2)+4)return;
+  const dx=Math.min(x1,x2)-afterX;if(dx<-10||dx>320)return;if(!best||dx<best.dx)best={dx,v:String(w.value).trim()};});
+ return best?best.v:'';
+}
+function inclTextAfter(row,from){
+ let t=row.s.slice(from);const cut=t.search(new RegExp('['+INCL_TICK.source.slice(1,-1)+INCL_BOX.source.slice(1,-1)+']'));if(cut>=0)t=t.slice(0,cut);
+ t=t.replace(/\t+/g,' ').replace(/^[\s:.\-–]+/,'').replace(/[_.]{3,}/g,'').trim();return t;
+}
+function inclFindInRows(rows,page,re,opt){
+ /* every match of the item words in these rows; 'other' takes the last one (it ends its box), anything else the first readable one */
+ const hits=[];
+ rows.forEach((row,r)=>{const g=new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g');let m;
+  while((m=g.exec(row.s))){const lx=row.xs[m.index]!=null?row.xs[m.index]:row.x0;
+   let st=inclWidgetBefore(page,row,lx);if(st===null)st=inclMarkBefore(row,m.index);
+   hits.push({row,r,idx:m.index,end:m.index+m[0].length,state:st,lx});}});
+ if(!hits.length)return null;
+ if(opt&&opt.last)return hits[hits.length-1];
+ return hits.find(h=>h.state!==null)||hits[0];
+}
+function inclDetect(pages){
+ const out={status:'',possession:{},improvements:{},inclusions:{},texts:{},unknown:[],labels:0,marks:0,page:0};
+ const chars=pages.reduce((n,p)=>n+p.items.reduce((a,i)=>a+String(i.s||'').trim().length,0),0);
+ if(chars<40){out.status='scan';return out;}
+ /* the page with the inclusions box */
+ let best=-1,bestN=0;
+ pages.forEach((p,i)=>{const txt=inclRows(p.items).map(r=>r.s).join('\n');const n=INCL_DEFS.inclusions.filter(d=>d[0]!=='other'&&d[1].test(txt)).length;if(n>bestN){bestN=n;best=i;}});
+ if(best<0||bestN<4){out.status='notfound';return out;}
+ const page=pages[best];out.page=best+1;const rows=inclRows(page.items);
+ const at=re=>rows.findIndex(r=>re.test(r.s));
+ const iInc=at(/\binclusions\b/i),iExc=at(/\bexclusions\b/i),iImp=at(/\bimprovements\b/i),iVac=at(/vacant\s+possession/i);
+ const incRows=rows.slice(iInc>=0?iInc:0,iExc>iInc?iExc:Math.min(rows.length,(iInc>=0?iInc:0)+10));
+ let impRows=[];if(iImp>=0){impRows=[rows[iImp]];const nx=rows[iImp+1];if(nx&&!/attached|inclusions|documents|vacant/i.test(nx.s)&&/garage|carport|home\s*unit|car\s*space|storage|none|other/i.test(nx.s))impRows.push(nx);}
+ const vacRows=iVac>=0?[rows[iVac]].concat(rows[iVac+1]&&/tenanc/i.test(rows[iVac+1].s)&&!/tenanc/i.test(rows[iVac].s)?[rows[iVac+1]]:[]):[];
+ const run=(g,rs)=>{(INCL_DEFS[g]).forEach(([k,re])=>{if(!rs.length)return;const h=inclFindInRows(rs,page,re,{last:k==='other'});if(!h)return;
+   if(g==='inclusions')out.labels++;
+   if(h.state===null){out.unknown.push(g+'.'+k);return;}
+   out.marks++;out[g][k]=h.state;
+   if(k==='other'){let t=inclTextWidgetAfter(page,h.row,h.row.xs[h.end-1]||h.lx); /* a typed form field first */
+    if(!t){let stop=h.row.s.length;INCL_DEFS[g].forEach(([k2,re2])=>{if(k2==='other')return;const g2=new RegExp(re2.source,'ig');g2.lastIndex=h.end;const m2=g2.exec(h.row.s);if(m2&&m2.index<stop)stop=m2.index;});
+     t=inclTextAfter({s:h.row.s.slice(0,stop)},h.end);}
+    if(t)out.texts[g+'Other']=t;}
+  });};
+ run('possession',vacRows);run('improvements',impRows);run('inclusions',incRows);
+ if(iExc>=0){const row=rows[iExc];const m=row.s.match(/\bexclusions\b\s*:?/i);let t=inclTextAfter(row,m.index+m[0].length);
+  if(!t){const wv=inclTextWidgetAfter(page,row,row.xs[m.index+m[0].length-1]||row.x0);if(wv)t=wv;}
+  const nx=rows[iExc+1];if(t&&nx&&nx.x0>row.x0+20&&!INCL_TICK.test(nx.s)&&!INCL_BOX.test(nx.s)&&!/^(purchaser|vendor|price|deposit|balance|buyer|land\s+tax|GST|holding|tax|contract)/i.test(nx.s))t+=' '+nx.s.replace(/\t+/g,' ').trim();
+  if(t)out.texts.exclusions=t;}
+ const incMarks=Object.keys(out.inclusions).length;
+ out.status=!incMarks&&!Object.keys(out.improvements).length&&!Object.keys(out.possession).length?'noticks':(out.unknown.length?'partial':'ok');
+ return out;
+}
+
+/* ---------- reading a PDF (pdf.js already bundled for auto-fill) ---------- */
+async function inclPdfPages(blob){
+ const lib=await afLoadPdfjs();if(!lib)throw new Error('The PDF reader could not start');
+ const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,useSystemFonts:false,disableFontFace:true,verbosity:0}).promise;
+ const pages=[];const n=Math.min(doc.numPages,3);
+ for(let p=1;p<=n;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+  const items=tc.items.filter(i=>typeof i.str==='string'&&i.str!=='').map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:Math.abs(i.transform[3])||10}));
+  let widgets=[];try{widgets=(await pg.getAnnotations()).filter(a=>a.subtype==='Widget').map(a=>{
+   const isCheck=a.fieldType==='Btn'&&(a.checkBox||a.radioButton);const v=a.fieldValue;
+   return isCheck?{kind:'check',on:v!=null&&v!==''&&v!=='Off'&&v!==false&&(a.exportValue==null||v===a.exportValue||a.checkBox),rect:a.rect}:(a.fieldType==='Tx'?{kind:'text',value:v||'',rect:a.rect}:null);}).filter(Boolean);}catch(e){}
+  pages.push({items,widgets});}
+ try{doc.destroy();}catch(e){}
+ return pages;
+}
+
+/* ---------- applying a detection to a matter (saved record or open draft) ---------- */
+function inclApply(m,det,source){
+ const ci=inclOf(m);const kept=[];const set=[];
+ if(['ok','partial'].includes(det.status)){
+  ['possession','improvements','inclusions'].forEach(g=>Object.keys(det[g]||{}).forEach(k=>{const v=!!det[g][k];const sk=g+'.'+k;
+   if(inclProtected(ci.src[sk])){if(!!ci[g][k]!==v)kept.push({key:sk,contract:v,file:!!ci[g][k]});return;}
+   ci[g][k]=v;ci.src[sk]='auto';if(v)set.push(sk);}));
+  ['improvementsOther','inclusionsOther','exclusions'].forEach(f=>{const v=(det.texts||{})[f];if(!v)return;
+   if(inclProtected(ci.src[f])&&ci[f]&&ci[f]!==v){kept.push({key:f,contract:v,file:ci[f]});return;}
+   if(!ci[f]||ci.src[f]==='auto'){ci[f]=v;ci.src[f]='auto';set.push(f);}else if(ci[f]!==v)kept.push({key:f,contract:v,file:ci[f]});});
+ }
+ ci.auto={at:Date.now(),by:(typeof state!=='undefined'&&state.me&&state.me.name)||'',file:source.name||'',docId:source.id||'',status:det.status,page:det.page||0,
+  found:{possession:det.possession||{},improvements:det.improvements||{},inclusions:det.inclusions||{}},texts:det.texts||{},unknown:det.unknown||[],kept,set};
+ m.contractIncl=ci;return ci.auto;
+}
+function inclDraftOf(mid){return (typeof draft!=='undefined'&&draft&&draft.id===mid)?draft:null;}
+async function inclSaveDetection(mid,det,source){
+ let auto=null;
+ await mutateRec('matters',mid,x=>{auto=inclApply(x,det,source);});
+ const d=inclDraftOf(mid);
+ if(d){const base=(typeof draftBase!=='undefined'&&draftBase&&draftBase.id===mid)?draftBase:null;const saved=getMatter(mid);
+  const untouched=!base||JSON.stringify(d.contractIncl||null)===JSON.stringify(base.contractIncl||null);
+  if(untouched){d.contractIncl=clone(saved.contractIncl);if(base)base.contractIncl=clone(saved.contractIncl);}
+  else{inclApply(d,det,source);if(base)base.contractIncl=clone(saved.contractIncl);} /* unsaved hand ticks on the open page are respected too */
+  inclRefresh(mid);}
+ return auto;
+}
+function inclRefresh(mid){try{if(current.view==='matter'&&current.id===mid&&activeTab==='property')renderTab();}catch(e){}}
+/* called by auto-fill (58-autofill.js) when a contract is put on the matter or read again; never throws */
+async function inclAfterScan(mid,d,kind){
+ try{
+  if(!/\.pdf$/i.test(d.name||''))return null;
+  let det;
+  if(kind==='scan')det={status:'scan'};
+  else{const pages=await inclPdfPages(d.blob);det=inclDetect(pages);}
+  if(det.status==='notfound'&&kind!=='manual'){return det;} /* not a standard front page: say nothing on upload */
+  await inclSaveDetection(mid,det,{id:d.id||'',name:d.name||''});
+  return det;
+ }catch(e){console.warn('inclusions',e);try{await inclSaveDetection(mid,{status:'error'},{id:d.id||'',name:d.name||''});}catch(x){}return {status:'error'};}
+}
+async function inclReadDoc(mid,docId){
+ const m=getMatter(mid);const d=m&&(m.documents||[]).find(x=>x.id===docId);if(!d)throw new Error('That document is no longer on the file');
+ const blob=await docBlob(d);return inclAfterScan(mid,{id:d.id,name:d.name,blob},'manual');
+}
+
+/* ---------- screen ---------- */
+const INCL_MSG={scan:'Couldn’t read ticks – this contract looks like a scan or photo with no text. Please tick by hand.',noticks:'Couldn’t read ticks – the inclusions box was found but no ticks could be read (they may be drawn as pictures). Please tick by hand.',notfound:'Couldn’t find the inclusions box on the first pages of this PDF. Please tick by hand.',error:'Couldn’t read ticks – the PDF could not be opened. Please tick by hand.'};
+function inclAutoPanel(ci){
+ const a=ci.auto;if(!a)return '';
+ const head=`From contract “${esc(a.file)}” · ${esc(fmtStamp(a.at))}${a.page?' · page '+a.page:''}`;
+ if(INCL_MSG[a.status])return `<div class="errbox" id="inclAutoMsg"><b>${INCL_MSG[a.status]}</b><div class="hint">${head}</div></div>`;
+ const lab=sk=>{const [g,k]=sk.split('.');return k?inclLabel(g,k):({improvementsOther:'Improvements – other',inclusionsOther:'Inclusions – other',exclusions:'Exclusions'}[sk]||sk);};
+ const ticked=[];['possession','improvements','inclusions'].forEach(g=>Object.keys(a.found[g]||{}).forEach(k=>{if(a.found[g][k])ticked.push(inclLabel(g,k));}));
+ const tx=a.texts||{};
+ return `<div class="okbox" id="inclAutoMsg"><b>Ticks read from the contract – please check them.</b> <span class="hint">${head}</span>
+ <div id="inclAutoTicked">Marked on the contract: ${ticked.length?esc(ticked.join(', ')):'<i>nothing ticked</i>'}${tx.inclusionsOther?' · Other inclusions: '+esc(tx.inclusionsOther):''}${tx.improvementsOther?' · Other improvements: '+esc(tx.improvementsOther):''}${tx.exclusions?' · Exclusions: '+esc(tx.exclusions):''}</div>
+ ${(a.kept||[]).length?`<div class="hint" id="inclAutoKept"><b>Kept your own choice</b> (the contract differs): ${a.kept.map(x=>esc(lab(x.key))+' – contract says '+esc(typeof x.contract==='boolean'?(x.contract?'ticked':'not ticked'):x.contract)).join('; ')}</div>`:''}
+ ${(a.unknown||[]).length?`<div class="hint" id="inclAutoUnknown">Couldn’t read the box for: ${esc(a.unknown.map(lab).join(', '))}. Please tick these by hand.</div>`:''}
+ <div class="row" style="margin-top:6px"><button type="button" class="btn sm" data-inclact="confirm" id="btnInclConfirm">Confirm ticks</button><span class="hint">Items marked <span class="badge incl-auto">auto</span> came from the contract. Untick anything that is wrong.</span></div></div>`;
+}
+function inclBox(ci,g,k,label){
+ const sk=g+'.'+k;const on=!!(ci[g]||{})[k];const src=ci.src[sk]||'';
+ return `<label class="incl-item${on?' on':''}" for="incl_${g}_${k}"><input type="checkbox" id="incl_${g}_${k}" data-inclg="${g}" data-inclk="${k}" ${on?'checked':''}> ${esc(label)}${on&&src==='auto'?' <span class="badge incl-auto">auto</span>':''}</label>`;
+}
+function inclSectionHtml(d){
+ if(!d||!d.id)return '';
+ const ci=inclOf(d);const m=getMatter(d.id)||d;
+ const pdfs=(m.documents||[]).filter(x=>/\.pdf$/i.test(x.name||''));
+ const contractFirst=pdfs.slice().sort((a,b)=>(AF_CONTRACT_NAME.test(b.name)?1:0)-(AF_CONTRACT_NAME.test(a.name)?1:0));
+ const grp=g=>INCL_DEFS[g].filter(x=>x[0]!=='other').map(([k,,l])=>inclBox(ci,g,k,l)).join('');
+ return `<div class="card" id="inclSec"><h2>Possession, improvements and inclusions</h2>
+ <p class="hint">Tick by hand, or put the contract PDF on this file and the ticks on its front page are read for you. Guide only – check against the contract. Ticks you set by hand are never changed by a contract.</p>
+ ${inclAutoPanel(ci)}
+ <h3>Possession</h3><div class="incl-grid" id="inclPossession">${grp('possession')}</div>
+ <h3>Improvements</h3><div class="incl-grid" id="inclImprovements">${grp('improvements')}${inclBox(ci,'improvements','other','Other')}</div>
+ <div class="fgrid" style="margin-top:6px"><div class="span2"><label class="f" for="inclImpOther">Other improvements</label><input type="text" id="inclImpOther" data-bind="contractIncl.improvementsOther" data-incltext="improvementsOther" value="${esc(ci.improvementsOther)}" placeholder="e.g. granny flat"></div></div>
+ <h3>Inclusions</h3><div class="incl-grid" id="inclInclusions">${grp('inclusions')}${inclBox(ci,'inclusions','other','Other')}</div>
+ <div class="fgrid" style="margin-top:6px"><div class="span2"><label class="f" for="inclOther">Other inclusions</label><input type="text" id="inclOther" data-bind="contractIncl.inclusionsOther" data-incltext="inclusionsOther" value="${esc(ci.inclusionsOther)}" placeholder="e.g. washing machine"></div>
+ <div class="span3"><label class="f" for="inclExclusions">Exclusions</label><textarea id="inclExclusions" data-bind="contractIncl.exclusions" data-incltext="exclusions" rows="2" placeholder="e.g. pool table, garden statues">${esc(ci.exclusions)}</textarea></div></div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap" id="inclReadRow">${pdfs.length?`<label class="hint" for="inclReadSel">Read ticks from:</label><select id="inclReadSel" style="max-width:360px">${contractFirst.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button type="button" class="btn sec sm" data-inclact="read" id="btnInclRead">Read ticks from contract</button>`:'<span class="hint">Put the contract PDF on this file (Documents or drag it onto the matter) and its ticks are read automatically.</span>'}
+ ${ci.confirmedAt?`<span class="hint" id="inclConfirmed">Confirmed by ${esc(ci.confirmedBy||'')} · ${esc(fmtStamp(ci.confirmedAt))}</span>`:''}</div>
+ </div>`;
+}
+function inclAfterRender(b){}
+document.addEventListener('change',e=>{
+ const el=e.target;if(!el||!draft||!draft.id||current.view!=='matter')return;
+ if(el.dataset&&el.dataset.inclk){
+  const g=el.dataset.inclg,k=el.dataset.inclk;const ci=inclOf(draft);ci[g][k]=!!el.checked;ci.src[g+'.'+k]='manual';draft.contractIncl=ci;setDirty(true);
+  const lab=el.closest('label');if(lab){lab.classList.toggle('on',el.checked);const bd=lab.querySelector('.incl-auto');if(bd)bd.remove();}
+ }
+});
+document.addEventListener('input',e=>{
+ const el=e.target;if(!el||!el.dataset||!el.dataset.incltext||!draft||!draft.id)return;
+ const ci=inclOf(draft);ci[el.dataset.incltext]=el.value;ci.src[el.dataset.incltext]='manual';draft.contractIncl=ci;
+});
+document.addEventListener('click',e=>{
+ const el=e.target&&e.target.closest&&e.target.closest('[data-inclact]');if(!el||!draft||!draft.id||current.view!=='matter')return;
+ const act=el.dataset.inclact;const mid=draft.id;
+ if(act==='confirm'){const ci=inclOf(draft);Object.keys(ci.src).forEach(k=>{if(ci.src[k]==='auto')ci.src[k]='confirmed';});ci.confirmedAt=Date.now();ci.confirmedBy=(state.me&&state.me.name)||'';draft.contractIncl=ci;setDirty(true);renderTab();toast('Ticks confirmed. Click Save changes to keep them.');}
+ else if(act==='read'){const sel=document.getElementById('inclReadSel');if(!sel||!sel.value)return;el.disabled=true;const t=el.textContent;el.textContent='Reading…';
+  inclReadDoc(mid,sel.value).then(det=>{toast(det&&INCL_MSG[det.status]?INCL_MSG[det.status]:'Ticks read from the contract. Please check them.');inclRefresh(mid);})
+  .catch(err=>{console.error(err);alert('Could not read the contract: '+(err&&err.message||err));}).finally(()=>{el.disabled=false;el.textContent=t;});}
+});
+window.AWMM_INCL={inclDetect,inclRows,inclPdfPages,inclApply,inclOf,inclReadDoc,inclAfterScan,INCL_DEFS};
 /* ================= Contacts ================= */
 const cFilter={q:'',cat:'',grp:''};
 function viewContacts(){
@@ -11673,7 +12111,7 @@ function afSyncDraft(mid,saved,items){
   else if(f==='clients'&&Array.isArray(d.clients)){(saved.clients||[]).forEach(id=>{if(!d.clients.includes(id))d.clients.push(id);});if(base)base.clients=clone(saved.clients||[]);}
  });
 }
-function afRefresh(mid){try{if(typeof current!=='undefined'&&current.view==='matter'&&current.id===mid&&typeof renderTab==='function'&&typeof activeTab!=='undefined'&&(activeTab==='details')){renderTab();}}catch(e){console.warn('autofill refresh',e);}}
+function afRefresh(mid){try{if(typeof current!=='undefined'&&current.view==='matter'&&current.id===mid&&typeof renderTab==='function'&&typeof activeTab!=='undefined'&&(activeTab==='details'||activeTab==='property'||activeTab==='client')){renderTab();}}catch(e){console.warn('autofill refresh',e);}}
 function afToast(r,srcTxt){try{if(typeof toast==='function'&&typeof document!=='undefined'&&document.getElementById('toast')&&(r.applied||r.suggested))toast((r.applied?'Auto-filled '+r.applied+' detail'+(r.applied===1?'':'s')+' from '+srcTxt+'. Please check.':'')+(r.suggested?(r.applied?' ':'')+r.suggested+' for you to accept or ignore.':''));}catch(e){}}
 async function afMark(mid,key,extra){await mutateRec('matters',mid,x=>{x.autofill=x.autofill||{items:[],seen:{},pending:[]};x.autofill.seen=x.autofill.seen||{};x.autofill.seen[key]=Date.now();if(extra)extra(x.autofill,x);});}
 
@@ -11767,12 +12205,13 @@ async function afScanDocument(mid,d,opt){
  }
  const chars=doc.pages.reduce((n,p)=>n+p.join('').length,0);
  if(chars<40){
-  if(nameSaysContract||opt.force){await afNoteUnreadable(mid,key,d,'It has no text layer (it looks like a scan or photo), so it could not be read.');return {state:'scan'};}
+  if(nameSaysContract||opt.force){await afNoteUnreadable(mid,key,d,'It has no text layer (it looks like a scan or photo), so it could not be read.');if(typeof inclAfterScan==='function')await inclAfterScan(mid,d,'scan');return {state:'scan'};}
   await afMark(mid,key);return {state:'skip'};
  }
  const parsed=afParseContract(doc.pages);
  if(!parsed.isContract&&!nameSaysContract&&!opt.force){await afMark(mid,key);return {state:'notcontract'};}
  const src={kind:'contract',id:d.id||'',name:d.name,subject:''};
+ if(isPdf&&typeof inclAfterScan==='function')await inclAfterScan(mid,d,'upload'); /* AC-64: inclusions / improvements / possession ticks (never throws) */
  const r=await afApplyExtraction(mid,{source:src,vendors:parsed.vendors,purchasers:parsed.purchasers,agent:parsed.agent,land:parsed.land});
  if(!r.found&&(opt.force||nameSaysContract)){
   await afNoteUnreadable(mid,key,d,'It was read, but no agent, client or property details were found in it.',true);return {state:'nothing'};
@@ -11878,7 +12317,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest&&e.target.closest('[data-af]');if(!el)return;
  const act=el.dataset.af;const mid=(typeof draft!=='undefined'&&draft&&draft.id)||'';if(!mid)return;
  const run=p=>Promise.resolve(p).catch(err=>{console.error(err);alert('Auto-fill: something went wrong: '+(err&&err.message||err));});
- if(act==='gotoDetails'){e.preventDefault();const b=document.querySelector('[data-act=tab][data-tab=details]');if(b)b.click();return;}
+ if(act==='gotoDetails'){e.preventDefault();const b=document.querySelector('[data-act=tab][data-tab=property]')||document.querySelector('[data-act=tab][data-tab=details]');if(b)b.click();return;}
  if(act==='accept')run(afAccept(mid,el.dataset.id));
  else if(act==='ignore')run(afIgnore(mid,el.dataset.id));
  else if(act==='role')run(afChooseRole(mid,el.dataset.id,el.dataset.side));
@@ -15127,7 +15566,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.18-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.20-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';

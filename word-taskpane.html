@@ -1200,6 +1200,19 @@ body.sg-open{overflow:hidden}
 .sg-live{margin:8px 16px 0}
 .sg-noacc{color:var(--red)}
 
+/* AC-64 preview: Client tab AML/CTF cards and Property & Contract inclusions */
+.aml-party h3{margin:0 10px 0 0}
+.aml-h{font-size:14px;margin:14px 0 6px;color:var(--navy);border-bottom:1px solid var(--line);padding-bottom:3px}
+.aml-chk{display:flex;gap:8px;align-items:flex-start;padding-top:6px}
+.aml-chk input{margin-top:3px}
+.aml-party .fgrid textarea{min-height:52px}
+#pepFileLevel>summary{cursor:pointer;margin-bottom:8px}
+.incl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}
+.incl-item{display:flex;gap:8px;align-items:center;padding:5px 8px;border:1px solid var(--line);border-radius:4px;cursor:pointer;background:#fff;min-height:34px}
+.incl-item.on{background:var(--greenbg);border-color:#b7dcc6}
+.badge.incl-auto{background:var(--amberbg);color:var(--amber);font-size:11px;padding:1px 6px}
+#noteTimelineSec .mx-tl{max-height:none}
+
 body{background:#fff}
 #wpApp{padding:12px 14px;max-width:520px}
 #wpApp h1{font-size:17px;margin:0 0 8px}
@@ -3668,7 +3681,7 @@ function afSyncDraft(mid,saved,items){
   else if(f==='clients'&&Array.isArray(d.clients)){(saved.clients||[]).forEach(id=>{if(!d.clients.includes(id))d.clients.push(id);});if(base)base.clients=clone(saved.clients||[]);}
  });
 }
-function afRefresh(mid){try{if(typeof current!=='undefined'&&current.view==='matter'&&current.id===mid&&typeof renderTab==='function'&&typeof activeTab!=='undefined'&&(activeTab==='details')){renderTab();}}catch(e){console.warn('autofill refresh',e);}}
+function afRefresh(mid){try{if(typeof current!=='undefined'&&current.view==='matter'&&current.id===mid&&typeof renderTab==='function'&&typeof activeTab!=='undefined'&&(activeTab==='details'||activeTab==='property'||activeTab==='client')){renderTab();}}catch(e){console.warn('autofill refresh',e);}}
 function afToast(r,srcTxt){try{if(typeof toast==='function'&&typeof document!=='undefined'&&document.getElementById('toast')&&(r.applied||r.suggested))toast((r.applied?'Auto-filled '+r.applied+' detail'+(r.applied===1?'':'s')+' from '+srcTxt+'. Please check.':'')+(r.suggested?(r.applied?' ':'')+r.suggested+' for you to accept or ignore.':''));}catch(e){}}
 async function afMark(mid,key,extra){await mutateRec('matters',mid,x=>{x.autofill=x.autofill||{items:[],seen:{},pending:[]};x.autofill.seen=x.autofill.seen||{};x.autofill.seen[key]=Date.now();if(extra)extra(x.autofill,x);});}
 
@@ -3762,12 +3775,13 @@ async function afScanDocument(mid,d,opt){
  }
  const chars=doc.pages.reduce((n,p)=>n+p.join('').length,0);
  if(chars<40){
-  if(nameSaysContract||opt.force){await afNoteUnreadable(mid,key,d,'It has no text layer (it looks like a scan or photo), so it could not be read.');return {state:'scan'};}
+  if(nameSaysContract||opt.force){await afNoteUnreadable(mid,key,d,'It has no text layer (it looks like a scan or photo), so it could not be read.');if(typeof inclAfterScan==='function')await inclAfterScan(mid,d,'scan');return {state:'scan'};}
   await afMark(mid,key);return {state:'skip'};
  }
  const parsed=afParseContract(doc.pages);
  if(!parsed.isContract&&!nameSaysContract&&!opt.force){await afMark(mid,key);return {state:'notcontract'};}
  const src={kind:'contract',id:d.id||'',name:d.name,subject:''};
+ if(isPdf&&typeof inclAfterScan==='function')await inclAfterScan(mid,d,'upload'); /* AC-64: inclusions / improvements / possession ticks (never throws) */
  const r=await afApplyExtraction(mid,{source:src,vendors:parsed.vendors,purchasers:parsed.purchasers,agent:parsed.agent,land:parsed.land});
  if(!r.found&&(opt.force||nameSaysContract)){
   await afNoteUnreadable(mid,key,d,'It was read, but no agent, client or property details were found in it.',true);return {state:'nothing'};
