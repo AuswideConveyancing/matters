@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.23-pwa">
+<meta name="awmm-version" content="2.10.24-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1261,6 +1261,8 @@ tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
 #spDocTable tbody tr.fm-folder td:first-child{padding-left:8px}
 #spDocTable tbody td:first-child > .pin-star,#docTable tbody td:first-child > .pin-star,#mxFileTable td.nm > .pin-star{position:absolute;left:4px;top:5px;padding:0;width:18px;text-align:center}
 #mxFileTable td.nm > .pin-star{top:4px}
+
+.ambox{background:var(--amberbg);color:var(--amber);border:1px solid #f1d9a0;border-radius:8px;padding:8px 12px;font-size:13.5px;margin:8px 0}.ambox .hint{color:var(--amber)}.errbox .btn.sm{margin-left:6px}.hzstat a{white-space:nowrap}
 
 </style>
 </head>
@@ -4583,6 +4585,7 @@ function viewDashboard(){
  const dateTable=(list,cls)=>list.length?`<table class="mt">${dateHead}<tbody>${list.map(i=>dateRow(i,cls)).join('')}</tbody></table>`:'';
  app().innerHTML=`
  <div class="row"><div><h1>Dashboard</h1><p class="sub">Today is ${fmtDateLong(t)} (Sydney time)</p></div><span class="spacer"></span><button class="btn" data-act="newMatter">+ New matter</button></div>
+ ${(typeof hzDashAlerts==='function'?hzDashAlerts():'')}
  <div class="grid g4 dashstats" style="margin-bottom:12px">
   <div class="stat"><div class="n" id="statOpen">${open.length}</div><div class="l">Open matters</div></div>
   <div class="stat"><div class="n" id="statUpcoming">${upcoming.length}</div><div class="l">Key dates in the next 14 days</div></div>
@@ -8007,6 +8010,7 @@ function viewSettingsBody(){
   <div class="row" style="margin-top:10px"><button class="btn sec" data-act="saveInteg" id="btnSaveInteg">Save integration settings</button><button class="btn danger sm" data-act="clearKeys">Remove keys from this browser</button></div>
  </div>
  ${hazlettsSettingsCard()}
+ ${hzPendingCard()}
  ${xeroSettingsCard()}
  ${contactsImportCard()}
  ${councilContactsCard()}
@@ -13991,6 +13995,7 @@ async function hzUpdate(mid,key,patch,note,extraFn){
  const saved=await mutateRec('matters',mid,x=>{x.searches=x.searches||[];let s=x.searches.find(k=>k.key===key);
   if(!s){s={id:uid(),key,label:(HZ_SEARCHES.find(d=>d.key===key)||{}).label||(patch&&patch.label)||key,ordered:false,orderedAt:'',received:false,receivedAt:'',cost:null,ref:'',docIds:[]};x.searches.push(s);}
   Object.assign(s,patch);if(extraFn)extraFn(s,x);
+  if(patch&&(patch.ordered||patch.received||patch.orderedAt||patch.receivedAt)&&(s.ordered||s.received))hzCloseItems(x,key,'ordered',{orderedAt:s.orderedAt||s.receivedAt||'',ref:s.ref||'',by:state.me.name||''});
   if(note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note});}});
  if(draft&&draft.id===mid){['searches','fileNotes','searchRequests'].forEach(k=>{draft[k]=clone(saved[k]||[]);if(draftBase)draftBase[k]=clone(saved[k]||[]);});}
  return saved;
@@ -14016,6 +14021,7 @@ function hzRenderSearches(b){
  </div>
  <div class="card" id="hzChecklist"><div class="row"><h2 style="margin:0">Searches checklist</h2><span class="spacer"></span><span class="hint">Cost recorded so far: <b id="hzTotal">${money(hzTotalCost(m))||'A$0.00'}</b> (as entered, plus searches ordered for you) <span id="hzCostsMerge">${hzCostsMergeHint(m)}</span></span></div>
   <div class="row" style="margin-top:8px"><button class="btn" data-hzact="orderSel" id="btnHzOrderSel" disabled>Order selected searches (0)…</button><span class="hint" id="hzSelHint">Tick the searches you need in the first column, then press Order. You will see a confirmation with the prices before anything is requested.</span></div>
+  ${hzUnsentBanner(m)}${hzStuckBanner(m)}
   ${hzPendingBox(m)}
   <div class="hzTableWrap" style="overflow-x:auto"><table id="hzTable" class="stackx" style="margin-top:8px"><thead><tr><th>Select</th><th>Search</th><th>Ordered</th><th>Ordered on</th><th>Received</th><th>Received on</th><th class="num">Cost A$</th><th>Reference</th><th></th></tr></thead><tbody>
   ${rows.map(r=>{const s=r.rec||{};const st=hzStatus(s);const docs=(m.documents||[]).filter(d=>d.searchKey===r.key);
@@ -14232,7 +14238,7 @@ function hzSelectCell(m,r){
 }
 function hzReqLine(m,r){
  const it=hzActiveItem(m,r.key);const last=hzLastItem(m,r.key);const fmt=ms=>{try{return new Intl.DateTimeFormat('en-AU',{timeZone:SYD,day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(ms));}catch(e){return '';}};
- if(it){const q=it._req;return `<div class="hzreq"><span class="badge amber">${it.status==='processing'?'Ordering…':'Requested'}</span> <span class="hint">${esc(q.requestedBy||'')} · ${fmt(q.requestedAt)}${it.price!=null?' · '+money(it.price)+' incl GST':' · price not on list'}</span>${it.status==='requested'?` <a href="#" class="hzcancel" data-hzact="cancelReq" data-req="${esc(q.id)}">Cancel request</a>`:''}</div>`;}
+ if(it){const q=it._req;return `<div class="hzreq"><span class="badge amber">${it.status==='processing'?'Ordering…':'Requested'}</span> <span class="hint">${esc(q.requestedBy||'')} · ${fmt(q.requestedAt)}${it.price!=null?' · '+money(it.price)+' incl GST':' · price not on list'}</span>${it.status==='requested'?` <a href="#" class="hzcancel" data-hzact="cancelReq" data-req="${esc(q.id)}">Cancel request</a>`:''}${hzStatusLinks(q,it)}</div>`;}
  if(last&&last.status==='ordered'){return `<div class="hzreq"><span class="badge green">Ordered</span> <span class="hint">${esc(fmtDate(last.orderedAt)||'')}${last.price!=null?' · '+money(last.price)+' incl GST':''}${last.hazlettsRef?' · ref '+esc(last.hazlettsRef):''}</span></div>`;}
  if(last&&last.status==='failed'){return `<div class="hzreq"><span class="badge red">Order failed</span> <span class="hint">${esc(last.error||'See the file notes')} – you can request it again.</span></div>`;}
  return '';
@@ -14269,7 +14275,7 @@ function hzOrderPopup(){
    ${items.map(i=>`<tr data-key="${esc(i.key)}"><td>${esc(i.label)}${i.product&&i.product!==i.label?`<div class="hint">${esc(i.product)}</div>`:''}${i.provider?`<div class="hint hzprov" data-provider="${esc(i.provider)}">via ${esc(i.provider)}</div>`:''}</td><td class="num">${i.price!=null?esc(money(i.price)):'<span style="color:var(--red)">Not on your price list</span>'}</td></tr>`).join('')}
    <tr><td><b>Total</b></td><td class="num"><b id="hzcTotal">${esc(money(total)||'A$0.00')}</b></td></tr></tbody></table>
   ${unpriced.length?`<div class="infobox" id="hzcUnpriced">${unpriced.length} search${unpriced.length>1?'es are':' is'} not on your price list, so the total above does not include ${unpriced.length>1?'them':'it'}. ${unpriced.length>1?'They':'It'} will not be ordered automatically until the price is confirmed.</div>`:''}
-  <p class="hint" style="margin-top:8px">All prices include GST (price list, 7 Dec 2026, including Law Society of NSW and Sydney Water Tap in). Confirm records the request on this matter. It does not place or pay for the order from this screen. The matter number is used as the reference.</p>
+  <p class="hint" style="margin-top:8px">All prices include GST (price list, 7 Dec 2026, including Law Society of NSW and Sydney Water Tap in). Confirm records the request on this matter. It does not place or pay for the order from this screen. The matter number is used as the reference. When you confirm, an alert email goes to <b>${esc(hzAlertTo())}</b> so the order is placed.</p>
   <div id="hzcErr"></div><div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal" id="btnHzCancel">Cancel</button><button class="btn" data-hzact="confirmReq" id="btnHzConfirm">Confirm request</button></div>`;
  $('#modalWrap').hidden=false;
  const c=$('#btnHzConfirm');if(c)c.focus();
@@ -14294,8 +14300,12 @@ async function hzConfirmRequest(){
    x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:now,by:state.me.name,text:'Hazletts order requested: '+items.map(i=>i.label+(i.price!=null?' ('+money(i.price)+')':' (no price on list)')).join('; ')+'. Total '+money(total)+' incl GST'+(made.totalComplete?'':' (plus searches with no listed price)')+'. Title reference: '+(lpEff(x).titleRef||'NOT ENTERED')+'. Not yet ordered.'});
   });
   if(draft&&draft.id===mid){['searches','fileNotes','searchRequests'].forEach(k=>{draft[k]=clone(saved[k]||[]);if(draftBase)draftBase[k]=clone(saved[k]||[]);});}
-  hzSel[mid]={};closeModal();
-  if(made){toast('Order requested: '+made.items.length+' search'+(made.items.length>1?'es':'')+', '+money(made.total)+' incl GST. Not yet ordered.');}
+  hzSel[mid]={};
+  let alertRes=null;
+  if(made){btn.textContent='Sending alert…';alertRes=await hzNotifyRequest(mid,made.id);}
+  closeModal();
+  if(made){toast('Order requested: '+made.items.length+' search'+(made.items.length>1?'es':'')+', '+money(made.total)+' incl GST. Not yet ordered.');
+   if(alertRes&&!alertRes.ok&&!alertRes.skipped)setTimeout(()=>alert(HZ_NOT_SENT_MSG),30);}
   if(skipped.length){const lab=skipped.map(k=>hzLabel(saved,k)).join(', ');if(made)setTimeout(()=>alert('Not included (already requested or ordered by someone else): '+lab+'.'),50);else alert('Nothing was requested. Already requested or ordered: '+lab+'.');}
   renderTab();
  }catch(e){console.error(e);btn.disabled=false;btn.textContent='Confirm request';$('#hzcErr').innerHTML='<div class="errbox">Not saved: '+esc(e.message||e)+'</div>';}
@@ -14351,6 +14361,213 @@ async function saveHazlett(){
  let host='';try{host=new URL(portal).hostname;}catch(e){}
  updateHazlettsNav();toast(/(^|\.)hazletts?\.com\.au$/i.test(host)?'Hazletts settings saved':'Saved – note this is not a hazlett.com.au address');
 }
+/* ================= 2.10.19: Hazletts order-request alerts =================
+   Gap fixed: a confirmed request was only saved on the matter (m.searchRequests); nobody was told, so it sat unordered.
+   1. On Confirm, after the save, the app emails Nicole's own mailbox (Graph /me/sendMail, same sign-in and Mail.Send scope as "Send now").
+      Subject: [AWMM] Hazletts order request <matterNumber> <requestId>   Body: plain text + a JSON block between ---AWMM-JSON--- and ---END---.
+      The request gets notifiedAt (sent) or notifyError (failed). Any request still 'requested' with no notifiedAt is "unsent" and is
+      retried the next time any staff member opens the app (and by the Send button on the Searches tab / Settings).
+      Goes ONLY to the alert address (Settings, default nicole@auswideconveyancing.com.au). Never to clients or Hazletts.
+   2. A request still 'requested' after 2 business hours (Mon-Fri 9am-5pm Sydney, not NSW public holidays) shows an amber banner
+      "Not yet ordered – requested <time>" on the matter's Searches tab and on the Dashboard.
+   3. Settings > Pending search requests lists every open request in the open company.
+   4. Ticking Ordered/Received on a search closes the matching request item; staff can also mark an item processing / ordered / failed. */
+const HZ_ALERT_DEFAULT='nicole@auswideconveyancing.com.au';
+const HZ_STUCK_BIZ_MIN=120;
+const HZ_SID=uid();                     /* this browser session; lets two staff not send the same alert twice */
+function hzAlertTo(){const v=String((state.settings&&state.settings.hzAlertTo)||'').trim();return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v)?v:HZ_ALERT_DEFAULT;}
+const hzSydFmt=new Intl.DateTimeFormat('en-AU',{timeZone:SYD,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function hzSydParts(ms){const o={};hzSydFmt.formatToParts(new Date(ms)).forEach(p=>{o[p.type]=p.value;});return o;}
+function hzWhen(ms){if(!ms)return '';const p=hzSydParts(ms);const h=+p.hour;const h12=h%12||12;return p.weekday+' '+p.day+'/'+p.month+'/'+p.year+' '+h12+':'+p.minute+(h<12?'am':'pm');}
+/* business minutes (Mon-Fri 9:00-17:00 Sydney, not a public holiday) between two times; stops counting at cap */
+function hzBizMinutes(fromMs,toMs,cap){
+ cap=cap||HZ_STUCK_BIZ_MIN;if(!(toMs>fromMs))return 0;let n=0;const step=5;
+ for(let t=fromMs,i=0;t<toMs&&n<cap&&i<25000;t+=step*60000,i++){
+  const p=hzSydParts(t);const mins=(+p.hour)*60+(+p.minute);
+  if(mins>=540&&mins<1020&&isBusinessDay(p.year+'-'+p.month+'-'+p.day))n+=Math.min(step,(toMs-t)/60000);
+ }
+ return Math.min(n,cap);
+}
+function hzIsStuck(r,now){return !!(r&&r.status==='requested'&&r.requestedAt&&hzBizMinutes(r.requestedAt,now||Date.now())>=HZ_STUCK_BIZ_MIN);}
+/* checklist rows already ticked ordered/received: such a request item is no longer waiting for anyone */
+function hzItemDoneOnFile(m,it){const s=(m.searches||[]).find(z=>z.key===it.key);return !!(s&&(s.ordered||s.received||s.orderedAt||s.receivedAt));}
+function hzOpenItems(m,r){return (r.items||[]).filter(i=>(i.status==='requested'||i.status==='processing')&&!hzItemDoneOnFile(m,i));}
+/* every open request in the open company: [{m,r}] */
+function hzPendingAll(){
+ const out=[];(state.matters||[]).forEach(m=>{(m.searchRequests||[]).forEach(r=>{if(r&&(r.status==='requested'||r.status==='processing'))out.push({m,r});});});
+ return out.sort((a,b)=>(a.r.requestedAt||0)-(b.r.requestedAt||0));
+}
+function hzUnsentList(){return hzPendingAll().filter(x=>x.r.status==='requested'&&!x.r.notifiedAt&&hzOpenItems(x.m,x.r).length>0);}
+function hzMoney(n){return 'A$'+(Math.round((+n||0)*100)/100).toFixed(2);}
+function hzAlertBuild(m,r){
+ const num=String(r.matterNumber||m.number||'').trim().replace(/\s+/g,'-')||'NO-NUMBER';
+ const items=r.items||[];
+ const subject='[AWMM] Hazletts order request '+num+' '+r.id;
+ const L=[];
+ if(m.demo)L.push('*** DEMO MATTER - sample data only. Do not order. ***','');
+ L.push('A Hazletts order request was confirmed in Auswide Matter Manager and has NOT been ordered yet.','',
+  'Matter number: '+(r.matterNumber||m.number||''),
+  'Title reference: '+(r.titleRef||m.titleRef||'NOT ENTERED'),
+  'Lot / DP: '+(r.lotDp||m.lotDp||''),
+  'Property: '+(r.address||m.address||''),
+  'Requested by: '+(r.requestedBy||'')+(r.requestedByEmail?' <'+r.requestedByEmail+'>':''),
+  'Requested at: '+hzWhen(r.requestedAt)+' (Sydney time)',
+  'Request ID: '+r.id,'',
+  'Searches (prices include GST, price list '+(r.priceListDate||'')+'):');
+ items.forEach((i,n)=>{L.push((n+1)+'. '+i.label+' - '+(i.provider||'')+' - '+(i.price!=null?hzMoney(i.price):'NO PRICE ON LIST (do not order until price confirmed)')+' [key '+i.key+']');});
+ L.push('Total: '+hzMoney(r.total)+' incl GST'+(r.totalComplete===false?' (plus searches with no listed price)':''),'',
+  'Matter Manager > open the matter > Searches tab. Mark each search Ordered there once it is placed.','',
+  '---AWMM-JSON---',
+  JSON.stringify({schema:1,kind:'hazletts-order-request',requestId:r.id,matterId:r.matterId||m.id,company:state.company,matterNumber:r.matterNumber||m.number||'',
+   titleRef:r.titleRef||m.titleRef||'',lotDp:r.lotDp||m.lotDp||'',address:r.address||m.address||'',demo:!!m.demo,
+   requestedBy:r.requestedBy||'',requestedByEmail:r.requestedByEmail||'',requestedAt:r.requestedAt,requestedAtISO:r.requestedAtISO||new Date(r.requestedAt).toISOString(),
+   priceListDate:r.priceListDate||'',gstInclusive:true,total:r.total,totalComplete:r.totalComplete!==false,
+   items:items.map(i=>({key:i.key,label:i.label,product:i.product||i.label,provider:i.provider||'',price:i.price==null?null:i.price,needsPrice:!!i.needsPrice,status:i.status}))},null,2),
+  '---END---');
+ return {subject,text:L.join('\n')};
+}
+/* Send (or retry) the alert for one request. Returns {ok,err,skipped}. Never throws. */
+const hzInflight=new Set();
+async function hzNotifyRequest(mid,reqId){
+ if(hzInflight.has(reqId))return {ok:false,skipped:true,err:'Already sending'};
+ hzInflight.add(reqId);
+ try{return await hzNotifyRequest1(mid,reqId);}finally{hzInflight.delete(reqId);}
+}
+async function hzNotifyRequest1(mid,reqId){
+ let claimed=false,m=null,q=null,saved=null;
+ try{
+  saved=await mutateRec('matters',mid,x=>{claimed=false;const z=(x.searchRequests||[]).find(k=>k.id===reqId);
+   if(!z||z.notifiedAt||z.status==='cancelled')return;
+   const c=z.notifyClaim;if(c&&c.sid!==HZ_SID&&Date.now()-c.at<180000)return;   /* another session is sending it right now */
+   z.notifyClaim={sid:HZ_SID,at:Date.now(),by:state.me.email||state.me.name||''};claimed=true;});
+ }catch(e){return {ok:false,err:'Could not reach the matter record: '+(e.message||e)};}
+ q=((saved&&saved.searchRequests)||[]).find(k=>k.id===reqId);
+ if(!q)return {ok:false,err:'Request not found'};
+ if(!claimed)return {ok:!!q.notifiedAt,skipped:true,err:q.notifiedAt?'':'Another staff member is sending it'};
+ m=saved;const to=hzAlertTo();let err='';
+ try{
+  if(state.mode!=='cloud')throw new Error('The alert email needs shared mode (signed in with Microsoft 365).');
+  const msg=hzAlertBuild(m,q);
+  await graph('POST','/me/sendMail',{body:{message:{subject:msg.subject,body:{contentType:'Text',content:msg.text},toRecipients:[{emailAddress:{address:to}}]},saveToSentItems:true}});
+ }catch(e){err=String((e&&e.message)||e||'unknown error').slice(0,300);}
+ let after=null;
+ try{
+  after=await mutateRec('matters',mid,x=>{const z=(x.searchRequests||[]).find(k=>k.id===reqId);if(!z)return;
+   delete z.notifyClaim;
+   if(!err){z.notifiedAt=Date.now();z.notifiedTo=to;z.notifiedBy=state.me.email||state.me.name||'';delete z.notifyError;
+    x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Hazletts order request: alert email sent to '+to+'.'});}
+   else{z.notifyError=err;z.notifyErrorAt=Date.now();z.notifyAttempts=(z.notifyAttempts||0)+1;}});
+ }catch(e){console.warn('hz alert: could not record the result',e);}
+ const fin=after||saved;
+ if(draft&&draft.id===mid&&fin){['fileNotes','searchRequests'].forEach(k=>{draft[k]=clone(fin[k]||[]);if(draftBase)draftBase[k]=clone(fin[k]||[]);});}
+ return err?{ok:false,err}:{ok:true};
+}
+const HZ_NOT_SENT_MSG="Order request saved but the alert email didn't send – please tell Nicole";
+let hzRetryRan=false;
+/* Next time any staff member opens the app: send every alert that was never sent. force=true from the buttons. */
+async function hzRetryUnsent(force){
+ if(state.mode!=='cloud')return {sent:0,failed:0};
+ if(hzRetryRan&&!force)return {sent:0,failed:0};hzRetryRan=true;
+ const list=hzUnsentList();let sent=0,failed=0;
+ for(const x of list){const r=await hzNotifyRequest(x.m.id,x.r.id);if(r.ok&&!r.skipped)sent++;else if(!r.ok&&!r.skipped)failed++;}
+ if(sent)toast('Sent '+sent+' waiting order alert'+(sent>1?'s':'')+' to '+hzAlertTo()+'.');
+ if(failed)toast(failed+' order alert email'+(failed>1?'s':'')+" still didn't send – please tell Nicole");
+ if(sent||failed){try{if(current.view==='dashboard')viewDashboard();else if(current.view==='matter'&&activeTab==='searches'&&typeof renderTab==='function')renderTab();else if(current.view==='settings')viewSettings();}catch(e){}}
+ return {sent,failed};
+}
+function hzMatterLink(m,tab){return '#/matter/'+m.id+(tab?'?tab='+tab:'');}
+/* ---- banners ---- */
+function hzUnsentBanner(m){
+ const sm=(m&&m.id&&getMatter(m.id))||m||{};
+ const un=(sm.searchRequests||[]).filter(r=>r.status==='requested'&&!r.notifiedAt&&hzOpenItems(sm,r).length);
+ if(!un.length)return '';
+ return un.map(r=>'<div class="errbox hzUnsent" id="hzUnsent-'+esc(r.id)+'"><b>'+esc(HZ_NOT_SENT_MSG)+'.</b> Requested '+esc(hzWhen(r.requestedAt))+(r.notifyError?' <span class="hint">('+esc(r.notifyError)+')</span>':'')+' <button class="btn sm" data-hzact="resendAlert" data-req="'+esc(r.id)+'">Send the alert again</button></div>').join('');
+}
+function hzStuckBanner(m){
+ const sm=(m&&m.id&&getMatter(m.id))||m||{};const now=Date.now();
+ const st=(sm.searchRequests||[]).filter(r=>hzIsStuck(r,now)&&hzOpenItems(sm,r).length);
+ if(!st.length)return '';
+ return st.map(r=>'<div class="ambox hzStuck" id="hzStuck-'+esc(r.id)+'"><b>Not yet ordered – requested '+esc(hzWhen(r.requestedAt))+'</b> <span class="hint">('+esc(hzOpenItems(sm,r).map(i=>i.label).join('; '))+'; '+esc(r.requestedBy||'')+'). Over 2 business hours with no order placed – tell Nicole, or order it yourself and tick Ordered.</span></div>').join('');
+}
+function hzDashAlerts(){
+ const now=Date.now();const un=hzUnsentList();const st=hzPendingAll().filter(x=>hzIsStuck(x.r,now)&&hzOpenItems(x.m,x.r).length);
+ if(!un.length&&!st.length)return '';
+ const line=(x,extra)=>'<li><a href="'+hzMatterLink(x.m,'searches')+'"><b>'+esc(x.m.number||'(no number)')+'</b></a> – '+esc(hzOpenItems(x.m,x.r).map(i=>i.label).join('; '))+' ('+esc(x.r.requestedBy||'')+')'+extra+'</li>';
+ return '<div id="dashHzAlerts">'
+  +(un.length?'<div class="errbox" id="dashHzUnsent"><b>'+esc(HZ_NOT_SENT_MSG)+'</b> ('+un.length+' request'+(un.length>1?'s':'')+'). <button class="btn sm" data-hzact="sendAllAlerts">Send the alerts now</button><ul style="margin:6px 0 0 18px">'+un.map(x=>line(x,' – requested '+esc(hzWhen(x.r.requestedAt)))).join('')+'</ul></div>':'')
+  +(st.length?'<div class="ambox" id="dashHzStuck"><b>Search requests not yet ordered ('+st.length+')</b><ul style="margin:6px 0 0 18px">'+st.map(x=>line(x,' – <b>Not yet ordered – requested '+esc(hzWhen(x.r.requestedAt))+'</b>')).join('')+'</ul></div>':'')
+  +'</div>';
+}
+/* ---- Settings: pending list and alert address ---- */
+function hzPendingCard(){
+ const now=Date.now();const all=hzPendingAll();
+ const rows=all.map(({m,r})=>{
+  const stuck=hzIsStuck(r,now);const items=(r.items||[]).filter(i=>i.status==='requested'||i.status==='processing');
+  const clients=(typeof clientNames==='function'?clientNames(m):'')||'';
+  const alert=r.notifiedAt?'<span class="badge green">Alert sent '+esc(hzWhen(r.notifiedAt))+'</span>':'<span class="badge red" title="'+esc(r.notifyError||'')+'">Alert NOT sent</span>';
+  const state_=r.status==='processing'?'<span class="badge amber">Ordering…</span>':stuck?'<span class="badge amber">Not yet ordered</span>':'<span class="badge amber">Requested</span>';
+  return '<tr class="click" data-act="open" data-id="'+esc(m.id)+'" data-hzrow="'+esc(r.id)+'"><td><a href="'+hzMatterLink(m,'searches')+'"><b>'+esc(m.number||'')+'</b></a>'+(m.demo?' <span class="badge demo">DEMO</span>':'')+'</td><td>'+esc(clients)+'</td><td>'+esc(hzWhen(r.requestedAt))+'<div class="hint">'+esc(r.requestedBy||'')+'</div></td><td>'+items.map(i=>esc(i.label)).join('<br>')+'</td><td class="num">'+esc(hzMoney(r.total))+'</td><td>'+state_+' '+alert+'</td></tr>';
+ }).join('');
+ return '<div class="card" id="hzPendingCard"><h2>Pending search requests <span class="hint">('+esc(companyLabel(activeCompany()))+')</span></h2>'
+  +'<p class="hint">Every Hazletts order request that has been confirmed but not yet ordered, in the company that is open now. Open the matter and tick Ordered on the Searches tab when it has been placed.</p>'
+  +(rows?'<table class="mt" id="hzPendingTable"><thead><tr><th>Matter</th><th>Client</th><th>Requested</th><th>Searches</th><th class="num">Total incl GST</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty" id="hzPendingEmpty">No search requests are waiting.</div>')
+  +'<div class="row" style="margin-top:10px"><button class="btn sec sm" data-hzact="sendAllAlerts" id="btnHzSendAlerts">Send waiting alerts now</button><span class="hint">Resends any alert that did not go. Alerts go to Nicole only.</span></div>'
+  +'<div class="fgrid" style="margin-top:10px"><div class="span2"><label class="f">Send order-request alerts to</label><input type="text" id="hzAlertTo" value="'+esc(hzAlertTo())+'" autocomplete="off"></div><div><label class="f">&nbsp;</label><button class="btn sec" data-hzact="saveAlertTo" id="btnHzAlertTo">Save alert address</button></div></div>'
+  +'<p class="hint">Default '+esc(HZ_ALERT_DEFAULT)+'. Shared with everyone. Alerts are only ever sent to this one mailbox – never to clients or Hazletts.</p></div>';
+}
+/* ---- request item status: ordered / processing / failed (staff, or the assistant writing the same fields) ---- */
+function hzRecalcRequest(q,by){
+ const its=q.items||[];const has=s=>its.some(i=>i.status===s);
+ if(has('processing'))q.status='processing';
+ else if(has('requested'))q.status='requested';
+ else if(has('ordered')&&has('failed'))q.status='partly_ordered';
+ else if(has('ordered')){q.status='ordered';q.orderedAt=q.orderedAt||todayISO();q.orderedBy=q.orderedBy||by||'';}
+ else if(has('failed'))q.status='failed';
+}
+/* pure: change the open item(s) for a search key on matter record x; returns how many items changed */
+function hzCloseItems(x,key,status,o){
+ o=o||{};let n=0;
+ (x.searchRequests||[]).forEach(q=>{
+  if(!q||q.status==='cancelled'||(o.reqId&&q.id!==o.reqId))return;let t=false;
+  (q.items||[]).forEach(it=>{
+   if(it.key!==key||!(it.status==='requested'||it.status==='processing'))return;
+   if(status==='processing'&&it.status==='processing')return;
+   it.status=status;t=true;n++;
+   if(status==='ordered'){it.orderedAt=o.orderedAt||todayISO();if(o.ref)it.hazlettsRef=o.ref;it.closedBy=o.by||'';}
+   else if(status==='failed'){it.error=o.error||'Marked failed by staff';it.failedAt=Date.now();}
+   else if(status==='processing'){it.processingAt=Date.now();it.processingBy=o.by||'';}
+  });
+  if(t)hzRecalcRequest(q,o.by);
+ });
+ return n;
+}
+async function hzSetItemStatus(mid,reqId,key,status,error){
+ const label=hzLabel(getMatter(mid)||draft,key);
+ await mutateRec('matters',mid,x=>{
+  const n=hzCloseItems(x,key,status,{reqId,by:state.me.name||'',error});
+  if(n){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:'Hazletts order request: '+label+' marked '+(status==='processing'?'being ordered (processing)':status==='failed'?'order failed'+(error?' – '+error:''):status)+'.'});}});
+ const fresh=getMatter(mid);if(draft&&draft.id===mid&&fresh){['fileNotes','searchRequests'].forEach(k=>{draft[k]=clone(fresh[k]||[]);if(draftBase)draftBase[k]=clone(fresh[k]||[]);});}
+}
+function hzStatusLinks(q,it){
+ return ' <span class="hzstat hint">Set: '
+  +(it.status==='requested'?'<a href="#" data-hzact="itemProcessing" data-req="'+esc(q.id)+'" data-key="'+esc(it.key)+'">Being ordered</a> · ':'')
+  +'<a href="#" data-hzact="itemOrdered" data-req="'+esc(q.id)+'" data-key="'+esc(it.key)+'">Ordered</a> · <a href="#" data-hzact="itemFailed" data-req="'+esc(q.id)+'" data-key="'+esc(it.key)+'">Failed</a></span>';
+}
+document.addEventListener('click',e=>{
+ const el=e.target.closest&&e.target.closest('[data-hzact]');if(!el)return;
+ const a=el.dataset.hzact;
+ if(['resendAlert','sendAllAlerts','saveAlertTo','itemProcessing','itemOrdered','itemFailed'].indexOf(a)<0)return;
+ if(el.tagName==='A')e.preventDefault();
+ const run=f=>Promise.resolve(f()).catch(err=>{console.error(err);alert('Something went wrong: '+(err&&err.message||err));});
+ if(a==='resendAlert')run(async()=>{el.disabled=true;const mid=draft&&draft.id;const r=await hzNotifyRequest(mid,el.dataset.req);if(typeof renderTab==='function')renderTab();if(r.ok)toast('Alert sent to '+hzAlertTo());else alert(HZ_NOT_SENT_MSG);});
+ else if(a==='sendAllAlerts')run(async()=>{el.disabled=true;const r=await hzRetryUnsent(true);if(!r.sent&&!r.failed)toast('No alerts were waiting');if(current.view==='dashboard')viewDashboard();else if(current.view==='settings')viewSettings();});
+ else if(a==='saveAlertTo')run(async()=>{const v=($('#hzAlertTo').value||'').trim();if(v&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v)){alert('Enter one email address.');return;}
+   await saveSettingsMut(s=>{if(v&&v.toLowerCase()!==HZ_ALERT_DEFAULT)s.hzAlertTo=v;else delete s.hzAlertTo;});toast('Alert address saved: '+hzAlertTo());});
+ else if(a==='itemProcessing')run(async()=>{await hzSetItemStatus(draft.id,el.dataset.req,el.dataset.key,'processing');renderTab();});
+ else if(a==='itemOrdered')run(async()=>{const mid=draft.id;const today=todayISO();const cur=hzRecord(getMatter(mid)||draft,el.dataset.key)||{};
+   await hzUpdate(mid,el.dataset.key,{ordered:true,orderedAt:cur.orderedAt||today},'Search ordered: '+hzLabel(getMatter(mid)||draft,el.dataset.key)+' (marked ordered from the request), '+fmtDate(cur.orderedAt||today)+'.');renderTab();});
+ else if(a==='itemFailed')run(async()=>{const why=prompt('Why did the order fail? (shown on the search row)','');if(why===null)return;await hzSetItemStatus(draft.id,el.dataset.req,el.dataset.key,'failed',String(why).trim());renderTab();});
+});
 /* ==== SIGNING MERGE POINT (2.10.15 combined build) ====
    2.10.16: signing merged from golive-signing-live (src/75-signing.js; Prepare for signing on documents sent For signing). Worker/app: client-portal-signing-live.
    It changes this file (sentDocs purpose 'sign', PT_SIGN envelopes, the 'Waiting to be signed' wording, signed copy back to the matter) and its tests
@@ -16452,7 +16669,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.23-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.24-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
@@ -17001,7 +17218,7 @@ async function startMode(fromSettings){
    await migrateCompanies();
    if(state.me.email&&!(state.settings.staff||[]).some(x=>x.email===state.me.email)){const join=LS.get('joinCompany',null);await saveSettingsMut(s=>{const first=!(s.staff||[]).length;s.staff=(s.staff||[]).concat([{name:state.me.name,email:state.me.email,companies:first?companies().map(c=>c.id):[join&&companyById(join)?join:'c1']}]);});}
    pickStartCompany();await GraphStore.setRoot(companyRoot(activeCompany()));if(state.company!=='c1')await loadAll();
-   startSync();councilAutoSoon();councilTidyAutoSoon();
+   startSync();councilAutoSoon();councilTidyAutoSoon();setTimeout(()=>{hzRetryUnsent(false).catch(e=>console.warn('hz alert retry',e));},2500);
   }catch(err){
    console.error(err);state.mode='local';
    app().innerHTML='<div class="card"><h2 style="color:var(--red)">Could not open shared storage</h2><p>'+esc(err.message||err)+'</p><p>'+(AUTH.pca?'<button class="btn" data-act="signIn" id="btnSignIn">Sign in again</button> ':'')+'<a href="#/settings">Check the settings</a> or <a href="#/dashboard" data-act="useLocalNow">use local mode</a>.</p></div>';
@@ -17035,7 +17252,7 @@ async function init(){
 actions.signIn=()=>AUTH.login();
 actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 /* Test hooks (used by automated tests only) */
-window.AWMM={rnd:RND,rndRelink,rndNewName,addMatterFile,displayDocName,dnFreeName,folderPaths,precFolderOf,cleanFolderPath,previewFile,mutateRec,matterFolder,emailPreviewHtml,FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.9',appVersion:APP_VERSION,PWA,chooseAuthFlow,isStandaloneMode,pwaPlatform,AUTH,hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH};
+window.AWMM={rnd:RND,rndRelink,rndNewName,addMatterFile,displayDocName,dnFreeName,folderPaths,precFolderOf,cleanFolderPath,previewFile,mutateRec,matterFolder,emailPreviewHtml,FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.9',appVersion:APP_VERSION,PWA,chooseAuthFlow,isStandaloneMode,pwaPlatform,AUTH,hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH,hz:{hzBizMinutes,hzIsStuck,hzAlertBuild,hzUnsentList,hzPendingAll,hzRetryUnsent,hzNotifyRequest,hzAlertTo,hzWhen,hzCloseItems,HZ_ALERT_DEFAULT}};
 pwaInit();
 init();
 })();
