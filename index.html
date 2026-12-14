@@ -7224,7 +7224,7 @@ document.addEventListener('change',e=>{
  if(el.id==='cTitle'){$('#cTitleOther').style.display=el.value==='__other'?'':'none';}
  if((el.id==='cSalFormal'||el.id==='cSalInformal')&&!el.value.trim()){el.dataset.auto='1';contactSalRefresh();}
 });
-function closeModal(){$('#modalWrap').hidden=true;$('#modal').innerHTML='';}
+function closeModal(){$('#modalWrap').hidden=true;$('#modal').innerHTML='';if(typeof pvRevoke==='function')pvRevoke();} /* 2.10.29 AC-72: free the preview blob on Close */
 async function saveContactFromModal(){
  const nst=contactNameState();const bizCat=isBusinessCat($('#cCat').value);const name=$('#cName').value.trim()||(bizCat?contactBizName($('#cCompany').value,$('#cBranch')&&$('#cBranch').value):'')||nameBuild(nst);if(!name){$('#cErr').innerHTML='<div class="errbox">'+(bizCat?'Please enter the company name (and branch), or a name.':'Please enter a name.')+'</div>';return;}
  const staffRows=bizCat?$$('#cStaffRows .staffrow').map(r=>({id:r.dataset.sid||uid(),name:r.querySelector('.sfName').value.trim(),role:r.querySelector('.sfRole').value.trim(),phone:r.querySelector('.sfPhone').value.trim(),mobile:r.querySelector('.sfMobile').value.trim(),email:r.querySelector('.sfEmail').value.trim()})).filter(s=>s.name||s.role||s.phone||s.mobile||s.email):[];
@@ -16644,7 +16644,8 @@ async function sgRenderPages(bytes,host,maxW){
   const wrap=document.createElement('div');wrap.className='sg-page';wrap.dataset.page=String(i-1);wrap.style.width=width+'px';wrap.style.height=Math.round(v1.height*sc)+'px';
   const cv=document.createElement('canvas');cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);cv.setAttribute('role','img');cv.setAttribute('aria-label','Page '+i+' of '+doc.numPages);
   const ov=document.createElement('div');ov.className='sg-overlay';ov.dataset.page=String(i-1);const lab=document.createElement('div');lab.className='sg-pno';lab.textContent='Page '+i+' of '+doc.numPages;
-  wrap.append(cv,ov,lab);host.append(wrap);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;out.push({wrap,overlay:ov,canvas:cv});}
+  wrap.append(cv,ov,lab);host.append(wrap);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;try{pg.cleanup();}catch(e){}out.push({wrap,overlay:ov,canvas:cv});}
+ try{doc.destroy();}catch(e){} /* 2.10.29 AC-72: free the PDF reader memory once the pages are drawn */
  return out;}
 function sgPlace(type,page,e){const d=sgCurDoc();const pg=SGP.pages[page];if(!d||!pg)return;const r=pg.overlay.getBoundingClientRect();const [w,h]=SG_DEF[type];const email=(document.getElementById('sgFor')||{}).value;
  if(!email){sgSay('Choose a signer first.');alert('Tick a signer first.');return;}
