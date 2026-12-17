@@ -1270,6 +1270,36 @@ tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
 .cc-ps{display:block;font-size:.88em}
 .cc-pickfoot{margin-top:10px}
 
+/* ===== Preview: triConvey-style Precedents browser (folder tree left, compact list right) ===== */
+.tc-split{display:grid;grid-template-columns:270px minmax(0,1fr);gap:0;border:1px solid #c3cad6;background:#fff;align-items:stretch}
+.tc-split>.pl-tablewrap{min-width:0;border-left:1px solid #c3cad6}
+.tc-split .pl-table{border:0}
+.tc-tree{background:#f7f8fa;font-size:12.5px;max-height:640px;overflow:auto;padding-bottom:6px;user-select:none}
+.tc-treehead{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5b6880;padding:6px 10px 4px;border-bottom:1px solid #e1e5eb;background:#eef1f5}
+.tc-node{display:flex;align-items:center;gap:3px;height:24px;padding:0 8px 0 4px;cursor:pointer;white-space:nowrap;color:#1f2d45;border:1px solid transparent}
+.tc-node:hover{background:#e9eef6}
+.tc-node.tc-cur{background:#cfe0f5;border-color:#a9c4e8}
+.tc-node:focus-visible{outline:2px solid #2b6cb0;outline-offset:-2px}
+.tc-node.tc-root{font-weight:600;margin-top:2px}
+.tc-indent{flex:0 0 auto;display:inline-block}
+.tc-caret{flex:0 0 14px;width:14px;text-align:center;color:#55627a;font-size:12px;line-height:1}
+.tc-caret[data-tc-toggle]:hover{color:#14284b;background:#dbe3ef;border-radius:3px}
+.tc-fi{flex:0 0 auto;display:inline-flex;align-items:center}
+.tc-fi .pl-ico{width:16px;height:16px}
+.tc-all-ico{color:#2b579a}
+.tc-lab{overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;white-space:nowrap}
+.tc-count{flex:0 0 auto;color:#6b7689;font-size:11px;margin-left:4px}
+.tc-node.tc-unfiled .tc-lab{font-style:italic}
+.tc-node.pl-over{background:#fff6e3;outline:2px dashed var(--accent);outline-offset:-2px}
+.pl-table td.tc-folder,.pl-table th.tc-folder{max-width:20em;color:#4a5670;font-size:12px}
+.pl-table td.tc-type,.pl-table th.tc-type{width:64px;white-space:nowrap}
+#plLib .pl-toolbar{background:linear-gradient(#fbfcfd,#eef1f5);border:1px solid #c3cad6;border-bottom:0;padding:5px 8px;margin:0}
+#plLib .pl-pathbar{border-radius:0;margin:0;border-color:#c3cad6;border-bottom:0}
+#plLib .pl-card{padding-top:10px}
+.pl-table tr.precrow .pl-ico.word{filter:none}
+@media (max-width:860px){.tc-split{grid-template-columns:1fr}.tc-split>.pl-tablewrap{border-left:0;border-top:1px solid #c3cad6}.tc-tree{max-height:240px}}
+
+
 body{background:#fff}
 #wpApp{padding:12px 14px;max-width:520px}
 #wpApp h1{font-size:17px;margin:0 0 8px}
@@ -2129,7 +2159,7 @@ function companyBadge(c,k){c=c||activeCompany();const b=c&&c.badges&&c.badges[k]
  if(k==='award'&&c&&c.id==='c1'&&typeof LH_AIC_BOARD!=='undefined')return LH_AIC_BOARD;
  return null;}
 function badgeSrc(c,k){const b=companyBadge(c,k);return b?'data:'+b.type+';base64,'+b.b64:'';}
-function companyLicenceLine(c){c=c||activeCompany();const lic=companyLicence(c);const abn=(typeof companyAbn==='function'?companyAbn(c):c&&c.abn)||'';return [(typeof companyLegalName==='function'?companyLegalName(c):c&&c.name),abn&&('ABN '+abn),lic&&('Licensed Conveyancer \u2013 Licence No. '+lic)].filter(Boolean).join('  \u00b7  ');}
+function companyLicenceLine(c){c=c||activeCompany();const lic=companyLicence(c);const abn=(typeof companyAbn==='function'?companyAbn(c):c&&c.abn)||'';return [(typeof companyLegalName==='function'?companyLegalName(c):c&&c.name),abn&&('ABN '+abn),lic&&('Licensed Conveyancer \u2013 Licence No. '+lic)].filter(Boolean).join('  \u00b7  ')+(c&&c.id==='c1'&&(!lic||lic==='1210064')?'\nAuswide Conveyancing Pty Ltd, Licence 05007986.\nNicole Yeaman, Licensed NSW Conveyancer, Licence 1210064.':'');} /* preview: Nicole's exact NSW licence line (Auswide) */
 /* Street address shown as well as the PO Box in the page 1 letterhead footer (Nicole, 8 Dec 2026 10pm: add 30 Tickle Drive, Thirlmere NSW 2572).
    Auswide (company 1) only by default; Settings > Companies > "Street address also shown in the letterhead footer" can change or blank it (blank = PO Box only). */
 const AUSWIDE_STREET='30 Tickle Drive, Thirlmere NSW 2572';
@@ -2520,7 +2550,9 @@ function textToDocx(text,title){
  const F='<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>';
  const rpr='<w:rPr>'+F+'<w:sz w:val="21"/></w:rPr>';
  const p=(t,pr)=>'<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r>'+(pr||rpr)+'<w:t xml:space="preserve">'+xmlEsc(t)+'</w:t></w:r></w:p>';
- let head=p('{{today_long}}')+p('Our Ref: {{matter_number}}')+p('');
+ /* Preview (triConvey letter layout): Our Ref first, then the date, then the recipient (in the template body). */
+ const rp=(t,extra)=>'<w:p><w:pPr><w:spacing w:after="0"/>'+'</w:pPr><w:r>'+rpr+'<w:t xml:space="preserve">'+xmlEsc(t)+'</w:t></w:r></w:p>';
+ let head=rp('Our Ref: {{matter_number}}')+'<w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>'+p('{{today_long}}')+p('');
  const paras=String(text).split(/\r?\n/).map(l=>'<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r>'+rpr+'<w:t xml:space="preserve">'+xmlEsc(l)+'</w:t></w:r></w:p>').join('');
  zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+NS+'><w:body>'+head+paras+'<w:sectPr><w:headerReference w:type="first" r:id="rIdH1"/><w:headerReference w:type="default" r:id="rIdH2"/><w:footerReference w:type="first" r:id="rIdF1"/><w:footerReference w:type="default" r:id="rIdF2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1247" w:bottom="1134" w:left="1247" w:header="567" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>');
  return zip.generate({type:'arraybuffer'});
@@ -3390,6 +3422,117 @@ document.addEventListener('click',function(e){
 },true);
 
 window.AWMM_PL={plGo,plApply,plPath:()=>plPath,plAddDocx,plMoveTo,plAskName,plNameTaken,plTouch,plCreatedBy,plModifiedBy};
+/* ================= Preview: triConvey-style Precedents browser (folder tree on the left, list on the right) =================
+   Adds a collapsible folder tree beside the existing Precedents list, both on the Precedents page (#plLib) and on a matter's
+   Precedents tab (#mPrecTable). It only ADDS markup: every existing id, class, row, button, breadcrumb, drag-and-drop and
+   right-click action stays as it was. Tree entries carry data-tc-path (never data-path), so nothing that looks for folder rows changes.
+   Folders come from the same storage as before (settings.precFolders + each precedent's folder), so custom folders are kept. */
+(function(){
+const TC_ALL='*all*';
+let tcLibAll=false, tcMpAll=false;
+let tcOpenLib=new Set(), tcOpenMp=new Set();
+try{tcOpenLib=new Set(JSON.parse(localStorage.getItem('awmm.tcTreeOpen')||'[]'));}catch(e){}
+function tcSaveOpen(){try{localStorage.setItem('awmm.tcTreeOpen',JSON.stringify([...tcOpenLib]));}catch(e){}}
+function tcKids(path,paths){const prefix=path?path+'/':'';return paths.filter(f=>path?(f.startsWith(prefix)&&f.slice(prefix.length).indexOf('/')<0&&f!==path):f.indexOf('/')<0).sort(plFolderCmp);}
+function tcCaret(has,open){return has?('<span class="tc-caret" data-tc-toggle aria-hidden="true">'+(open?'\u25be':'\u25b8')+'</span>'):'<span class="tc-caret tc-leaf" aria-hidden="true"></span>';}
+function tcNode(path,label,count,depth,o){
+ const open=o.open.has(path);const kids=tcKids(path,o.paths);
+ const cur=!o.all&&!o.q&&o.path===path;
+ let h='<div class="tc-node'+(cur?' tc-cur':'')+'" role="treeitem" aria-level="'+(depth+1)+'" aria-selected="'+cur+'" data-tc-path="'+esc(path)+'"'+(kids.length?' aria-expanded="'+open+'"':'')+' tabindex="0" title="'+esc(path||label)+'">'
+  +'<span class="tc-indent" style="width:'+(depth*14)+'px"></span>'+tcCaret(kids.length>0,open)+'<span class="tc-fi">'+plIco('folder')+'</span><span class="tc-lab">'+esc(label)+'</span><span class="tc-count">'+count+'</span></div>';
+ if(kids.length&&open)kids.forEach(k=>{h+=tcNode(k,plParts(k).pop(),o.count(k),depth+1,o);});
+ return h;
+}
+function tcTreeHtml(o){
+ const rootCur=o.all&&!o.q;
+ let h='<div class="tc-treehead">Folders</div><div class="tc-treebody" role="tree" aria-label="Precedent folders">'
+  +'<div class="tc-node tc-root'+(rootCur?' tc-cur':'')+'" role="treeitem" aria-level="1" aria-selected="'+rootCur+'" data-tc-path="'+TC_ALL+'" tabindex="0" title="Every precedent in every folder">'
+  +'<span class="tc-caret tc-leaf" aria-hidden="true"></span><span class="tc-fi tc-all-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 12h8M8 15h5"/></svg></span><span class="tc-lab">All Precedents</span><span class="tc-count">'+o.list.length+'</span></div>';
+ tcKids('',o.paths).forEach(k=>{h+=tcNode(k,plParts(k).pop(),o.count(k),0,o);});
+ if(o.unfiled)h+='<div class="tc-node tc-unfiled'+(!o.all&&!o.q&&o.path===''?' tc-cur':'')+'" role="treeitem" aria-level="1" data-tc-path="" tabindex="0" title="Precedents not in a folder">'
+   +'<span class="tc-caret tc-leaf" aria-hidden="true"></span><span class="tc-fi">'+plIco('folder')+'</span><span class="tc-lab">Unfiled</span><span class="tc-count">'+o.unfiled+'</span></div>';
+ return h+'</div>';
+}
+function tcFolderOfRow(tr){return tr.getAttribute('data-path')||'';}
+function tcEnsureSplit(host,treeId){
+ let split=host.parentElement;if(split&&split.classList.contains('tc-split'))return split.querySelector('#'+treeId);
+ split=document.createElement('div');split.className='tc-split';host.parentElement.insertBefore(split,host);
+ const tree=document.createElement('div');tree.className='tc-tree';tree.id=treeId;split.append(tree,host);return tree;
+}
+function tcExpandTo(set,path){const a=plParts(path);for(let i=1;i<a.length;i++)set.add(a.slice(0,i).join('/'));}
+function tcWhere(table){table.querySelectorAll('tbody tr.precrow').forEach(tr=>{const p=getRec('precedents',tr.dataset.id);const n=tr.querySelector('.pl-name');if(p&&n&&!n.querySelector('.pl-where'))n.insertAdjacentHTML('beforeend',' <span class="hint pl-where">in '+esc(precFolderOf(p)||'Unfiled')+'</span>');});}
+/* ---------- Precedents page (library) ---------- */
+function tcLibDecorate(){
+ const host=document.getElementById('precTable');if(!host||!document.getElementById('plLib'))return;
+ const tree=tcEnsureSplit(host,'tcTreeLib');
+ const list=plList();const q=(pFilter.q||'').trim();
+ const paths=folderPaths().filter(f=>plShowOld||!precOldPath(f));
+ const count=f=>list.filter(p=>{const x=precFolderOf(p);return x===f||x.startsWith(f+'/');}).length;
+ if(!tcLibAll&&plPath)tcExpandTo(tcOpenLib,plPath);
+ tree.innerHTML=tcTreeHtml({paths,list,count,open:tcOpenLib,path:plPath,all:tcLibAll,q,unfiled:list.filter(p=>!precFolderOf(p)).length});
+ const table=host.querySelector('#plTable');
+ if(tcLibAll&&!q&&!plPath&&table){
+  const all=list.slice().sort((a,b)=>a.name.localeCompare(b.name,'en-AU',{numeric:true,sensitivity:'base'}));
+  table.querySelector('tbody').innerHTML=all.map(p=>plPrecRow(p,false)).join('');tcWhere(table);
+  const ph=document.getElementById('pHead');if(ph)ph.textContent=(pFilter.type?pFilter.type+' precedents':'All precedents')+' ('+list.length+')';
+  const em=host.querySelector('.pl-empty');if(em&&all.length)em.remove();
+ }
+}
+/* ---------- matter Precedents tab ---------- */
+function tcMpDecorate(){
+ const host=document.getElementById('mPrecTable');if(!host)return;
+ const tree=tcEnsureSplit(host,'tcTreeMp');
+ const list=mpUsable();const q=mpQ.trim();
+ const paths=folderPaths().filter(f=>!precOldPath(f));
+ const count=f=>list.filter(p=>{const x=precFolderOf(p);return x===f||x.startsWith(f+'/');}).length;
+ if(!tcMpAll&&mpPath)tcExpandTo(tcOpenMp,mpPath);
+ tree.innerHTML=tcTreeHtml({paths,list,count,open:tcOpenMp,path:mpPath,all:tcMpAll,q,unfiled:list.filter(p=>!precFolderOf(p)).length});
+ const table=host.querySelector('#mplTable');
+ if(tcMpAll&&!q&&!mpPath&&table){
+  const m=draft;const typeOk=p=>!m||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(m.type);
+  const all=list.slice().sort((x,y)=>{const a=typeOk(x),b=typeOk(y);if(a!==b)return b-a;return x.name.localeCompare(y.name,'en-AU',{numeric:true,sensitivity:'base'});});
+  table.querySelector('tbody').innerHTML=all.map(p=>plPrecRow(p,false,true,m)).join('');tcWhere(table);
+  const em=host.querySelector('.pl-empty');if(em&&all.length)em.remove();
+  if(mpSel)mpSelect(mpSel);
+ }
+}
+const _plApply=plApply;plApply=function(){const r=_plApply.apply(this,arguments);try{tcLibDecorate();}catch(e){console.error('tc tree',e);}return r;};
+const _mpRender=mpRender;mpRender=function(){const r=_mpRender.apply(this,arguments);try{tcMpDecorate();}catch(e){console.error('tc tree',e);}return r;};
+const _plGo=plGo;plGo=function(){tcLibAll=false;return _plGo.apply(this,arguments);};
+const _mpGo=mpGo;mpGo=function(){tcMpAll=false;return _mpGo.apply(this,arguments);};
+function tcPick(node){
+ const lib=!!node.closest('#tcTreeLib');const path=node.getAttribute('data-tc-path');
+ if(lib){
+  if(path===TC_ALL){plGo('',{clearSearch:true});tcLibAll=true;plApply();}
+  else{pFilter.q='';const pq=document.getElementById('pq');if(pq)pq.value='';plGo(path||'',{clearSearch:true});}
+ }else{
+  mpQ='';const inp=document.getElementById('mpq');if(inp)inp.value='';
+  if(path===TC_ALL){mpGo('');tcMpAll=true;mpRender();}
+  else mpGo(path||'');
+ }
+}
+document.addEventListener('click',function(e){
+ const t=e.target;if(!t||!t.closest)return;
+ const node=t.closest('.tc-tree .tc-node');if(!node)return;
+ const lib=!!node.closest('#tcTreeLib');const set=lib?tcOpenLib:tcOpenMp;const path=node.getAttribute('data-tc-path');
+ if(t.closest('[data-tc-toggle]')){if(set.has(path))set.delete(path);else set.add(path);if(lib)tcSaveOpen();if(lib)tcLibDecorate();else tcMpDecorate();return;}
+ tcPick(node);
+});
+document.addEventListener('dblclick',function(e){
+ const node=e.target.closest&&e.target.closest('.tc-tree .tc-node');if(!node)return;
+ const lib=!!node.closest('#tcTreeLib');const set=lib?tcOpenLib:tcOpenMp;const path=node.getAttribute('data-tc-path');
+ if(path&&path!==TC_ALL){if(set.has(path))set.delete(path);else set.add(path);if(lib)tcSaveOpen();if(lib)tcLibDecorate();else tcMpDecorate();}
+});
+document.addEventListener('keydown',function(e){
+ const node=e.target.closest&&e.target.closest('.tc-tree .tc-node');if(!node||e.target!==node)return;
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();tcPick(node);}
+});
+/* dropping a precedent or a Word file onto a folder in the tree moves / adds it there (library only, same as dropping on a folder row) */
+const _plDropTarget=plDropTarget;plDropTarget=function(t){
+ if(t&&t.closest&&document.getElementById('plLib')){const n=t.closest('#tcTreeLib .tc-node');if(n){const p=n.getAttribute('data-tc-path');return {el:n,folder:p===TC_ALL?'':(p||'')};}}
+ return _plDropTarget.apply(this,arguments);
+};
+})();
 /* ================= Council card on the matter file (PREVIEW, based on 2.10.20-pwa) =================
    Nicole (t322u): "Matter Manager should have a council file card under Info Purchaser, Matter Type .... and conveyancing details at the side".
    Adds a "Council" row to the left-hand Matter details list, straight after Property and before Conveyancing details.
