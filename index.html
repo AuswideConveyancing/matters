@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.36-pwa">
+<meta name="awmm-version" content="2.10.37-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -213,6 +213,12 @@ body.panel-open #btnExport,body.panel-open #btnImport{display:none}
 .stage{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;background:#f7f9fc}
 .stage .n{font-size:22px;font-weight:700;color:#14284b}.stage .l{font-size:12px;color:#5a6b85}.stage.zero{opacity:.55}
 .stage:hover{border-color:#14284b}
+
+/* Strata manager and lender links on the matter file (preview, based on 2.10.32) */
+.sl-staff{margin-top:6px}
+.sl-lender{margin-top:8px;border-top:1px solid #e6ebf3;padding-top:6px}
+.sl-lpart{margin-top:6px}
+.sl-lhead{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 
 #invLines input, #invLines select{width:100%;max-width:100%}
 #invLines td.num, #invTable td.num, #invTable th.num{text-align:right;white-space:nowrap}
@@ -7290,13 +7296,41 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{const el=e.target;if(el&&(el.id==='cCompany'||el.id==='cBranch'))bizNameSync(el.id);});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='cCat'){contactCardFieldsSync();bizNameSync('cCat');}});
 /* ---- Bank account for sale proceeds (client's own account; AC-QC). Masked on screen until "Show". Never shown on the compact strip. ---- */
+/* ---- Preview: second person on a client contact card (stored as contact.secondPerson) ---- */
+function cp2Joint(name){const n=String(name||'').trim().replace(/\s+/g,' ');const parts=n.split(/\s+(?:and|&)\s+/i).map(x=>x.trim()).filter(Boolean);const full=s=>{let t=s.split(/\s+/);if(t.length>1&&/^(mr|mrs|ms|miss|dr|mx|prof|professor)\.?$/i.test(t[0]))t=t.slice(1);return t.length>=2&&t.length<=5&&!/[()\d@\/,;]/.test(s)&&t.every(w=>/^[\p{L}][\p{L}'’.-]*$/u.test(w));};return parts.length===2&&parts.every(full)?parts:null;}
+function cp2Sync(){
+ const bx=document.getElementById('cSecondBox');if(!bx)return;
+ const cat=document.getElementById('cCat');const on=document.getElementById('cSecondOn');
+ const stored=!!(contactBase&&contactBase.secondPerson&&contactBase.secondPerson.name);
+ if(cat)bx.style.display=(cat.value==='Client'||stored)?'':'none';
+ const f=document.getElementById('cSecondFields');if(f)f.style.display=on&&on.checked?'':'none';
+ const h=document.getElementById('cSecondHint');const nm=(document.getElementById('cName')||{}).value||'';const j=cp2Joint(nm);
+ if(h){h.textContent=j?('The full name looks like two people: '+j[0]+' and '+j[1]+'. '+(on&&on.checked?'Person fields use the first name here for the first person and the second person’s own details below.':'Until the second person’s details are entered here, the person fields use '+j[0]+' and '+j[1]+' as the two names only. The email, mobile, phone, address and date of birth on this card stay with the first person, and nothing is guessed for the second person.')):'Use this when one card is for two people, for example a couple. Each person then has their own email and details for the Purchaser 1 / Purchaser 2 (or Vendor 1 / Vendor 2) merge fields.';}
+}
+function cp2Bind(){
+ const on=document.getElementById('cSecondOn');if(!on)return;
+ on.addEventListener('change',()=>{if(on.checked){const n=document.getElementById('c2Name');const j=cp2Joint((document.getElementById('cName')||{}).value||'');if(n&&!n.value.trim()&&j)n.value=j[1];}cp2Sync();});
+ const cat=document.getElementById('cCat');if(cat)cat.addEventListener('change',cp2Sync);
+ const nm=document.getElementById('cName');if(nm)nm.addEventListener('input',cp2Sync);
+ cp2Sync();
+}
+function cp2ReadInto(base){
+ const on=document.getElementById('cSecondOn');if(!on)return true;
+ const g=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
+ if(!on.checked){if(base.secondPerson&&!Object.values(base.secondPerson).some(v=>String(v||'').trim()))delete base.secondPerson;if(base.secondPerson)delete base.secondPerson;return true;}
+ const nb={name:g('c2Name'),email:g('c2Email'),mobile:g('c2Mobile'),phone:g('c2Phone'),address:g('c2Address'),dob:(typeof parseDMY==='function'?(parseDMY(g('c2Dob'))||''):g('c2Dob'))};
+ const err=document.getElementById('cErr');
+ if(!nb.name){if(err)err.innerHTML='<div class="errbox">Please enter the second person’s full name, or untick “This card is for two people”.</div>';return false;}
+ if(nb.email&&!validEmail(nb.email)){if(err)err.innerHTML='<div class="errbox">The second person’s email address does not look right. Please check it.</div>';return false;}
+ base.secondPerson=Object.assign({},base.secondPerson||{},nb);return true;
+}
 function spHas(c){const b=c&&c.saleProceeds;return !!(b&&(b.bsb||b.account||b.accountName||b.bank));}
 function spBoxHtml(x){
  const b=x.saleProceeds||{};const has=spHas(x);
  const src=has&&(b.matterNo||b.at)?`<div class="hint" id="spSrc">${b.via?esc(b.via)+' · ':''}${b.matterNo?'matter '+esc(b.matterNo)+' · ':''}${b.at?esc(fmtStamp(b.at)):''}${b.note?'<br>'+esc(b.note):''}</div>`:'';
  const inp=(id,lab,v,ph)=>`<div><label class="f" for="${id}">${lab}</label><input type="password" autocomplete="off" id="${id}" value="${esc(v||'')}" placeholder="${esc(ph||'')}" class="sp-in"></div>`;
- return `<details id="spBox" class="sp-box" ${has?'open data-has="1"':''} style="margin-top:10px${x.category==='Client'||has?'':';display:none'}"><summary><b>Bank account for sale proceeds</b> <span class="badge ${has?'green':''}" id="spBadge">${has?'Entered':'Not entered'}</span></summary>
- <p class="hint">The client’s own account for paying out the sale proceeds – not the lender’s. Shown masked. It is not shown on the matter contact strip and is not put in file notes.</p>
+ return `<details id="spBox" class="sp-box" ${has?'open data-has="1"':''} style="margin-top:10px${x.category==='Client'||has?'':';display:none'}"><summary><b>Client bank account details</b> <span class="badge ${has?'green':''}" id="spBadge">${has?'Entered':'Not entered'}</span></summary>
+ <p class="hint">The client’s own bank account, for example for paying out the sale proceeds – not the lender’s. Saved with this contact card. Shown masked. It is not shown on the matter contact strip and is not put in file notes.</p>
  <div class="fgrid" style="grid-template-columns:1fr 1fr">${inp('spBank','Bank',b.bank)}${inp('spName','Account name',b.accountName)}${inp('spBsb','BSB',b.bsb)}${inp('spAcc','Account number',b.account)}</div>
  <div class="row" style="margin-top:6px"><button type="button" class="btn sec sm" id="spShow" aria-pressed="false">Show bank details</button></div>${src}</details>`;
 }
@@ -7347,6 +7381,16 @@ function openContactModal(c,ctx){
  <div><label class="f" for="cSalInformal">Informal salutation (e.g. John)</label><input type="text" id="cSalInformal" value="${esc(salI)}" data-auto="${salIAuto?'1':'0'}" placeholder="Built from first name"></div>
  <div class="span2 hint" id="cSalHint">Both are built automatically and you can edit them. On a matter with two clients the letters join them (Mr and Mrs Smith, or Mr Smith and Ms Jones; John and Jane).</div>
  <div class="span2"><label class="f" id="cAddressLbl">Postal address</label><input type="text" id="cAddress" value="${esc(x.address)}"></div>
+ <div class="span2 nmbox" id="cSecondBox" style="${x.category==='Client'||(x.secondPerson&&x.secondPerson.name)?'':'display:none'}"><label class="orgchk"><input type="checkbox" id="cSecondOn"${(x.secondPerson&&x.secondPerson.name)||(!x.id&&false)?' checked':''}> This card is for two people – add the second person’s details</label>
+  <div class="hint" id="cSecondHint"></div>
+  <div class="fgrid" id="cSecondFields" style="grid-template-columns:1fr 1fr;margin-top:6px">
+   <div class="span2"><label class="f" for="c2Name">Second person – full name</label><input type="text" id="c2Name" value="${esc((x.secondPerson||{}).name||'')}"></div>
+   <div><label class="f" for="c2Email">Second person – email</label><input type="email" id="c2Email" value="${esc((x.secondPerson||{}).email||'')}"></div>
+   <div><label class="f" for="c2Mobile">Second person – mobile</label><input type="tel" id="c2Mobile" value="${esc((x.secondPerson||{}).mobile||'')}"></div>
+   <div><label class="f" for="c2Phone">Second person – phone</label><input type="tel" id="c2Phone" value="${esc((x.secondPerson||{}).phone||'')}"></div>
+   <div><label class="f" for="c2Dob">Second person – date of birth</label><input type="date" id="c2Dob" value="${esc(typeof parseDMY==='function'?(parseDMY((x.secondPerson||{}).dob||'')||''):((x.secondPerson||{}).dob||''))}"></div>
+   <div class="span2"><label class="f" for="c2Address">Second person – postal address</label><input type="text" id="c2Address" value="${esc((x.secondPerson||{}).address||'')}"></div>
+  </div></div>
  <div class="span2 nmbox" id="cStaffBox" hidden><div class="row" style="flex-wrap:wrap;gap:8px"><b>Staff at this branch</b><span class="spacer"></span><button type="button" class="btn sec sm" data-sf="add" id="btnAddStaff">+ Add staff member</button></div>
   <div id="cStaffRows">${staffOf(x).map(staffRowHtml).join('')}</div>
   <div class="hint" id="cStaffEmpty"${staffOf(x).length?' hidden':''}>No staff added yet. Press “Add staff member” to add a name, role, phone, mobile and email.</div></div>
@@ -7387,7 +7431,7 @@ function openContactModal(c,ctx){
  </div><p class="hint">Keep copies of ID documents in the matter folder, not here. ID numbers are masked in lists.</p></details>
  ${c&&c._meta?`<p class="hint">${editedLine(c)}</p>`:''}<div id="cErr"></div>
  <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="saveContact" id="btnSaveContact">Save contact</button></div>`;
- $('#modalWrap').hidden=false;contactCardFieldsSync();spBind();contactNameInit=JSON.stringify(contactNameState());contactPartsEnable();if(namePartsStored(x)||x.nameMode)$('#cName').dataset.touched='1';setTimeout(()=>{const n=$('#cName');if(n)n.focus();},30);
+ $('#modalWrap').hidden=false;contactCardFieldsSync();spBind();if(typeof cp2Bind==='function')cp2Bind();contactNameInit=JSON.stringify(contactNameState());contactPartsEnable();if(namePartsStored(x)||x.nameMode)$('#cName').dataset.touched='1';setTimeout(()=>{const n=$('#cName');if(n)n.focus();},30);
 }
 
 /* ---- Contact name parts: live behaviour in the contact window ---- */
@@ -7505,6 +7549,7 @@ async function saveContactFromModal(){
  if(!dobHidden)base.dob=dv('cDob'); /* Agent / Lender: Date of birth is hidden, so a stored value is left exactly as it is */
  if(!dobHidden){base.citizenship=$('#cCitizen').value.trim();base.visaType=$('#cVisa').value.trim();base.days200=$('#cDays200').value;if(!base.citizenship)delete base.citizenship;if(!base.visaType)delete base.visaType;if(!base.days200)delete base.days200;} /* citizenship answers: Client and other non-business cards only; hidden on Agent / Lender / Mortgage broker, stored values kept */
  spReadInto(base);
+ if(!cp2ReadInto(base))return;
  if(eaF){
   const nf=new File([eaF],safeName('Easy AML report - '+name+'.pdf'),{type:'application/pdf'}); /* 2.10.6: no date in the name */
   const r=await dfUploadTo(eaMid,'Client',[nf],[],{source:'Easy AML report',noteHow:'as the Easy AML report'});
@@ -7532,6 +7577,7 @@ async function saveContactFromModal(){
  else if(contactCtx&&contactCtx.onSaved)contactCtx.onSaved(saved);
  else if(current.view==='contacts')renderContactList();
  if(window.AWMM_COUNCIL_CARD&&window.AWMM_COUNCIL_CARD.afterContactSaved){try{await window.AWMM_COUNCIL_CARD.afterContactSaved(saved,contactCtx);}catch(e){console.warn('council card',e);}} /* council card preview */
+ if(window.AWMM_STRATA_LENDER&&window.AWMM_STRATA_LENDER.afterContactSaved){try{await window.AWMM_STRATA_LENDER.afterContactSaved(saved,contactCtx);}catch(e){console.warn('strata/lender links',e);}} /* strata/lender links preview */
  contactCtx=null;
 }
 async function deleteContact(id){
@@ -11066,7 +11112,7 @@ fgrp('Property and money').push(['pexa_fee','PEXA settlement fee (set in Setting
 FIELD_GROUPS.push(['Fill-in details (typed on the matter’s Precedents tab)',DOC_FILLS.map(([k,l,t])=>[k,l,m=>docFillValue(m,k,t)])]);
 const FIELDS=[];FIELD_GROUPS.forEach(([g,list])=>list.forEach(([k,l,f])=>FIELDS.push({key:k,label:l,get:f,group:g})));
 const FIELD_KEYS=new Set(FIELDS.map(f=>f.key));
-function fieldValues(m){if(typeof window!=='undefined'&&window.AWMM_LOTPLAN)m=window.AWMM_LOTPLAN.eff(m); /* AC-68 */
+function fieldValues(m){try{if(window.CP_PEOPLE)window.CP_PEOPLE.register();}catch(e){} if(typeof window!=='undefined'&&window.AWMM_LOTPLAN)m=window.AWMM_LOTPLAN.eff(m); /* AC-68 */
  const v={};FIELDS.forEach(f=>{let x='';try{x=f.get(m);}catch(e){x='';}if(x!=null&&String(x).trim()!=='')v[f.key]=String(x);else if(LH_OPTIONAL.has(f.key))v[f.key]='';});return v;}
 const MISS_OPEN='\u00abMISSING: ',MISS_CLOSE='\u00bb',LOGO_MARK='%%FIRM_LOGO%%';
 /* Picture fields: the merge leaves a marker, insertImages() turns it into a picture. Letterhead logo is bigger than the old {{firm_logo}}. */
@@ -12460,6 +12506,406 @@ function ccRegisterFields(){
 ccRegisterFields();
 
 W.AWMM_COUNCIL_CARD={ccLinked,ccSuggestions,ccVisibleSuggestions,ccSuburbOf,ccCore,ccMergeInfo,ccRowHtml,ccSplitAddress,afterContactSaved:ccAfterContactSaved};
+})();
+/* ================= Strata manager and lender (bank) links on the matter file + merge fields (PREVIEW, based on 2.10.32-pwa) =================
+   Nicole (19 Dec 2026): "I need auto fields for strata and bank name, address, email etc so I can create more precedents" and
+   "I also need the same for bank name and email".
+   Follows the Council card (42-council-card.js):
+   - A "Strata manager" row in the left-hand Matter details list, straight after Council. It links ONE strata manager branch card
+     (m.strataManagerContact = contact id). Pick from the Strata Manager contacts or the built-in NSW strata manager list, or add a new one.
+     If the branch card lists more than one staff member, choose which staff member the staff fields use (m.strataManagerStaff).
+   - The existing Lender row keeps the matter's Lender (m.lender). Two more links are added inside it, because lenders have separate
+     Finance and Discharge of Mortgage cards: Finance lender (m.lenderFinance) and Discharge of mortgage lender (m.lenderDischarge).
+     Nothing is linked automatically.
+   Merge fields (blank when nothing is linked, shown as «MISSING: …» like the council fields):
+     {{strata.name}} {{strata.branch}} {{strata.address}} {{strata.postal_address}} {{strata.phone}} {{strata.email}} {{strata.website}}
+     {{strata.staff_name}} {{strata.staff_email}} {{strata.staff_phone}}  + underscore copies {{strata_name}} … {{strata_staff_phone}}
+     {{lender.name}} {{lender.address}} {{lender.postal_address}} {{lender.phone}} {{lender.email}} {{lender.website}} + underscore copies
+     {{lender.finance.*}} and {{lender.discharge.*}} (same six) + underscore copies {{lender_finance_*}} {{lender_discharge_*}}
+   {{strata_manager}}, {{strata_manager_name}}, {{strata_manager_address}}, {{lender}}, {{lender_email}} and {{lender_account_number}} are not changed.
+   Self-contained: wraps mxDetailsHtml; the only other edit is the one-line hook after a new contact is saved (40-contacts-calc.js). */
+(function(){
+'use strict';
+if(typeof window==='undefined')return;
+const W=window;
+
+/* ---------- helpers ---------- */
+function slNorm(s){return String(s||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'');}
+function slStr(v){return String(v==null?'':v).trim();}
+function slOneLine(s){return String(s||'').replace(/\s*\n\s*/g,', ').trim();}
+function slBuiltins(kind){
+ try{
+  if(kind==='strata')return (typeof NSW_STRATA_MANAGERS!=='undefined'&&NSW_STRATA_MANAGERS&&NSW_STRATA_MANAGERS.items)||[];
+  if(kind==='lender')return (typeof LENDER_CONTACTS!=='undefined'&&LENDER_CONTACTS&&LENDER_CONTACTS.items)||[]; /* lender cards arrive with 2.10.33 */
+ }catch(e){}
+ return [];
+}
+function slBuiltinById(kind,id){return slBuiltins(kind).find(b=>b.id===id)||null;}
+function slBuiltinFor(kind,c){
+ if(!c)return null;const L=slBuiltins(kind);
+ let b=L.find(x=>x.id===c.id);if(b)return b;
+ const n=slNorm(c.name);if(!n)return null;
+ return L.find(x=>slNorm(x.name)===n)||null;
+}
+function slWebsiteOf(kind,c){
+ if(!c)return '';
+ if(slStr(c.website))return slStr(c.website);
+ const m=/^\s*Website:\s*(\S+)/mi.exec(String(c.notes||''));if(m)return m[1].trim();
+ const b=slBuiltinFor(kind,c);return b&&b.website?b.website:'';
+}
+/* Address: a "Postal:" line (council style) splits street and postal. Otherwise an address that is a PO Box / GPO Box / Locked Bag /
+   Reply Paid address is the postal address; a street address is kept as the address and the postal address stays blank. */
+const SL_POSTAL=/\b(?:P\.?\s?O\.?\s+Box|GPO\s+Box|Locked\s+Bag|Private\s+(?:Mail\s+)?Bag|Reply\s+Paid|Parcel\s+(?:Locker|Collect))\b/i;
+function slSplitAddress(kind,c){
+ const addr=String((c&&c.address)||'');
+ const lines=addr.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const pi=lines.findIndex(l=>/^postal:/i.test(l));
+ if(pi>=0)return {street:lines.slice(0,pi).join(', '),postal:lines.slice(pi).join(', ').replace(/^postal:\s*/i,'')};
+ const one=slOneLine(addr);
+ if(one&&SL_POSTAL.test(one)){
+  let street='';const sd=/^\s*Street delivery:\s*(.+)$/mi.exec(String(c.notes||''));if(sd)street=sd[1].trim();
+  return {street:street||one,postal:one};
+ }
+ return {street:one,postal:''};
+}
+function slStripRole(name){return slStr(name).replace(/\s+[–-]\s+(Finance|Discharge of Mortgage)\s*$/i,'');}
+function slLenderRole(c){
+ if(!c)return '';
+ const b=slStr(c.branch).toLowerCase(),n=slStr(c.name);
+ if(b==='finance'||/\s[–-]\s+finance\s*$/i.test(n)||/^lender-.*-finance$/.test(c.id||''))return 'finance';
+ if(/discharge/.test(b)||/\s[–-]\s+discharge of mortgage\s*$/i.test(n)||/^lender-.*-discharge$/.test(c.id||''))return 'discharge';
+ return '';
+}
+/* the contact (or built-in card not yet a contact) behind a stored id */
+function slResolve(kind,id){
+ if(!id)return null;
+ const c=typeof getContact==='function'?getContact(id):null;
+ if(c)return {id:c.id,contact:c,rec:c,missing:false};
+ const b=slBuiltinById(kind,id);
+ if(b)return {id:b.id,contact:null,rec:b,missing:false,notInContacts:true};
+ return {id,contact:null,rec:null,missing:true};
+}
+function slDetails(kind,R){
+ if(!R||R.missing||!R.rec)return null;
+ const c=R.rec,a=slSplitAddress(kind,c);
+ let name;
+ if(kind==='lender')name=slStr(c.company)||slStripRole(c.name);
+ else name=slStr(c.company)||slStr(c.name);
+ return {id:R.id,contact:R.contact,rec:c,name,cardName:slStr(c.name),branch:slStr(c.branch),address:a.street,postal:a.postal,
+  phone:slStr(c.phone)||slStr(c.mobile),email:slStr(c.email),website:slWebsiteOf(kind,c),notInContacts:!!R.notInContacts};
+}
+
+/* ---------- strata manager ---------- */
+function slStrataLinked(m){return slDetails('strata',slResolve('strata',m&&m.strataManagerContact));}
+function slStaffList(d){if(!d)return [];const s=d.rec&&Array.isArray(d.rec.staff)?d.rec.staff:[];return s.filter(x=>x&&typeof x==='object'&&slStr(x.name));}
+function slStaffChosen(m,d){
+ const L=slStaffList(d);if(!L.length)return {staff:null,list:L,auto:false};
+ const id=m&&m.strataManagerStaff;
+ if(id){const s=L.find(x=>x.id===id);if(s)return {staff:s,list:L,auto:false};}
+ if(L.length===1)return {staff:L[0],list:L,auto:true};
+ return {staff:null,list:L,auto:false};
+}
+
+/* ---------- lenders ---------- */
+function slAllLenderRecs(){
+ const out=[];const seen=new Set();
+ ((typeof state!=='undefined'&&state.contacts)||[]).forEach(c=>{if(c.category==='Lender'||/^lender-/.test(c.id||'')){out.push(c);seen.add(c.id);seen.add(slNorm(c.name));}});
+ slBuiltins('lender').forEach(b=>{if(!seen.has(b.id)&&!seen.has(slNorm(b.name)))out.push(b);});
+ return out;
+}
+function slLenderKey(c){return slNorm(slStr(c.company)||slStripRole(c.name));}
+/* find the Finance / Discharge of Mortgage card of the same lender */
+function slSibling(c,role){
+ if(!c)return null;const key=slLenderKey(c);if(!key)return null;
+ const suffix=role==='finance'?'-finance':'-discharge';
+ const idm=/^(lender-.*)-(finance|discharge)$/.exec(c.id||'');
+ if(idm){const want=idm[1]+suffix;const r=slResolve('lender',want);if(r&&!r.missing)return slDetails('lender',r);}
+ const hit=slAllLenderRecs().find(x=>slLenderRole(x)===role&&slLenderKey(x)===key);
+ return hit?slDetails('lender',slResolve('lender',hit.id)):null;
+}
+function slLenderMain(m){return slDetails('lender',slResolve('lender',m&&m.lender));}
+/* {{lender.*}}: the matter's Lender; if none is linked, the Finance link, otherwise the Discharge link. */
+function slLenderGeneral(m){
+ const d=slLenderMain(m);if(d)return d;
+ if(m&&m.lender)return null;
+ for(const k of ['lenderFinance','lenderDischarge']){if(m&&m[k]){const x=slDetails('lender',slResolve('lender',m[k]));if(x)return x;}}
+ return null;
+}
+/* role 'finance' | 'discharge': the explicit link first; otherwise the matter's Lender if it is that card, or the same lender's card of that role,
+   or (a lender with one general card) the Lender itself. */
+function slLenderRoleDetails(m,role){
+ const key=role==='finance'?'lenderFinance':'lenderDischarge';
+ if(m&&m[key]){const d=slDetails('lender',slResolve('lender',m[key]));if(d)return d;}
+ const main=slLenderMain(m);if(!main)return null;
+ const r=slLenderRole(main.rec);
+ if(r===role||r==='')return main;
+ return slSibling(main.rec,role);
+}
+
+/* ---------- side rows ---------- */
+function slKv(label,val){return typeof mxKv==='function'?mxKv(label,val):'<div class="mx-kv"><span class="k">'+esc(label)+'</span><span class="v">'+(val||'<span class="hint">—</span>')+'</span></div>';}
+function slTel(n){return n?'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,''))+'">'+esc(n)+'</a>':'';}
+function slMail(e){return e?'<a href="mailto:'+esc(e)+'">'+esc(e)+'</a>':'';}
+function slWeb(u){const s=slStr(u);if(!s)return '';const href=/^https?:\/\//i.test(s)?s:'https://'+s;return '<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(s.replace(/^https?:\/\//i,''))+'</a>';}
+function slNameHtml(d){return d.contact?'<button type="button" class="w-open" data-act="mxContact" data-id="'+esc(d.contact.id)+'">'+esc(d.cardName||d.name)+'</button>':esc(d.cardName||d.name);}
+function slDetailsHtml(d,kind){
+ let h=slKv('Name',slNameHtml(d));
+ if(kind==='strata'&&d.branch)h+=slKv('Branch',esc(d.branch));
+ h+=slKv('Phone',slTel(d.phone))+slKv('Email',slMail(d.email))+slKv('Address',esc(d.address))
+  +(d.postal&&d.postal!==d.address?slKv('Postal address',esc(d.postal)):'')+(d.website?slKv('Website',slWeb(d.website)):'');
+ if(d.notInContacts)h+='<div class="hint">From the built-in list. It is not a contact card in this address book yet.</div>';
+ return h;
+}
+function slStaffHtml(m,d){
+ const C=slStaffChosen(m,d);
+ if(!C.list.length)return '<div class="hint sl-staff" id="slStaffNone">No staff listed on this card.</div>';
+ if(C.list.length===1)return slKv('Staff member',esc(C.staff.name+(C.staff.role?' ('+C.staff.role+')':'')))
+  +(slStr(C.staff.email)?slKv('Staff email',slMail(slStr(C.staff.email))):'')+((slStr(C.staff.phone)||slStr(C.staff.mobile))?slKv('Staff phone',slTel(slStr(C.staff.phone)||slStr(C.staff.mobile))):'');
+ const sel=C.staff?C.staff.id:'';
+ return '<div class="sl-staff"><label class="f" for="slStaffSel">Staff member for letters</label> <select id="slStaffSel" data-sl="staff">'
+  +'<option value="">— choose —</option>'+C.list.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name+(s.role?' ('+s.role+')':''))+'</option>').join('')+'</select>'
+  +(C.staff?(slStr(C.staff.email)?'<div class="hint">Email: '+esc(C.staff.email)+'</div>':'')+((slStr(C.staff.phone)||slStr(C.staff.mobile))?'<div class="hint">Phone: '+esc(slStr(C.staff.phone)||slStr(C.staff.mobile))+'</div>':''):'<div class="hint">The staff fields stay blank until a staff member is chosen.</div>')
+  +'</div>';
+}
+function slStrataRowHtml(m){
+ if(typeof mxRow!=='function')return '';
+ const R=slResolve('strata',m&&m.strataManagerContact);
+ const d=R&&!R.missing?slDetails('strata',R):null;
+ const preview=R?(R.missing?'Contact not found':(d.cardName||d.name)):'Not linked';
+ let body='';
+ if(d){
+  body+='<button type="button" class="btn sm mx-pop" data-sl="pick" data-kind="strata" id="slStrataChangeBtn">Change strata manager</button> ';
+  if(d.contact)body+='<button type="button" class="btn sm sec mx-pop" data-act="mxContact" data-id="'+esc(d.contact.id)+'" id="slStrataOpenBtn">Open contact card</button> ';
+  body+=slDetailsHtml(d,'strata')+slStaffHtml(m,d);
+  const typed=slStr((m.property||{}).strataManager);
+  if(typed&&slNorm(typed)!==slNorm(d.name)&&slNorm(typed)!==slNorm(d.cardName))body+='<div class="hint">Property details says "'+esc(typed)+'" for Owners corporation / strata manager. {{strata_manager}} uses that box.</div>';
+  body+='<div class="row" style="margin-top:4px"><button type="button" class="w-open mx-edit" data-sl="unlink" data-kind="strata" id="slStrataUnlinkBtn">Unlink strata manager</button></div>';
+ }else if(R&&R.missing){
+  body+='<div class="hint">The linked strata manager contact is not in the address book (it may have been deleted).</div><button type="button" class="btn sm mx-pop" data-sl="pick" data-kind="strata" id="slStrataChangeBtn">Choose strata manager</button> <button type="button" class="w-open mx-edit" data-sl="unlink" data-kind="strata">Unlink</button>';
+ }else{
+  body+='<button type="button" class="btn sm mx-pop" data-sl="pick" data-kind="strata" id="slStrataPickBtn">Choose strata manager</button>';
+  const typed=slStr((m.property||{}).strataManager);
+  if(typed)body+='<div class="hint">Owners corporation / strata manager in Property details: '+esc(typed)+'</div>';
+ }
+ return mxRow('strata','Strata manager','',preview,body);
+}
+function slLenderPartHtml(m,role){
+ const key=role==='finance'?'lenderFinance':'lenderDischarge';
+ const label=role==='finance'?'Finance lender':'Discharge of mortgage lender';
+ const explicit=m&&m[key];
+ const d=slLenderRoleDetails(m,role);
+ let h='<div class="sl-lpart" id="slLender-'+role+'"><div class="sl-lhead"><b>'+label+'</b> ';
+ if(explicit){
+  h+='<button type="button" class="btn sec sm mx-pop" data-sl="pick" data-kind="'+key+'">Change</button> <button type="button" class="w-open mx-edit" data-sl="unlink" data-kind="'+key+'">Unlink</button>';
+ }else{
+  h+='<button type="button" class="btn sec sm mx-pop" data-sl="pick" data-kind="'+key+'" id="slPick-'+role+'">Choose</button>';
+ }
+ h+='</div>';
+ if(d){
+  if(!explicit)h+='<div class="hint">From the Lender linked above'+(slLenderRole(d.rec)===role?' (the same lender’s '+label.toLowerCase().replace(' lender','')+' card)':'')+'.</div>';
+  h+=slKv('Bank name',esc(d.name))+slKv('Email',slMail(d.email))+slKv('Phone',slTel(d.phone))+slKv('Address',esc(d.address))
+   +(d.postal&&d.postal!==d.address?slKv('Postal address',esc(d.postal)):'');
+ }else h+='<div class="hint">Not linked.</div>';
+ return h+'</div>';
+}
+function slLenderExtraHtml(m){
+ return '<div class="sl-lender" id="slLenderParts"><div class="hint">For letters: {{lender.name}}, {{lender.email}} … use the Lender linked above (if none, the Finance link, otherwise the Discharge link). Finance and discharge fields use the links below, or the Lender above when nothing is linked below.</div>'
+  +slLenderPartHtml(m,'finance')+slLenderPartHtml(m,'discharge')+'</div>';
+}
+if(typeof mxDetailsHtml==='function'){
+ const _mxDetailsHtml=mxDetailsHtml;
+ mxDetailsHtml=function(m){
+  let html=_mxDetailsHtml(m);
+  try{
+   const row=slStrataRowHtml(m);
+   if(row){
+    const c=html.indexOf('<details class="mx-row" data-mxrow="council"');
+    if(c>=0){const e=html.indexOf('</details>',c);if(e>=0)html=html.slice(0,e+10)+row+html.slice(e+10);}
+    else{const i=html.indexOf('<details class="mx-row" data-mxrow="conv"');
+     if(i>=0)html=html.slice(0,i)+row+html.slice(i);else{const j=html.lastIndexOf('</section>');html=j>=0?html.slice(0,j)+row+html.slice(j):html+row;}}
+   }
+  }catch(e){console.warn('strata manager row',e);}
+  try{
+   const l=html.indexOf('<details class="mx-row" data-mxrow="lender"');
+   if(l>=0){const e=html.indexOf('</details>',l);const close=html.lastIndexOf('</div>',e);
+    if(e>=0&&close>l)html=html.slice(0,close)+slLenderExtraHtml(m)+html.slice(close);}
+  }catch(e){console.warn('lender links',e);}
+  return html;
+ };
+}
+function slRefresh(){try{if(typeof mxRefreshLive==='function')mxRefreshLive();}catch(e){}}
+
+/* ---------- saving links ---------- */
+const SL_FIELD={strata:'strataManagerContact',lenderFinance:'lenderFinance',lenderDischarge:'lenderDischarge'};
+const SL_LABEL={strata:'Strata manager',lenderFinance:'Finance lender',lenderDischarge:'Discharge of mortgage lender'};
+function slMatter(){return (typeof draft!=='undefined'&&draft&&draft.id)?draft:null;}
+async function slSet(kind,vals,note){
+ const m=slMatter();if(!m)return;const mid=m.id;
+ if(typeof mcSave==='function'){await mcSave(vals,null,note||'');}
+ else{const saved=await mutateRec('matters',mid,x=>{Object.assign(x,vals);if(note){x.fileNotes=x.fileNotes||[];x.fileNotes.push({id:uid(),at:Date.now(),by:state.me.name,text:note});}});
+  if(draft&&draft.id===mid){Object.assign(draft,vals);if(draftBase)Object.assign(draftBase,vals);}}
+ slRefresh();
+}
+/* built-in card chosen but not a contact yet: add it as a contact (same record as the Settings buttons) */
+async function slEnsureContact(kind,pickKind,id){
+ let c=getContact(id);if(c)return c;
+ if(pickKind==='contact')return null;
+ const b=slBuiltinById(kind,id);if(!b)return null;
+ const cat=kind==='strata'?'Strata Manager':'Lender';
+ const byName=(state.contacts||[]).find(x=>x.category===cat&&slNorm(x.name)===slNorm(b.name));
+ if(byName)return byName;
+ let rec=null;
+ if(kind==='strata'&&typeof strataRecord==='function')rec=strataRecord(b);
+ else if(kind==='lender'&&typeof lenderRecord==='function')rec=lenderRecord(b);
+ else{const now=Date.now();rec={id:b.id,name:b.name,category:cat,company:b.company||'',branch:b.branch||'',phone:b.phone||'',mobile:'',email:b.email||'',address:b.address||'',notes:b.notes||'',salutation:'',website:b.website||'',nameMode:'single',staff:Array.isArray(b.staff)?b.staff.map(s=>Object.assign({},s)):[],created:now,updated:now,companyId:state.company};}
+ await saveRec('contacts',rec,{isNew:true});
+ return getContact(rec.id)||rec;
+}
+
+/* ---------- picker pop-up ---------- */
+let slPickFor='',slPickQ='',slPickAll=false;
+function slPickKindGroup(k){return k==='strata'?'strata':'lender';}
+function slRoleOfPick(k){return k==='lenderFinance'?'finance':k==='lenderDischarge'?'discharge':'';}
+function slPickList(){
+ const grp=slPickKindGroup(slPickFor),q=slNorm(slPickQ),role=slRoleOfPick(slPickFor);
+ const contacts=(state.contacts||[]);const rows=[];const seen=new Set();
+ const wantCat=grp==='strata'?'Strata Manager':'Lender';
+ contacts.filter(c=>slPickAll||c.category===wantCat).forEach(c=>{
+  rows.push({kind:'contact',id:c.id,name:c.name,role:grp==='lender'?slLenderRole(c):'',match:c.category===wantCat,sub:[c.category!==wantCat?c.category:'',c.phone||c.mobile||'',c.email||''].filter(Boolean).join(' · ')});
+  seen.add(c.id);seen.add(slNorm(c.name));});
+ slBuiltins(grp).forEach(b=>{
+  if(seen.has(b.id)||seen.has(slNorm(b.name)))return;
+  rows.push({kind:'builtin',id:b.id,name:b.name,role:grp==='lender'?slLenderRole(b):'',match:true,sub:[grp==='strata'?'NSW strata manager list (not a contact yet)':'Lender list (not a contact yet)',b.phone||'',b.email||''].filter(Boolean).join(' · ')});
+ });
+ const f=rows.filter(r=>!q||slNorm(r.name).includes(q)||slNorm(r.sub).includes(q));
+ f.sort((a,b)=>((role&&b.role===role?1:0)-(role&&a.role===role?1:0))||((b.match?1:0)-(a.match?1:0))||a.name.localeCompare(b.name));
+ return f;
+}
+function slPickListHtml(){
+ const rows=slPickList();
+ if(!rows.length)return '<p class="hint" id="slPickNone">Nothing matches. Try part of the name, or press "+ New contact".</p>';
+ return '<ul class="cc-picklist" id="slPickList">'+rows.slice(0,200).map(r=>'<li><button type="button" class="cc-pickitem" data-sl="choose" data-kind="'+esc(r.kind)+'" data-id="'+esc(r.id)+'"><span class="cc-pn">'+esc(r.name)+'</span>'
+  +(r.sub?'<span class="cc-ps hint">'+esc(r.sub)+'</span>':'')+'</button></li>').join('')+'</ul>'
+  +(rows.length>200?'<p class="hint">Showing the first 200. Type more of the name to narrow the list.</p>':'');
+}
+function slOpenPicker(k){
+ const m=slMatter();if(!m||!SL_FIELD[k])return;
+ slPickFor=k;slPickQ='';slPickAll=false;
+ const grp=slPickKindGroup(k);
+ $('#modal').innerHTML='<div class="cc-pick" id="slPick"><h2>'+esc(SL_LABEL[k])+' for this file</h2>'
+  +'<p class="hint">'+esc(m.number||'')+(m.address?' · '+esc(m.address):'')+'</p>'
+  +'<label class="f" for="slPickSearch">Search '+(grp==='strata'?'strata managers':'lenders')+'</label><input type="search" id="slPickSearch" placeholder="'+(grp==='strata'?'Type part of the strata manager name':'Type part of the bank or lender name, e.g. Commonwealth')+'" autocomplete="off">'
+  +'<label class="cc-all"><input type="checkbox" id="slPickAll"> Show contacts of every category</label>'
+  +'<div id="slPickBody">'+slPickListHtml()+'</div>'
+  +'<div class="row cc-pickfoot"><button type="button" class="btn sec sm" data-sl="new" id="slNewBtn">+ New '+(grp==='strata'?'strata manager':'lender')+' contact</button><span class="spacer"></span><button type="button" class="btn sec" data-sl="close" id="slPickClose">Close</button></div></div>';
+ $('#modalWrap').hidden=false;
+ const s=$('#slPickSearch');if(s)setTimeout(()=>{try{s.focus();}catch(e){}},0);
+}
+function slPickRefreshList(){const b=document.getElementById('slPickBody');if(b)b.innerHTML=slPickListHtml();}
+async function slChoose(pickKind,id){
+ const k=slPickFor,grp=slPickKindGroup(k);
+ const c=await slEnsureContact(grp,pickKind,id);
+ if(!c){alert('That contact could not be found.');return;}
+ closeModal();
+ const vals={};vals[SL_FIELD[k]]=c.id;if(k==='strata')vals.strataManagerStaff='';
+ await slSet(k,vals,SL_LABEL[k]+' linked: '+c.name+'.');
+ toast(SL_LABEL[k]+': '+c.name);
+}
+let slAwaitNew='',slPrev='';
+function slNewContact(){
+ const k=slPickFor;if(!SL_FIELD[k])return;
+ slAwaitNew=k;const m=slMatter();slPrev=(m&&m[SL_FIELD[k]])||'';
+ openContactModal(null,{cat:k==='strata'?'Strata Manager':'Lender',slNew:k});
+}
+async function slAfterContactSaved(saved,ctx){
+ if(!slAwaitNew||!ctx||!ctx.slNew)return;const k=slAwaitNew;slAwaitNew='';
+ const m=slMatter();if(!m||!saved||!saved.id||saved.id===slPrev)return;
+ const vals={};vals[SL_FIELD[k]]=saved.id;if(k==='strata')vals.strataManagerStaff='';
+ await slSet(k,vals,SL_LABEL[k]+' linked: '+(saved.name||'new contact')+'.');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+ const el=e.target.closest&&e.target.closest('[data-sl]');if(!el)return;
+ const a=el.dataset.sl;
+ if(a==='staff')return;
+ e.preventDefault();
+ if(a==='pick'){slOpenPicker(el.dataset.kind);return;}
+ if(a==='close'){closeModal();return;}
+ if(a==='choose'){slChoose(el.dataset.kind,el.dataset.id).catch(err=>alert('Could not link the contact: '+(err&&err.message||err)));return;}
+ if(a==='unlink'){const k=el.dataset.kind;if(!SL_FIELD[k])return;const vals={};vals[SL_FIELD[k]]='';if(k==='strata')vals.strataManagerStaff='';
+  slSet(k,vals,SL_LABEL[k]+' unlinked.').then(()=>toast(SL_LABEL[k]+' unlinked'));return;}
+ if(a==='new'){slNewContact();return;}
+});
+document.addEventListener('input',function(e){const el=e.target;if(el&&el.id==='slPickSearch'){slPickQ=el.value;slPickRefreshList();}});
+document.addEventListener('change',function(e){
+ const el=e.target;if(!el)return;
+ if(el.id==='slPickAll'){slPickAll=!!el.checked;slPickRefreshList();return;}
+ if(el.id==='slStaffSel'){slSet('strata',{strataManagerStaff:el.value||''},'').then(()=>{if(el.value)toast('Staff member chosen');});return;}
+});
+
+/* ---------- merge fields ---------- */
+function slStrataVals(m){
+ const d=slStrataLinked(m);const o={name:'',branch:'',address:'',postal_address:'',phone:'',email:'',website:'',staff_name:'',staff_email:'',staff_phone:''};
+ if(!d)return o;
+ Object.assign(o,{name:d.name,branch:d.branch,address:d.address,postal_address:d.postal,phone:d.phone,email:d.email,website:d.website});
+ const s=slStaffChosen(m,d).staff;
+ if(s){o.staff_name=slStr(s.name);o.staff_email=slStr(s.email);o.staff_phone=slStr(s.phone)||slStr(s.mobile);}
+ return o;
+}
+function slLenderVals(d){
+ if(!d)return {name:'',address:'',postal_address:'',phone:'',email:'',website:''};
+ return {name:d.name,address:d.address,postal_address:d.postal,phone:d.phone,email:d.email,website:d.website};
+}
+function slRegisterFields(){
+ if(typeof FIELD_GROUPS==='undefined'||typeof FIELDS==='undefined')return;
+ const fi=FIELD_GROUPS.findIndex(x=>/^Fill-in details/.test(x[0]));
+ const put=(title,defs)=>{
+  let g=FIELD_GROUPS.find(x=>x[0]===title);
+  if(!g){g=[title,[]];if(fi>=0)FIELD_GROUPS.splice(FIELD_GROUPS.indexOf(FIELD_GROUPS.find(x=>/^Fill-in details/.test(x[0]))),0,g);else FIELD_GROUPS.push(g);}
+  defs.forEach(([k,l,f])=>{
+   if(FIELDS.some(x=>x.key===k))return;
+   g[1].push([k,l,f]);FIELDS.push({key:k,label:l,get:f,group:title});if(typeof FIELD_KEYS!=='undefined')FIELD_KEYS.add(k);
+  });
+ };
+ const S=(p)=>m=>slStrataVals(m)[p];
+ const strataDefs=[
+  ['name','Strata manager linked on the Strata manager row – practice / business name'],
+  ['branch','Strata manager – branch'],
+  ['address','Strata manager – address of practice (street address)'],
+  ['postal_address','Strata manager – postal address (when the card has a PO Box or postal address)'],
+  ['phone','Strata manager – phone'],
+  ['email','Strata manager – email'],
+  ['website','Strata manager – website'],
+  ['staff_name','Strata manager – staff member’s full name (the only staff member, or the one chosen on the Strata manager row)'],
+  ['staff_email','Strata manager – staff member’s email'],
+  ['staff_phone','Strata manager – staff member’s phone']
+ ];
+ const sd=[];
+ strataDefs.forEach(([p,l])=>sd.push(['strata.'+p,l,S(p)]));
+ strataDefs.forEach(([p,l])=>sd.push(['strata_'+p,l+' (same as strata.'+p+')',S(p)]));
+ put('Strata manager (linked on the matter)',sd);
+ const LM={'':'the Lender linked on the matter','finance':'Finance lender (the Finance link on the Lender row; if none, the Lender above or the same lender’s Finance card)','discharge':'Discharge of mortgage lender (the Discharge link on the Lender row; if none, the Lender above or the same lender’s Discharge of Mortgage card)'};
+ const LV={
+  '':m=>slLenderVals(slLenderGeneral(m)),
+  'finance':m=>slLenderVals(slLenderRoleDetails(m,'finance')),
+  'discharge':m=>slLenderVals(slLenderRoleDetails(m,'discharge'))
+ };
+ const ld=[];
+ [['','name','bank / lender name'],['','email','bank / lender email'],['','address','bank / lender address'],['','postal_address','bank / lender postal address (when the card has a PO Box or postal address)'],['','phone','bank / lender phone'],['','website','bank / lender website'],
+  ['finance','name','bank name'],['finance','email','bank email'],['finance','address','address'],['finance','postal_address','postal address'],['finance','phone','phone'],['finance','website','website'],
+  ['discharge','name','bank name'],['discharge','email','bank email'],['discharge','address','address'],['discharge','postal_address','postal address'],['discharge','phone','phone'],['discharge','website','website']
+ ].forEach(([r,p,what])=>{
+  const dot='lender.'+(r?r+'.':'')+p, us='lender_'+(r?r+'_':'')+p;
+  const base=LM[r]+' – '+what;
+  ld.push([dot,base,m=>LV[r](m)[p]]);
+  if(!FIELDS.some(x=>x.key===us))ld.push([us,base+' (same as '+dot+')',m=>LV[r](m)[p]]);
+ });
+ put('Lender / bank (linked on the matter)',ld);
+}
+slRegisterFields();
+
+W.AWMM_STRATA_LENDER={slStrataLinked,slStrataVals,slLenderMain,slLenderRoleDetails,slLenderRole,slSplitAddress,slStaffChosen,afterContactSaved:slAfterContactSaved};
 })();
 /* ================= 2.10.8: one-off tool - remove dates from EXISTING file names (Settings) =================
    2.10.6/2.10.8 stopped adding dates to new file names. This renames the files already in SharePoint (matter folders only), once, slowly:
@@ -19310,6 +19756,7 @@ function psEarlierHtml(ins){
 }
 function psSideList(mode,id){
  /* mode: 'copy' (click copies) or 'insert' (click inserts at the cursor; Copy still available) */
+ try{if(window.CP_PEOPLE)window.CP_PEOPLE.register();}catch(e){}
  const all=psAllFields(),cats=[];
  all.forEach(f=>{if(!cats.includes(f.cat))cats.push(f.cat);});
  const rank=c=>{const i=PS_CATS.indexOf(c);if(i>=0)return i;const j=PS_CATS.findIndex(x=>String(c).startsWith(x));return j>=0?j:50;};
@@ -19338,6 +19785,161 @@ function psLibLayout(){
  document.getElementById('plLib').insertAdjacentHTML('afterend',psSideList('copy','psSideLib'));
 }
 
+
+/* ===== Preview: Client people – Person / Purchaser N / Vendor N, Couple, client bank account merge fields (19 Dec 2026, preview only) =====
+   People on a matter = the linked clients in matter.clients order. If one client card holds two people
+   (a saved Second person, or a full name that is clearly two full names joined with "and" / "&"), that card
+   counts as two people. Nothing is written to any record by these fields. */
+(function(){
+ if(typeof FIELD_GROUPS==='undefined'||typeof FIELDS==='undefined')return;
+ const CP_MIN=4;
+ const S=v=>String(v==null?'':v).trim();
+ function cpOrg(c){const p=contactParts(c);return !!(p.single||nameLooksOrg(c));}
+ const CP_TITLE=/^(mr|mrs|ms|miss|dr|mx|prof|professor)\.?$/i;
+ function cpFullPerson(s){
+  s=S(s);if(!s||/[()\d@\/,;]/.test(s))return false;
+  let t=s.split(/\s+/);if(t.length>1&&CP_TITLE.test(t[0]))t=t.slice(1);
+  return t.length>=2&&t.length<=5&&t.every(w=>/^[\p{L}][\p{L}'’.-]*$/u.test(w));
+ }
+ /* two full names joined by and / &: ["John Smith","Jane Smith"]; otherwise null */
+ function cpJointSplit(name){
+  const n=S(name).replace(/\s+/g,' ');const parts=n.split(/\s+(?:and|&)\s+/i).map(x=>x.trim()).filter(Boolean);
+  return parts.length===2&&parts.every(cpFullPerson)?parts:null;
+ }
+ function cpSecondStored(c){const s=c&&c.secondPerson;return (s&&typeof s==='object'&&S(s.name))?s:null;}
+ /* returns the person views for one client card (1 or 2) */
+ function cpFromCard(c){
+  const st=cpSecondStored(c);
+  const split=cpOrg(c)?null:cpJointSplit(c.name);
+  if(st){
+   const first=Object.assign({},c);
+   if(split&&!cpOrg(c)){first.name=split[0];first.title='';first.firstName='';first.middleName='';first.lastName='';first.nameMode='person';first.salutationFormal='';first.salutationInformal='';first.salutation='';first._splitFrom=S(c.name);}
+   const sec={_second:true,_card:c,name:S(st.name),title:S(st.title),firstName:S(st.firstName),middleName:S(st.middleName),lastName:S(st.lastName),email:S(st.email),mobile:S(st.mobile),phone:S(st.phone),address:S(st.address),dob:S(st.dob),salutation:'',nameMode:'person'};
+   return [first,sec];
+  }
+  if(split){
+   const first=Object.assign({},c,{name:split[0],title:'',firstName:'',middleName:'',lastName:'',nameMode:'person',salutationFormal:'',salutationInformal:'',salutation:'',_splitFrom:S(c.name)});
+   const sec={_second:true,_card:c,_nameOnly:true,name:split[1],email:'',mobile:'',phone:'',address:'',dob:'',salutation:'',nameMode:'person'};
+   return [first,sec];
+  }
+  return [c];
+ }
+ function cpPeople(m){try{const out=[];clientContacts(m).forEach(c=>cpFromCard(c).forEach(p=>out.push(p)));return out;}catch(e){return [];}}
+ function cpMax(){let n=CP_MIN;try{(state.matters||[]).forEach(m=>{n=Math.max(n,cpPeople(m).length);});}catch(e){}return n;}
+ function cpPerson(m,i){return cpPeople(m)[i-1]||null;}
+ function cpPart(c,k){if(!c)return '';const p=contactParts(c);if(k!=='title'&&p.single)return '';return S(p[k]);}
+ function cpInformal(c){if(!c)return '';return cpOrg(c)?S(c.name):contactInformal(c);}
+ function cpLastOrBiz(c){if(!c)return '';return cpOrg(c)?S(c.name):cpPart(c,'last');}
+ function cpSalutation(c){if(!c)return '';const s=S(c.salutation).replace(/^dear\s+/i,'').replace(/,\s*$/,'');return 'Dear '+(s||contactInformal(c));}
+ function cpFormalAll(list){
+  if(!list.length)return '';
+  const ps=list.map(c=>({c,p:contactParts(c)}));
+  const plain=ps.every(x=>!S(x.c.salutationFormal)&&!x.p.single&&x.p.title&&x.p.last);
+  if(plain&&ps.length>1){const lasts=[...new Set(ps.map(x=>x.p.last.toLowerCase()))];if(lasts.length===1)return joinNames(ps.map(x=>x.p.title))+' '+ps[0].p.last;}
+  return joinNames(list.map(contactFormal));
+ }
+ function cpDearAll(list){
+  if(!list.length)return '';
+  const s=list.map(c=>S(c.salutation));
+  if(s.every(Boolean)){const bare=s.map(x=>x.replace(/^dear\s+/i,'').replace(/,\s*$/,''));return 'Dear '+joinNames([...new Set(bare)]);}
+  return 'Dear '+joinNames(list.map(c=>S(c.salutation).replace(/^dear\s+/i,'').replace(/,\s*$/,'')||S(c.name)));
+ }
+ const bankOf=c=>{const card=c&&c._second?null:c;const b=card&&card.saleProceeds;return (b&&typeof b==='object')?b:{};};
+ const PER=[
+  ['name','full name',c=>S(c.name)],
+  ['title','title',c=>cpPart(c,'title')],
+  ['first_name','first name',c=>cpPart(c,'first')],
+  ['middle_name','middle name',c=>cpPart(c,'middle')],
+  ['last_name','last name',c=>cpPart(c,'last')],
+  ['email','email',c=>S(c.email)],
+  ['mobile','mobile',c=>S(c.mobile)],
+  ['phone','phone',c=>S(c.phone)],
+  ['address','postal address',c=>S(c.address)],
+  ['salutation','salutation with Dear',c=>cpSalutation(c)],
+  ['salutation_formal','formal salutation',c=>contactFormal(c)],
+  ['salutation_informal','informal salutation',c=>contactInformal(c)],
+  ['dob','date of birth',c=>fmtDate(c.dob)],
+  ['bank_name','bank name',c=>S(bankOf(c).bank)],
+  ['account_name','account name',c=>S(bankOf(c).accountName)],
+  ['bsb','BSB',c=>S(bankOf(c).bsb)],
+  ['account_number','account number',c=>S(bankOf(c).account)]
+ ];
+ const joinSemi=list=>[...new Set(list.map(S).filter(Boolean))].join('; ');
+ const uniqJoin=list=>joinNames([...new Map(list.filter(Boolean).map(x=>[x.toLowerCase(),x])).values()]);
+ const isBuy=m=>!!(m&&(m.type==='Purchase'||m.type==='Off-the-Plan Purchase'));
+ const isSell=m=>!!(m&&m.type==='Sale');
+ const COUPLE=[
+  ['couple_names','Couple names',m=>joinNames(cpPeople(m).map(c=>S(c.name)))],
+  ['couple_count','Number of clients on the matter',m=>{const n=cpPeople(m).length;return n?String(n):'';}],
+  ['couple_first_names','Couple first names',m=>joinNames(cpPeople(m).map(cpInformal))],
+  ['couple_last_names','Couple last names',m=>uniqJoin(cpPeople(m).map(cpLastOrBiz))],
+  ['couple_emails','Couple emails',m=>joinSemi(cpPeople(m).map(c=>c.email))],
+  ['couple_mobiles','Couple mobiles',m=>joinSemi(cpPeople(m).map(c=>c.mobile))],
+  ['couple_phones','Couple phones',m=>joinSemi(cpPeople(m).map(c=>c.phone))],
+  ['couple_address','Couple postal address',m=>{const c=cpPeople(m)[0];return c?S(c.address):'';}],
+  ['couple_salutation','Couple salutation with Dear',m=>cpDearAll(cpPeople(m))],
+  ['couple_salutation_formal','Couple formal salutation',m=>cpFormalAll(cpPeople(m))],
+  ['couple_salutation_informal','Couple informal salutation',m=>joinNames(cpPeople(m).map(contactInformal))],
+  ['couple_i_we','Couple wording: I or we',m=>{const n=cpPeople(m).length;return n?(n>1?'we':'I'):'';}],
+  ['couple_am_are','Couple wording: am or are',m=>{const n=cpPeople(m).length;return n?(n>1?'are':'am'):'';}],
+  ['couple_me_us','Couple wording: me or us',m=>{const n=cpPeople(m).length;return n?(n>1?'us':'me'):'';}],
+  ['couple_my_our','Couple wording: my or our',m=>{const n=cpPeople(m).length;return n?(n>1?'our':'my'):'';}],
+  ['couple_is_are','Couple wording: is or are',m=>{const n=cpPeople(m).length;return n?(n>1?'are':'is'):'';}],
+  ['couple_has_have','Couple wording: has or have',m=>{const n=cpPeople(m).length;return n?(n>1?'have':'has'):'';}],
+  ['couple_does_do','Couple wording: does or do',m=>{const n=cpPeople(m).length;return n?(n>1?'do':'does'):'';}]
+ ];
+ const BANK=[
+  ['client_bank_name','Client bank name',b=>b.bank],
+  ['client_account_name','Client account name',b=>b.accountName],
+  ['client_bsb','Client BSB',b=>b.bsb],
+  ['client_account_number','Client account number',b=>b.account]
+ ];
+ /* Earlier purchase precedents: the purchasers are the clients on a Purchase or Off-the-Plan Purchase. */
+ function cpBuyers(m){return isBuy(m)?cpPeople(m):[];}
+ const EARLIER=[
+  ['purchaser_emails_across','Purchaser emails across',m=>joinSemi(cpBuyers(m).map(c=>c.email))],
+  ['purchaser_mobiles_across','Purchaser mobiles across',m=>joinSemi(cpBuyers(m).map(c=>c.mobile))],
+  ['purchaser_informal_names','Purchaser informal names',m=>joinNames(cpBuyers(m).map(cpInformal))],
+  ['purchaser_last_names','Purchaser last names or business names',m=>uniqJoin(cpBuyers(m).map(cpLastOrBiz))],
+  ['purchaser_2_full_legal_name','Purchaser 2 full legal name',m=>{const c=cpBuyers(m)[1];return c?S(c.name):'';}]
+ ];
+ function cpRegister(){
+  const g=FIELD_GROUPS.find(x=>x[0]==='Client');if(!g)return;
+  const add=(k,l,f)=>{if(FIELDS.some(x=>x.key===k))return;g[1].push([k,l,f]);FIELDS.push({key:k,label:l,get:f,group:'Client'});if(typeof FIELD_KEYS!=='undefined')FIELD_KEYS.add(k);};
+  const max=cpMax();
+  for(let i=1;i<=max;i++)PER.forEach(([k,l,f])=>add('client_person_'+i+'_'+k,'Person '+i+' '+l,m=>{const c=cpPerson(m,i);return c?f(c):'';}));
+  for(let i=1;i<=max;i++)PER.forEach(([k,l,f])=>add('purchaser_'+i+'_'+k,'Purchaser '+i+' '+l,m=>{if(!isBuy(m))return '';const c=cpPerson(m,i);return c?f(c):'';}));
+  for(let i=1;i<=max;i++)PER.forEach(([k,l,f])=>add('vendor_'+i+'_'+k,'Vendor '+i+' '+l,m=>{if(!isSell(m))return '';const c=cpPerson(m,i);return c?f(c):'';}));
+  COUPLE.forEach(([k,l,f])=>add(k,l,f));
+  BANK.forEach(([k,l,f])=>add(k,l,m=>{const c=clientContacts(m)[0];return c?S(f(bankOf(c))):'';}));
+  EARLIER.forEach(([k,l,f])=>add(k,l,f));
+  cpOrder(g);
+ }
+ function cpOrder(g){
+  const rank=k=>{let m;
+   if((m=k.match(/^client_person_(\d+)_/)))return [1,+m[1]];
+   if((m=k.match(/^purchaser_(\d+)_/)))return [2,+m[1]];
+   if((m=k.match(/^vendor_(\d+)_/)))return [3,+m[1]];
+   if(/^couple_/.test(k))return [4,0];
+   if(/^client_(bank_name|account_name|bsb|account_number)$/.test(k))return [5,0];
+   if(/^purchaser_(emails_across|mobiles_across|informal_names|last_names|2_full_legal_name)$/.test(k))return [6,0];
+   return [0,0];};
+  const idx=new Map(g[1].map((it,i)=>[it,i]));
+  g[1].sort((a,b)=>{const ra=rank(a[0]),rb=rank(b[0]);return ra[0]-rb[0]||ra[1]-rb[1]||idx.get(a)-idx.get(b);});
+ }
+ cpRegister();
+ window.CP_PEOPLE={register:cpRegister,max:cpMax,people:cpPeople,split:cpJointSplit};
+ try{
+  const map={
+   'Purchaser 2/Full Legal Name':'purchaser_2_full_legal_name',
+   'Purchaser/Emails Across':'purchaser_emails_across',
+   'Purchaser/Mobiles Across':'purchaser_mobiles_across',
+   'Purchaser/Informal Names (first name or business name)':'purchaser_informal_names',
+   'Purchaser/Last Names or Business Names':'purchaser_last_names'
+  };
+  if(typeof PS_EARLIER!=='undefined')PS_EARLIER.forEach(e=>{if(!e[1]&&map[e[0]])e[1]=map[e[0]];});
+ }catch(e){}
+})();
 })();
 
 </script>
