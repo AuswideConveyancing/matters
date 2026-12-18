@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.30-pwa">
+<meta name="awmm-version" content="2.10.31-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -7553,7 +7553,7 @@ if(typeof matterContactCardHtml==='function'){
 var NSW_BASE='https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Geocoded_Addressing_Theme/FeatureServer';
 var PHOTON='https://photon.komoot.io/api/';
 var MIN_CHARS=3,DEBOUNCE=350,TIMEOUT=8000,MAX_NSW=8,MAX_OSM=5;
-var SEL='#fAddress,#fOtherSidePostal,#ppAddress,#ppStreet,#cAddress,#cFutStreet,.coAddress,.coStreet,#invCAddr';
+var SEL='#fAddress,#fOtherSidePostal,#ppAddress,#ppStreet,#cAddress,#cFutStreet,.coAddress,.coStreet,#invCAddr,#df_strata_manager_address';
 var ABBR={ST:'STREET',RD:'ROAD',AVE:'AVENUE',AV:'AVENUE',DR:'DRIVE',CRES:'CRESCENT',CR:'CRESCENT',PL:'PLACE',CT:'COURT',HWY:'HIGHWAY',PDE:'PARADE',LN:'LANE',BLVD:'BOULEVARD',CL:'CLOSE',TCE:'TERRACE',CCT:'CIRCUIT',ESP:'ESPLANADE',GR:'GROVE',WY:'WAY',SQ:'SQUARE',RDG:'RIDGE',PKWY:'PARKWAY',FWY:'FREEWAY'};
 var STATES={'new south wales':'NSW','victoria':'VIC','queensland':'QLD','south australia':'SA','western australia':'WA','tasmania':'TAS','northern territory':'NT','australian capital territory':'ACT'};
 var detCache={},resCache={},fails=[],pausedUntil=0;
@@ -7649,6 +7649,48 @@ function textFor(el){
 }
 function kindOf(el){if(el.id==='ppAddress'||el.id==='ppStreet')return 'prop';if(el.id==='cFutStreet')return 'split';return 'line';}
 
+
+/* ---- GB-24: addresses already saved in Matter Manager (this file, other matters, contact cards) ----
+   Shown first, labelled with where they came from. Nothing is sent anywhere for these. */
+function parseLine(line){
+ var t=String(line||'').replace(/\s+/g,' ').trim(); if(!t)return null;
+ var m=/^(.*?)[,\s]+([A-Za-z][A-Za-z\s'\-]*?)[,\s]+(NSW|VIC|QLD|SA|WA|TAS|NT|ACT)\s+(\d{4})$/i.exec(t);
+ var c={unit:'',no:'',street:'',suburb:'',state:'',postcode:'',line:t};
+ var street=t;
+ if(m){street=m[1].replace(/,\s*$/,'').trim();c.suburb=tc(m[2].replace(/^,\s*/,'').trim());c.state=m[3].toUpperCase();c.postcode=m[4];}
+ else { var parts=t.split(','); if(parts.length>1){street=parts[0].trim();c.suburb=parts.slice(1).join(',').trim();} }
+ var u=/^(?:(?:unit|apt|flat|shop|suite)\s*)?(\d+[a-z]?)\s*\/\s*(\d+[a-z]?)\s+(.*)$/i.exec(street);
+ if(u){c.unit=u[1];c.no=u[2];c.street=u[3].trim();}
+ else {var n=/^(\d+[a-z]?(?:\s*-\s*\d+[a-z]?)?)\s+(.*)$/i.exec(street); if(n){c.no=n[1].replace(/\s+/g,'');c.street=n[2].trim();} else c.street=street;}
+ return c;
+}
+function localItems(el,raw){
+ var out=[],seen={};var q=String(raw||'').toLowerCase().replace(/[,\s]+/g,' ').trim(); if(q.length<MIN_CHARS)return out;
+ var add=function(line,from){line=String(line||'').replace(/\s+/g,' ').trim(); if(!line||POBOX.test(line))return; var k=line.toLowerCase().replace(/[,\s]+/g,' ');
+  if(k.indexOf(q)<0)return; if(seen[k]){if(seen[k].from.indexOf(from)<0)seen[k].from+=' · '+from;return;}
+  var c=parseLine(line); if(!c)return; var it={c:c,src:'local',from:from,line:line}; seen[k]=it; out.push(it);};
+ try{
+  if(typeof state==='undefined'||!state)return out;
+  var dm=null; try{dm=(typeof draft!=='undefined'&&draft)||null;}catch(e){}
+  var matters=(state.matters||[]).slice(); if(dm&&!matters.some(function(m){return m.id===dm.id;}))matters.unshift(dm);
+  matters.forEach(function(m){ if(!m)return; var tag='Matter '+(m.number||'')+(m.demo?' (demo)':'');
+   var p=m.property||{}; var pl=[[p.unit&&p.streetNo?p.unit+'/'+p.streetNo:p.streetNo||p.unit||'',p.street].filter(Boolean).join(' '),[p.suburb,p.state,p.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+   add(m.address,tag+' – property address'); if(pl&&pl!==m.address)add(pl,tag+' – property address');
+   add(m.otherSidePostal,tag+" – other side's postal address");
+   if(m.docFill&&m.docFill.strata_manager_address&&/@/.test(m.docFill.strata_manager_address)===false)add(m.docFill.strata_manager_address,tag+' – strata manager address');
+  });
+  (state.contacts||[]).forEach(function(c){ if(!c)return; var nm=c.name||c.company||'contact';
+   add(c.address,'Contact card – '+nm);
+   var f=c.futureAddress; if(f&&typeof f==='object'){var fl=[[f.street].filter(Boolean).join(''),[f.suburb,f.state,f.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');add(fl,'Contact card – '+nm+' (future address)');}
+  });
+ }catch(e){}
+ return out.slice(0,5);
+}
+function mergeLocal(local,items){
+ var keys={};local.forEach(function(l){keys[String(l.line).toLowerCase().replace(/[,\s]+/g,' ')]=1;});
+ return local.concat((items||[]).filter(function(it){var t=it.c?lineOf(it.c):tc(it.raw);return !keys[String(t).toLowerCase().replace(/[,\s]+/g,' ')];}));
+}
+
 /* ---- the drop-down ---- */
 function ensureBox(){
  if(box&&box.isConnected)return box;
@@ -7669,6 +7711,7 @@ function place(){
 }
 function itemText(it){
  var c=it.c;
+ if(c&&it.src==='local'){return {main:it.line,sub:'Already in Matter Manager · '+it.from};}
  if(c){return {main:[line1Of(c),c.suburb].filter(Boolean).join(', '),sub:[c.state,c.postcode].filter(Boolean).join(' ')+(it.src==='osm'?' · OpenStreetMap':'')};}
  return {main:tc(it.raw),sub:''};
 }
@@ -7707,7 +7750,7 @@ function fill(el,c){
   var a=$('#ppAddress');if(a){setVal(a,lineOf(c));a.dataset.auto='1';}
  }else if(k==='split'){
   setVal($('#cFutStreet'),line1Of(c));setVal($('#cFutSuburb'),c.suburb||'');setSel($('#cFutState'),c.state);setVal($('#cFutPostcode'),c.postcode||'');
- }else setVal(el,lineOf(c));
+ }else setVal(el,c.line||lineOf(c));
  try{el.focus();var n=el.value.length;if(el.setSelectionRange&&k!=='prop')el.setSelectionRange(n,n);}catch(e){}
 }
 function pick(i){
@@ -7725,14 +7768,17 @@ function failed(){var n=Date.now();fails.push(n);fails=fails.filter(function(t){
 function go(el){
  if(!el.isConnected||document.activeElement!==el)return;
  var raw=textFor(el);
- if(raw.length<MIN_CHARS||POBOX.test(raw)||!enabled()||navigator.onLine===false||Date.now()<pausedUntil){close();return;}
+ if(raw.length<MIN_CHARS||POBOX.test(raw)||!enabled()){close();return;}
+ if(navigator.onLine===false||Date.now()<pausedUntil){ // GB-24: no online lookup now, but addresses already in Matter Manager can still be suggested
+  if(!cur||cur.el!==el)cur={el:el,items:[],active:-1};var lo=localItems(el,raw);seq++;cur.items=lo;cur.active=-1;if(lo.length)render();else close();return;}
  var my=++seq;try{ctrl&&ctrl.abort();}catch(e){}ctrl=new AbortController();var signal=ctrl.signal;
  var key=raw.toUpperCase();
  if(!cur||cur.el!==el)cur={el:el,items:[],active:-1};else cur.active=-1;
- if(resCache[key]&&Date.now()-resCache[key].t<300000){cur.items=resCache[key].items;if(cur.items.length)render();else close();return;}
+ if(resCache[key]&&Date.now()-resCache[key].t<300000){cur.items=mergeLocal(localItems(el,raw),resCache[key].items.filter(function(i){return i.src!=='local';}));if(cur.items.length)render();else close();return;}
  var live=function(){return my===seq&&cur&&cur.el===el;};
  var s=nswNorm(raw),useNsw=!!s&&!interstate(raw),osmWanted=!useNsw;
- var finish=function(items,msg){if(!live())return;cur.items=items;cur.active=-1;if(items.length||msg){resCache[key]={t:Date.now(),items:items};render(msg);}else close();};
+ var local=localItems(el,raw);
+ var finish=function(items,msg){if(!live())return;items=mergeLocal(local,items);if(local.length&&msg&&items.length)msg='';cur.items=items;cur.active=-1;if(items.length||msg){resCache[key]={t:Date.now(),items:items};render(msg);}else close();};
  var doOsm=function(prior,nswFailed){
   if(raw.length<4){finish(prior);return;}
   osmSearch(raw,signal).then(function(o){fails=[];finish(prior.concat(o));},function(e){if(!live())return;failed();finish(prior,(nswFailed||!useNsw)&&!prior.length?'Address lookup is not available right now – type the address as usual.':'');});
@@ -7741,7 +7787,7 @@ function go(el){
  nswSearch(s,signal).then(function(items){
   if(!live())return;fails=[];
   if(!items.length){doOsm([],false);return;}
-  cur.items=items;cur.active=-1;resCache[key]={t:Date.now(),items:items};render();
+  cur.items=mergeLocal(local,items);cur.active=-1;resCache[key]={t:Date.now(),items:items};render();
   nswDetails(items.map(function(i){return i.id;}),signal).then(function(){if(!live())return;items.forEach(function(it){if(detCache[it.id])it.c=detCache[it.id];});render();},function(){});
  },function(e){if(!live())return;failed();doOsm([],true);});
 }
@@ -17553,7 +17599,7 @@ function printMemo(id){
 /* ================= Installable app (PWA): menu, service worker, install prompt, update prompt =================
    Free "web app" install: Edge/Chrome "Install app", iPhone Safari "Add to Home Screen". No app stores.
    The service worker (sw.js) only keeps the static app shell. It never touches Microsoft 365 / SharePoint / sign-in traffic. */
-const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.30-pwa';
+const APP_VERSION=(document.querySelector('meta[name=awmm-version]')||{}).content||'2.10.31-pwa';
 const PWA={deferred:null,reg:null,reloading:false,updateReady:false};
 function pwaPlatform(){
  const ua=navigator.userAgent||'';
