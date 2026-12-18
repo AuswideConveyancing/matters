@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.33-pwa">
+<meta name="awmm-version" content="2.10.35-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1315,6 +1315,45 @@ tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
 #awConfirmModal p{margin:0 0 14px;line-height:1.45;color:#3d352e}
 #awConfirmModal .aw-confirm-diff{background:#faf6f0;border:1px solid #eadfd3;border-radius:8px;padding:10px 12px;font-size:.9rem;margin:0 0 16px;color:#4a3f35}
 
+/* ===== Preview: merge field side list ===== */
+.ps-page{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.ps-page>.card{min-width:0}
+.ps-side.fieldpick{display:block;z-index:1;background:#fff;border:1px solid #c3cad6;border-radius:4px;position:sticky;top:8px;max-height:calc(100vh - 24px);overflow:auto;font-size:12.5px}
+.ps-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#5b6880;padding:6px 10px 4px;border-bottom:1px solid #e1e5eb;background:#eef1f5;position:sticky;top:0;z-index:2}
+.ps-head b{font-size:11px}
+.ps-search{padding:6px 8px 2px}
+.ps-search input{width:100%;box-sizing:border-box;font:inherit;padding:4px 6px}
+.ps-tip{margin:2px 10px 4px;font-size:11.5px}
+.ps-grp>summary{cursor:pointer;padding:4px 10px;background:#f7f8fa;border-top:1px solid #e1e5eb;font-weight:700;color:#1f2d45;display:flex;justify-content:space-between;gap:6px}
+.ps-grp .ps-n{font-weight:400;color:#6b7689;font-size:11px}
+.ps-side .ps-f{display:flex;gap:6px;align-items:flex-start;justify-content:space-between;padding:3px 8px 3px 10px;border-top:1px solid #f0f2f5;cursor:pointer;flex-wrap:nowrap}
+.ps-side .ps-f[hidden],.ps-grp[hidden]{display:none}
+.ps-side .ps-f:hover{background:#e9eef6}
+.ps-txt{display:flex;flex-direction:column;min-width:0}
+.ps-k{word-break:break-all;color:#14284b}
+.ps-l{font-size:11px;line-height:1.25}
+.ps-btns{display:flex;gap:3px;flex:0 0 auto;opacity:.55}
+.ps-f:hover .ps-btns{opacity:1}
+.ps-btns .btn.sm{padding:1px 6px;font-size:11px;min-height:0}
+.ps-none{padding:8px 10px}
+/* compact list look, plain names */
+.ps-side .ps-f{align-items:center;padding:2px 6px 2px 14px;min-height:22px;line-height:1.3}
+.ps-nm{flex:1 1 auto;min-width:0;color:#1f2d45;overflow-wrap:anywhere}
+.ps-sub{display:block;font-size:10.5px;color:#6b7689}
+.ps-lnk{border:0;background:none;color:#2b579a;font:inherit;font-size:11px;padding:0 3px;cursor:pointer;text-decoration:underline}
+.ps-btns{opacity:0}
+.ps-f:hover .ps-btns,.ps-f:focus-within .ps-btns{opacity:1}
+.ps-na{cursor:default;color:#6b7689}
+.ps-na .ps-nm{color:#6b7689}
+.ps-unsup .ps-tip{margin:3px 10px}
+.ps-help{margin-top:14px}
+.ps-help>summary{cursor:pointer;font-weight:700;color:#1f2d45}
+.ps-edit{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.ps-editmain{min-width:0}
+.ps-edit .ps-side{top:0;max-height:78vh}
+.modal.ps-wide{max-width:1280px}
+@media (max-width:1100px){.ps-page{grid-template-columns:1fr}.ps-side.fieldpick{position:static;max-height:520px}}
+@media (max-width:900px){.ps-edit{grid-template-columns:1fr}.ps-edit .ps-side{max-height:420px}}
 </style>
 </head>
 <body>
@@ -10649,6 +10688,7 @@ function viewPrecedents(){
  const list=state.precedents.filter(p=>!pFilter.type||!(p.matterTypes||[]).length||(p.matterTypes||[]).includes(pFilter.type));
  const hasSeeds=state.precedents.some(p=>p.seed);const outdated=hasSeeds&&seedOutdated();const tc=(state.settings&&state.settings.triconvey)||null;
  app().innerHTML=`<div class="row"><div><h1>Precedents</h1><p class="sub">Word (.docx) and text templates with {{merge_fields}}, kept in folders. Shared with everyone in shared mode. Generate a letter from a matter's Precedents tab (or Documents tab) – in shared mode it is saved to SharePoint and opened in Word, with no download.</p></div></div>
+ <div class="ps-page" id="psPage">
  <div class="card pl-card" id="plLib">
  <div class="pl-toolbar no-print" id="plToolbar">
   <button type="button" class="btn" data-act="newFolder" data-path="" id="btnNewFolder">Add a folder</button>
@@ -10676,13 +10716,17 @@ function viewPrecedents(){
  <p class="hint" id="plDropHint">Drop a Word .docx file onto this list (or onto a folder) to add it as a precedent in that folder. A name already in use is never overwritten. Older precedents with no folder are under Unfiled. Right-click a row for more actions.</p>
  </div>
  ${tc&&tc.partial?`<div class="card" style="border-left:4px solid var(--amber,#d89a00)"><b>triConvey copy is partial.</b> The folder layout is loaded, but only ${tc.copied||0} of ${tc.total||'about 737'} triConvey items have been copied into the Matter Manager so far. The rest are still in triConvey and show as "not copied yet" on their folders.</div>`:''}
- <div class="card"><h2>How merge fields work</h2><p>Type a field in your Word document exactly as <b>{{client_names}}</b>. Word sometimes splits text into pieces behind the scenes; that is handled automatically. Fields with no value in the matter are inserted as <mark class="miss">«MISSING: field_name»</mark> with yellow highlighting so they cannot be missed.</p>
+ </div>
+ </div>
+ <details class="card ps-help" id="psHelp"><summary>How merge fields work</summary><h2>How merge fields work</h2><p>Type a field in your Word document exactly as <b>{{client_names}}</b>. Word sometimes splits text into pieces behind the scenes; that is handled automatically. Fields with no value in the matter are inserted as <mark class="miss">«MISSING: field_name»</mark> with yellow highlighting so they cannot be missed.</p>
  <p>Smokeball codes such as <b>[[Client/Full Name(s) (All Parties)]]</b> can be converted automatically when you upload. ${smokeballTable()}</p>
- ${fieldPicker(false)}</div>`;
+
+ </details>`;
  $('#pType').addEventListener('change',e=>{pFilter.type=e.target.value;viewPrecedents();});
  const pq=$('#pq');if(pq)pq.addEventListener('input',()=>{pFilter.q=pq.value;filterPrecRows();});
  const tf=$('#tcPartialFile');if(tf)tf.addEventListener('change',async()=>{const f=tf.files[0];tf.value='';if(f)await importTcPartial(f);});
  plApply();
+ psLibLayout();
 }
 /* left folder list: one entry per top-level folder (and Unfiled); choosing one opens it and scrolls to it */
 function precJumpTree(){
@@ -10708,7 +10752,7 @@ function printFieldList(){
 }
 function precModal(p,kind){
  const x=p?clone(p):{id:null,name:'',kind,matterTypes:[],description:'',subject:'',body:''};
- $('#modal').innerHTML=`<h2>${p?'Edit':'New'} ${x.kind==='docx'?'Word template':x.kind==='email'?'email template':'text template'}</h2>
+ $('#modal').innerHTML=`<div class="ps-edit"><div class="ps-editmain"><h2>${p?'Edit':'New'} ${x.kind==='docx'?'Word template':x.kind==='email'?'email template':'text template'}</h2>
  <div class="fgrid" style="grid-template-columns:1fr 1fr">
  <div class="span2"><label class="f">Name *</label><input type="text" id="pName" value="${esc(x.name)}"></div>
  <div class="span2"><label class="f">Matter types (none ticked = all)</label><div class="row">${TYPES.map(t=>`<label><input type="checkbox" class="pTypeCb" value="${esc(t)}" ${(x.matterTypes||[]).includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}</div></div>
@@ -10718,10 +10762,11 @@ function precModal(p,kind){
  ${x.kind==='docx'?`<div class="span2"><label class="f">${p?'Replace Word file (optional)':'Word file (.docx) *'}</label><input type="file" id="pFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><div id="pFileInfo" class="hint"></div></div>`:
  `<div class="span2"><label class="f">Email subject (optional)</label><input type="text" id="pSubject" class="fieldtarget" value="${esc(x.subject||'')}"></div>
  <div class="span2"><label class="f">Body</label><textarea id="pBody" class="fieldtarget" style="min-height:220px">${esc(x.body||'')}</textarea></div>`}
- </div>${x.kind!=='docx'?`<details open><summary>Insert a field</summary>${fieldPicker(true)}</details>`:''}
+ </div>
  ${p&&p._meta?`<p class="hint">${editedLine(p)}</p>`:''}<div id="pErr"></div>
- <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="savePrec" id="btnSavePrec" data-id="${x.id||''}" data-kind="${x.kind}">Save precedent</button></div>`;
- $('#modalWrap').hidden=false;$('.modal').classList.add('wide');pAddFolder='';
+ <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sec" data-act="closeModal">Cancel</button><button class="btn" data-act="savePrec" id="btnSavePrec" data-id="${x.id||''}" data-kind="${x.kind}">Save precedent</button></div></div>
+ ${psSideList(x.kind!=='docx'?'insert':'copy','psSideEdit')}</div>`;
+ $('#modalWrap').hidden=false;$('.modal').classList.add('wide','ps-wide');pAddFolder='';
  const f=$('#pFile');if(f)f.addEventListener('change',async()=>{const file=f.files[0];if(!file)return;try{const info=docxFields(await file.arrayBuffer());$('#pFileInfo').innerHTML=`Fields found: ${info.fields.map(k=>`<span class="${FIELD_KEYS.has(k)?'':'badge red'}">{{${esc(k)}}}</span>`).join(' ')||'none'}${info.smokeball.length?`<br><b>${info.smokeball.length} Smokeball code(s) found</b> – they will be converted when you save (${info.smokeball.filter(c=>sbLookup(c)).length} recognised).`:''}`;}catch(e){$('#pFileInfo').innerHTML='<span class="badge red">Could not read this file as a Word document.</span>';}});
  let lastTarget=null;$$('.fieldtarget').forEach(t=>t.addEventListener('focus',()=>{lastTarget=t;}));precModal.target=()=>lastTarget||$('#pBody');
 }
@@ -18443,6 +18488,190 @@ actions.useLocalNow=()=>{LS.set('mode','local');location.reload();};
 window.AWMM={rnd:RND,rndRelink,rndNewName,addMatterFile,displayDocName,dnFreeName,folderPaths,precFolderOf,cleanFolderPath,previewFile,mutateRec,matterFolder,emailPreviewHtml,FIELD_KEYS:[...FIELD_KEYS],switchCompany,activeCompany,companies,addBusinessDays,businessDayTrail,isBusinessDay,addMonths,computeAdj,fmtDate,coolingOff,state,merge3,mergeText,mergeDocx,convertSmokeball,docxFields,fieldValues,syncNow,sydneyToEpoch,computeWater,refreshSeeds,generateDoc,matterMatches,precMatches,nextMatterNumberInfo,allocateMatterNumber,numberTaken,wordLinks,retryDelayMs,GraphStore,graph,loadDemo,saveCompanies,gstRound,computeInvoice,lineAmounts,blankInvoice,allocateInvoiceNumber,nextInvoiceNumberInfo,invoiceNumberTaken,formatInvoiceNumber,allInvoices,buildInvoicePdf,invoiceToDocx,invoicePlainText,xeroInvoicePayload,xeroCfg,companyLegalName,companyAbn,version:'2.9',appVersion:APP_VERSION,PWA,chooseAuthFlow,isStandaloneMode,pwaPlatform,AUTH,hzCfg,hzRows,hzOrderText,hzSearchUrl,isHazlettsAddress,searchesFolder,HZ_SEARCHES,manifestXml,wordManifestXml,emailsFolder,outlookDraftLinks,matterInsertBlock,isEmailPrec,defaultEmailSubject,mailCompose,mailCreateDraft,importFirmPrecedents,firmPrecPackBase,ensureFullContact,previewContactsOneDrive,importSmokeballContacts,CONTACTS_ONEDRIVE_PATH,hz:{hzBizMinutes,hzIsStuck,hzAlertBuild,hzUnsentList,hzPendingAll,hzRetryUnsent,hzNotifyRequest,hzAlertTo,hzWhen,hzCloseItems,HZ_ALERT_DEFAULT}};
 pwaInit();
 init();
+/* ===== Preview: merge fields as a tidy list down the side (Precedents page and the precedent editor) ===== */
+const PS_CATS=['Matter','Client','Parties','Property and money','Key dates','Other side, agent and lender','Council','Strata manager','Lender / bank','Adjustments','Firm (selected company)','Fill-in details'];
+function psShort(g){return String(g||'').replace(/\s*\(.*\)\s*$/,'').trim()||'Other';}
+function psCategory(g,k,l){
+ k=String(k||'');const lab=String(l||'');
+ if(/^council\./.test(k)||/^Council on the Council card/.test(lab))return 'Council';
+ if(/^strata\./.test(k)||/^strata_(name|branch|address|postal_address|phone|email|website|staff_name|staff_email|staff_phone)$/.test(k)||/^strata_manager/.test(k)||/^Strata manager/.test(g))return 'Strata manager';
+ if(/^lender[._]/.test(k)||/^Lender \/ bank/.test(g))return 'Lender / bank';
+ if(/^Fill-in details/.test(g))return 'Fill-in details';
+ return g||'Other';
+}
+function psAllFields(){
+ const out=[],seen=new Set();
+ try{FIELD_GROUPS.forEach(([g,list])=>(list||[]).forEach(it=>{const k=it[0];if(seen.has(k))return;seen.add(k);out.push({key:k,label:it[1]||'',cat:psCategory(g,k,it[1])});}));}catch(e){}
+ try{FIELDS.forEach(f=>{if(seen.has(f.key))return;seen.add(f.key);out.push({key:f.key,label:f.label||'',cat:psCategory(f.group,f.key,f.label)});});}catch(e){}
+ return out;
+}
+/* Fields from your earlier precedents (copied earlier precedent files): each earlier field name, mapped to the Matter Manager field that fills the same thing. '' = not yet supported. */
+const PS_EARLIER=[
+ ['Addressee/Address Block','client_address'],
+ ['Addressee/Dear','client_salutation'],
+ ['Addressee/Matter Reference',''],
+ ['Body Content',''],
+ ['Client/Contact Details/Phone','client_phone'],
+ ['Client/Current Addresses/Street Address/Address Across Excl State and Postcode',''],
+ ['Client/Current Addresses/Street Address/Postcode',''],
+ ['Client/Current Addresses/Street Address/State (short)',''],
+ ['Client/Full Names','client_names'],
+ ['Conveyancing Details/Balance Deposit Amount','deposit_balance'],
+ ['Conveyancing Details/Balance Deposit Due Date','deposit_balance_due'],
+ ['Conveyancing Details/Contract Date','contract_date'],
+ ['Conveyancing Details/Contract Length','settlement_period'],
+ ['Conveyancing Details/Contract Length Number','settlement_period_days'],
+ ['Conveyancing Details/Cooling Off Days','cooling_off_days'],
+ ['Conveyancing Details/Cooling Off Expiry Date','cooling_off_end'],
+ ['Conveyancing Details/Deposit Holder','deposit_holder'],
+ ['Conveyancing Details/Deposit Paid Amount','deposit'],
+ ['Conveyancing Details/Deposit Percentage of Price','deposit_percent'],
+ ['Conveyancing Details/Exchange Date','exchange_date'],
+ ['Conveyancing Details/Purchase Price','price'],
+ ['Conveyancing Details/Settlement Date Details/Date','settlement_date'],
+ ['Conveyancing Details/Settlement Due Date','settlement_date'],
+ ['Conveyancing Details/Transfer Duty Calculator/Duty Payable','duty_amount'],
+ ['Conveyancing Details/Transfer Duty Payable','duty_amount'],
+ ['Council/Full Names','council_name'],
+ ['Firm Details/ABN','firm_abn'],
+ ['Firm Details/Address Details/PO Box Address/Address Across','firm_address'],
+ ['Firm Details/Address Details/Street Address/Address Across','firm_office_address'],
+ ['Firm Details/Address Details/Street Address/Address Across Excl State and Postcode',''],
+ ['Firm Details/Address Details/Street Address/Postcode',''],
+ ['Firm Details/Address Details/Street Address/State (short)',''],
+ ['Firm Details/Email','firm_email'],
+ ['Firm Details/Fax',''],
+ ['Firm Details/Firm Name','firm_name'],
+ ['Firm Details/Phone','firm_phone'],
+ ['Firm Details/[ALT] I or we',''],
+ ['Firm Details/[ALT] am or are',''],
+ ['Firm Details/[ALT] me or us',''],
+ ['Firm Details/[ALT] my or our',''],
+ ['Matter Details/Matter Reference','matter_number'],
+ ['Matter Details/Person Responsible/Email','conveyancer_email'],
+ ['Matter Details/Person Responsible/Formal Name','conveyancer_name'],
+ ['Matter Details/Person Responsible/Full Name','conveyancer_name'],
+ ['Matter Details/Person Responsible/Role',''],
+ ['Matter Details/Re Line','letter_ref_line'],
+ ['Matter Info/Person Responsible/Email','conveyancer_email'],
+ ['Matter Info/Person Responsible/Role',''],
+ ['CONVEYANCING DETAILS/PURCHASE PRICE','price'],
+ ['Property Details/Address/Address Across','property_address'],
+ ['Property Details/Area','property_area'],
+ ['Property Details/Area - Number',''],
+ ['Property Details/Area - Unit',''],
+ ['Property Details/Lot Entitlement - Aggregate','aggregate_entitlement'],
+ ['Property Details/Lot Entitlement - Lot','lot_entitlement'],
+ ['Property Details/Title Particulars/Lot Numbers','lot_number'],
+ ['Property Details/Title Particulars/Plan Numbers','plan_number'],
+ ['Property Details/Title Type','title_type'],
+ ['Purchaser 2/Full Legal Name',''],
+ ['Purchaser/Emails Across',''],
+ ['Purchaser/Full Legal Descriptions','purchaser_names'],
+ ['Purchaser/Full Name','purchaser_names'],
+ ['Purchaser/Full Names','purchaser_names'],
+ ['Purchaser/Informal Names (first name or business name)',''],
+ ['Purchaser/Last Names or Business Names',''],
+ ['Purchaser/Mobiles Across',''],
+ ['Purchaser/Role - All Parties',''],
+ ['Purchaser/[ALT] does or do',''],
+ ['Purchaser/[ALT] s (plural)',''],
+ ['Purchaser/[ALT] s (verb)',''],
+ ['Purchaser/[ALT] their or his or her or its',''],
+ ['Purchaser/[ALT] they or he or she or it',''],
+ ["Vendor's Agent/Full Legal Names",'agent_firm'],
+ ["Vendor's Agent/Full Names",'agent_firm'],
+ ["Vendor's Agent/Last Names or Business Names",'agent_firm'],
+ ['Vendor/Current Addresses/Mailing - Address Down',''],
+ ['Vendor/Full Legal Descriptions','vendor_names'],
+ ['Vendor/Full Names','vendor_names'],
+ ['Vendor/Last Names or Business Names',''],
+ ['Vendor/Role - All Parties',''],
+ ['Vendor/Role - This Party',''],
+ ['Vendor/Solicitor/Current Addresses/Mailing - Address Down','other_side_address'],
+ ['Vendor/Solicitor/Full Names','other_side_firm'],
+ ['Vendor/Solicitor/Matter Contact/Formal Name (first and last name)','other_side_name'],
+ ['Vendor/[ALT] does or do',''],
+ ['Vendor/[ALT] has or have',''],
+ ['Vendor/[ALT] s (possessive)',''],
+ ['Vendor/[ALT] s (verb)',''],
+ ['Vendor/[ALT] their or his or her or its',''],
+ ['Vendor/[ALT] they or he or she or it',''],
+ ['CLIENT__Company_person_2',''],
+ ['MATTER__Document_No','matter_number'],
+ ['OTHER_SIDE__Full_Legal_Descript_Mul','other_party_names'],
+ ['OTHER_SIDE__Full_Legal_Descript_Sin','other_party_names']
+];
+function psPlainName(label,key){
+ let s=String(label||'').trim();
+ s=s.replace(/\s*\((?:same as|e\.g\.|blank|when|if|set in|typed|the only|Word)[^)]*\)\s*$/i,'');
+ s=s.replace(/\(s\)/g,'s');
+ s=s.replace(/\s*\([^)]*\)\s*$/,'').trim();
+ if(!s)s=String(key).replace(/[._]+/g,' ');
+ return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function psPlainName(label,key){
+ const k=String(key||'');let m;
+ const cp={name:'name',branch:'branch',address:'address',postal_address:'postal address',phone:'phone',email:'email',website:'website',staff_name:'staff member name',staff_email:'staff member email',staff_phone:'staff member phone'};
+ if((m=k.match(/^council[._](name|phone|email|address|postal_address|website)$/))&&/Council card/.test(label))return 'Council card '+cp[m[1]]+(/^council_/.test(k)?' (underscore copy)':'');
+ if((m=k.match(/^strata[._](name|branch|address|postal_address|phone|email|website|staff_name|staff_email|staff_phone)$/)))return 'Strata manager '+cp[m[1]]+(/^strata_/.test(k)?' (underscore copy)':'');
+ if(k==='lender_email'&&!/same as/.test(label))return 'Lender discharges / consent email';
+ if((m=k.match(/^lender[._](?:(finance|discharge)[._])?(name|address|postal_address|phone|email|website)$/))){const pre=m[1]==='finance'?'Finance lender ':m[1]==='discharge'?'Discharge lender ':'Lender / bank ';const dot='lender.'+(m[1]?m[1]+'.':'')+m[2];let cp2=false;try{cp2=/^lender_/.test(k)&&/\(same as lender\./.test(label)&&FIELDS.some(f=>f.key===dot);}catch(e){}return pre+(m[2]==='name'&&m[1]?'bank name':cp[m[2]])+(cp2?' (underscore copy)':'');}
+ let s=String(label||'').trim();
+ const same=/\(same as [^)]*\)\s*$/.test(s);
+ s=s.replace(/\s*\(same as [^)]*\)\s*$/,'');
+ s=s.replace(/\s*\((?:e\.g\.|blank|when|if|set in|typed|the only|Word|letters|lot and plan|folio|normal)[^)]*\)\s*$/i,'');
+ s=s.replace(/\(s\)/g,'s');
+ s=s.replace(/\s*\((?:DD\/MM\/YYYY|long)\)\s*$/i,'');
+ s=s.replace(/\s*\((?:Settings|from the PEXA)[^)]*\)\s*$/i,'');
+ s=s.trim();
+ if(/_long$/.test(k)&&!/long/i.test(s))s+=' (long)';
+ if(!s)s=k.replace(/[._]+/g,' ');
+ s=s.charAt(0).toUpperCase()+s.slice(1);
+ return s;
+}
+function psRow(f,ins){
+ const nm=psPlainName(f.label,f.key);
+ return `<div class="fp ps-f" role="button" tabindex="-1" data-k="${esc(f.key)}" data-s="${esc((nm+' '+f.key+' '+f.label+' '+psShort(f.cat)).toLowerCase())}" data-act="${ins?'insField':'copyField'}" title="${esc(f.label)} — ${ins?'click to insert':'click to copy'} {{${esc(f.key)}}}"><span class="ps-nm">${esc(nm)}</span><span class="ps-btns">${ins?`<button type="button" class="ps-lnk" data-act="insField" data-k="${esc(f.key)}" title="Insert {{${esc(f.key)}}}">Insert</button>`:''}<button type="button" class="ps-lnk" data-act="copyField" data-k="${esc(f.key)}" title="Copy {{${esc(f.key)}}}">Copy</button></span></div>`;
+}
+function psEarlierHtml(ins){
+ const keys=new Set();try{FIELDS.forEach(f=>keys.add(f.key));}catch(e){}
+ const ok=PS_EARLIER.filter(([n,k])=>k&&keys.has(k)),no=PS_EARLIER.filter(([n,k])=>!(k&&keys.has(k)));
+ const lab=n=>String(n).replace(/\[ALT\]\s*/,'wording: ');
+ const row=([n,k])=>{const tgt=psPlainName((FIELDS.find(f=>f.key===k)||{}).label,k);return `<div class="fp ps-f ps-ef" role="button" tabindex="-1" data-k="${esc(k)}" data-s="${esc((n+' '+k+' '+tgt).toLowerCase())}" data-act="${ins?'insField':'copyField'}" title="Earlier field ${esc(n)} — fills the same as ${esc(tgt)}; ${ins?'click to insert':'click to copy'} {{${esc(k)}}}"><span class="ps-nm">${esc(lab(n))}<span class="ps-sub">fills: ${esc(tgt)}</span></span><span class="ps-btns">${ins?`<button type="button" class="ps-lnk" data-act="insField" data-k="${esc(k)}">Insert</button>`:''}<button type="button" class="ps-lnk" data-act="copyField" data-k="${esc(k)}">Copy</button></span></div>`;};
+ return `<details class="ps-grp ps-earlier" data-cat="Fields from your earlier precedents"><summary><span class="ps-cat">Fields from your earlier precedents</span><span class="ps-n">${ok.length}</span></summary>${ok.map(row).join('')}</details>`
+  +(no.length?`<details class="ps-grp ps-unsup" data-cat="Not yet supported"><summary><span class="ps-cat">Not yet supported</span><span class="ps-n">${no.length}</span></summary><p class="hint ps-tip">Earlier fields with no matching Matter Manager field yet. Nothing is filled in for these.</p>${no.map(([n])=>`<div class="fp ps-f ps-na" data-s="${esc(String(n).toLowerCase())}" title="Not yet supported"><span class="ps-nm">${esc(lab(n))}</span></div>`).join('')}</details>`:'');
+}
+function psSideList(mode,id){
+ /* mode: 'copy' (click copies) or 'insert' (click inserts at the cursor; Copy still available) */
+ const all=psAllFields(),cats=[];
+ all.forEach(f=>{if(!cats.includes(f.cat))cats.push(f.cat);});
+ const rank=c=>{const i=PS_CATS.indexOf(c);if(i>=0)return i;const j=PS_CATS.findIndex(x=>String(c).startsWith(x));return j>=0?j:50;};
+ cats.sort((a,b)=>rank(a)-rank(b));
+ const ins=mode==='insert';
+ const groups=cats.map(c=>{const list=all.filter(f=>f.cat===c);return `<details class="ps-grp" open data-cat="${esc(c)}"><summary><span class="ps-cat">${esc(psShort(c))}</span><span class="ps-n">${list.length}</span></summary>${list.map(f=>psRow(f,ins)).join('')}</details>`;}).join('')+psEarlierHtml(ins);
+ return `<aside class="ps-side fieldpick" id="${id}" data-mode="${mode}" aria-label="Merge fields">
+  <div class="ps-head"><b>Merge fields</b><span class="hint ps-count">${all.length}</span></div>
+  <div class="ps-search"><input type="search" class="ps-q" placeholder="Search fields" aria-label="Search merge fields" autocomplete="off"></div>
+  <p class="hint ps-tip">${ins?'Click a field to insert it where the cursor is in the subject or body.':'Click a field to copy it, then paste it into your precedent.'}</p>
+  <div class="ps-list">${groups}<div class="empty ps-none" hidden>No fields match.</div></div>
+ </aside>`;
+}
+function psFilter(side){
+ const q=(side.querySelector('.ps-q').value||'').trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);let shown=0;
+ side.querySelectorAll('.ps-grp').forEach(g=>{let n=0;g.querySelectorAll('.ps-f').forEach(f=>{const ok=words.every(w=>(f.dataset.s||'').includes(w));f.hidden=!ok;if(ok)n++;});g.hidden=!n;if(words.length&&n)g.open=true;else if(!words.length&&(g.classList.contains('ps-earlier')||g.classList.contains('ps-unsup')))g.open=false;const c=g.querySelector('.ps-n');if(c)c.textContent=n;shown+=n;});
+ const none=side.querySelector('.ps-none');if(none)none.hidden=shown>0;
+ const cnt=side.querySelector('.ps-count');if(cnt)cnt.textContent=words.length?(shown+' of '+psAllFields().length):String(psAllFields().length);
+}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('ps-q')){const s=t.closest('.ps-side');if(s)psFilter(s);}});
+/* pressing a field must not move focus (and the cursor) out of the subject/body */
+document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('.ps-side')&&!t.closest('input'))e.preventDefault();});
+function psLibLayout(){
+ const page=document.getElementById('psPage');if(!page||!document.getElementById('plLib'))return;
+ if(page.querySelector(':scope > .ps-side'))return;
+ document.getElementById('plLib').insertAdjacentHTML('afterend',psSideList('copy','psSideLib'));
+}
+
 })();
 
 </script>
