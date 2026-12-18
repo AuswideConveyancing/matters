@@ -1299,6 +1299,12 @@ tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
 .pl-table tr.precrow .pl-ico.word{filter:none}
 @media (max-width:860px){.tc-split{grid-template-columns:1fr}.tc-split>.pl-tablewrap{border-left:0;border-top:1px solid #c3cad6}.tc-tree{max-height:240px}}
 
+#awConfirmWrap{position:fixed;inset:0;background:rgba(18,22,28,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+#awConfirmWrap[hidden]{display:none}
+#awConfirmModal{background:#fff;border-radius:12px;max-width:460px;width:100%;padding:22px 24px;box-shadow:0 18px 48px rgba(0,0,0,.28);border:1px solid #e5d8c8}
+#awConfirmModal h3{margin:0 0 10px;font-size:1.15rem;color:#2c2219}
+#awConfirmModal p{margin:0 0 14px;line-height:1.45;color:#3d352e}
+#awConfirmModal .aw-confirm-diff{background:#faf6f0;border:1px solid #eadfd3;border-radius:8px;padding:10px 12px;font-size:.9rem;margin:0 0 16px;color:#4a3f35}
 
 body{background:#fff}
 #tpApp{padding:12px 14px;max-width:520px}
@@ -1344,11 +1350,11 @@ const FIRM={get name(){return activeCompany().name||'Company not set up';},get l
 const TYPES=['Purchase','Sale','Off-the-Plan Purchase','Property Transfer'];
 const STATUSES=['Enquiry','Contract review','Exchanged','Unconditional','Settlement booked','Settled','Closed'];
 const CLOSED=['Settled','Closed'];
-const CONTACT_CATS=['Client','Agent','Conveyancer / Solicitor','Lender','Mortgage broker','Council','Other'];
+const CONTACT_CATS=['Client','Agent','Conveyancer / Solicitor','Lender','Mortgage broker','Council','Strata Manager','Other'];
 /* ---- Company, branch and staff (agents, lenders, mortgage brokers) - preview 9 Dec 2026 ----
    A business is saved one contact per branch: company = 'Mortgage Choice', branch = 'Kellyville', name = 'Mortgage Choice Kellyville'.
    Staff are kept on the branch contact as c.staff = [{id,name,role,phone,mobile,email}]. */
-const BUSINESS_CATS=['Agent','Lender','Mortgage broker'];
+const BUSINESS_CATS=['Agent','Conveyancer / Solicitor','Lender','Mortgage broker','Strata Manager'];
 function isBusinessCat(cat){return BUSINESS_CATS.includes(cat);}
 function contactBizName(company,branch){return [company,branch].map(s=>String(s||'').trim()).filter(Boolean).join(' ');}
 function staffOf(c){return c&&Array.isArray(c.staff)?c.staff.filter(s=>s&&typeof s==='object'):[];}
