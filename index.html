@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.38-pwa">
+<meta name="awmm-version" content="2.10.39-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -10554,7 +10554,7 @@ function ilData(inv,m){
   layout:ilLayoutId(),firm:{legal:h.legal||'',abn:h.abn||'',address:h.address||'',street:(typeof companyStreetAddress==='function'?String(companyStreetAddress(c)||'').trim():''),phone:h.phone||'',email:h.email||''},
   logo,logoSrc:logo?('data:'+(logo.type||'image/png')+';base64,'+logo.b64):'',
   number:inv.number||'(draft)',draft:!inv.number||inv.status==='draft',paid:inv.status==='paid',paidDate:inv.paidDate||'',
-  date:inv.date?fmtDate(inv.date):'',due:inv.due?fmtDate(inv.due):'',
+  date:inv.date?fmtDate(inv.date):'',due:inv.deductSettlement?'On settlement':(inv.due?fmtDate(inv.due):''), /* AC-81: deducted from settlement proceeds -> due date reads On settlement */
   client:{name:inv.clientName||'',address:inv.clientAddress||'',email:inv.clientEmail||''},
   matter:m?{number:m.number||'',type:m.type||'',property:m.address||''}:null,
   fees,disb,feeTot:ilSum(fees),disbTot:ilSum(disb),subtotal:r.subtotal,gst:r.gst,total:r.total,
@@ -10585,7 +10585,7 @@ function ilTotalsHtml(d){
  ${d.paid?`<tr class="il-paid"><td>Paid${d.paidDate?' '+esc(fmtDate(d.paidDate)):''}</td><td class="il-n">Thank you</td></tr>`:''}
  </tbody></table>`;
 }
-const IL_DEDUCT_NOTE='Payment will be deducted from settlement proceeds.';
+const IL_DEDUCT_NOTE='To be deducted from settlement proceeds.'; /* AC-81: box heading already says Payment, so the note does not repeat it */
 function ilPayLines(d){const a=d.acct;return [a.name&&['Account name',a.name],a.bsb&&['BSB',a.bsb],a.number&&['Account number',a.number]].filter(Boolean);}
 function ilBottomHtml(d){
  let pay;
