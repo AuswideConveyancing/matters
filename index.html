@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="awmm-version" content="2.10.37-pwa">
+<meta name="awmm-version" content="2.10.38-pwa">
 <meta name="theme-color" content="#14284b">
 <meta name="application-name" content="Auswide Matter Manager">
 <meta name="mobile-web-app-capable" content="yes">
@@ -190,6 +190,11 @@ body.panel-open main,body.panel-open .banner,body.panel-open .topbar{margin-righ
 .pa.memo table.kv td{font-size:12.5pt}
 nav a{white-space:nowrap}
 body.panel-open #btnExport,body.panel-open #btnImport{display:none}
+body.panel-open #btnDriveBackup{display:none}
+#btnDriveBackup{white-space:nowrap}
+.dbk-ok{border:1px solid #b7d7bf;background:#f1f8f3;border-radius:6px;padding:10px 12px;margin:8px 0}
+.dbk-ok table td{padding:3px 8px 3px 0;vertical-align:top}
+.dbk-warn{border:1px solid #e6c98a;background:#fff8e6;border-radius:6px;padding:8px 12px;margin:8px 0}
 #btnImport{display:none}
 .brand .blogo{height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:4px;padding:2px 4px}
 .companysel{display:block;margin-top:1px;padding:3px 6px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border-radius:4px;border:1px solid #c7d0dd;background:#fff;color:var(--navy);max-width:230px}
@@ -259,10 +264,10 @@ html.standalone body{overscroll-behavior-y:none}
  .quick .qgo{display:inline-block;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;padding:0 14px;font:inherit;cursor:pointer;min-height:40px}
  .quick input{font-size:16px;min-height:40px}
  .hbtns{display:contents}
- #panelBtn,#btnExport,.syncbadge{display:none}
- body.nav-open #panelBtn,body.nav-open #btnExport{display:inline-flex;order:5;flex:1 1 45%;justify-content:center;align-items:center}
+ #panelBtn,#btnExport,#btnDriveBackup,.syncbadge{display:none}
+ body.nav-open #panelBtn,body.nav-open #btnExport,body.nav-open #btnDriveBackup{display:inline-flex;order:5;flex:1 1 45%;justify-content:center;align-items:center}
  body.nav-open .syncbadge{display:inline-flex;order:6;flex:1 1 100%;min-height:44px;align-items:center;justify-content:center;white-space:normal;text-align:center}
- body.panel-open #btnExport{display:none}
+ body.panel-open #btnExport,body.panel-open #btnDriveBackup{display:none}
  /* ---- page ---- */
  main{padding:14px calc(12px + env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
  .banner{padding:8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
@@ -1503,7 +1508,7 @@ tr.pin-row > td:first-child{box-shadow:inset 3px 0 0 #f0c35c}
   <a href="#/settings" data-nav="settings"><svg class="ni" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span class="nl">Settings</span></a>
  </nav>
  <button class="menubtn" id="menuBtn" data-act="toggleMenu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span aria-hidden="true">☰</span> Menu</button>
- <div class="hbtns"><span class="syncbadge" id="syncBadge" data-act="syncNow"></span><button class="btn sm sec" id="panelBtn" data-act="togglePanel">Notes &amp; tasks</button><button class="btn sec sm" data-act="export" id="btnExport">Export backup</button><button class="btn sec sm" data-act="import" id="btnImport">Import backup</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+ <div class="hbtns"><span class="syncbadge" id="syncBadge" data-act="syncNow"></span><button class="btn sm sec" id="panelBtn" data-act="togglePanel">Notes &amp; tasks</button><button class="btn sec sm" data-act="export" id="btnExport">Export backup</button><button class="btn sec sm" data-act="driveBackup" id="btnDriveBackup" title="Save a dated backup straight into a folder on your drive">Back up to drive</button><button class="btn sec sm" data-act="import" id="btnImport">Import backup</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
 </header>
 <div id="backupBanner" class="banner no-print"></div>
 <div id="installBanner" class="banner no-print" hidden></div>
@@ -8383,9 +8388,9 @@ ${conveyancerContactsCard()}
  <div class="card"><h2>Backup</h2>
  <p>${state.mode==='local'?'Export a backup at least weekly. Save it somewhere that is itself backed up (for example OneDrive).':'Shared data is kept in SharePoint with version history. An export is still a useful extra copy.'}</p>
  <p>Last backup from this browser: <b>${s.lastBackup?fmtStamp(s.lastBackup):'never'}</b> · ${state.matters.length} matter(s), ${state.contacts.length} contact(s), ${state.precedents.length} precedent(s), ${state.tasks.length} task(s), ${state.memos.length} phone message(s).</p>
- <div class="row"><button class="btn" data-act="export">Export backup (JSON)</button>${state.mode==='local'?'<button class="btn sec" data-act="import">Import backup…</button>':''}</div>
+ <div class="row"><button class="btn" data-act="driveBackup" id="btnDriveBackupSettings">Back up to drive…</button><button class="btn sec" data-act="export">Export backup (JSON)</button>${state.mode==='local'?'<button class="btn sec" data-act="import">Import backup…</button>':''}</div>
  ${state.mode==='local'?'<p class="hint">Importing a backup in local mode <b>replaces</b> all data currently in this browser.</p>':''}
- <p class="hint" id="persistInfo"></p></div>
+ <p class="hint">"Back up to drive" saves the same backup file straight into a folder you choose, for example on a USB drive. In Chrome or Edge it can remember that folder, so next time it is one click.</p><p class="hint" id="driveBackupInfo"></p><p class="hint" id="persistInfo"></p></div>
  <div class="card"><h2>NSW public and bank holidays used for business days</h2>
  <p class="hint">Built in: 2026 and 2027 (source: NSW Government public holidays list). Add later years, or any additional statewide holiday that is declared, below.</p>
  <table><thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th></th></tr></thead><tbody>
@@ -8401,6 +8406,7 @@ ${conveyancerContactsCard()}
  ${state.mode==='local'?'<div class="card"><h2 style="color:var(--red)">Delete all data</h2><p class="hint">Permanently removes every matter, contact, precedent and setting from this browser. Export a backup first.</p><button class="btn danger" data-act="wipe">Delete all data…</button></div>':''}`;
  const lm=$('#localMe');if(lm)lm.addEventListener('change',()=>{const p=staffList().find(x=>x.email===lm.value);if(p){state.me={name:p.name,email:p.email};LS.set('localMe',state.me);toast('You are now '+p.name);updateBadges();renderPanel();}});
  if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{const el=$('#persistInfo');if(el&&state.mode==='local')el.textContent=p?'Browser storage is marked persistent.':'Browser storage is not marked persistent. Edge may clear it if the disk is very full – another reason to back up.';});
+ if(typeof dbkSettingsInfo==='function')dbkSettingsInfo();
 }
 function readCloudForm(){return {clientId:$('#cfgClient').value.trim(),tenantId:$('#cfgTenant').value.trim(),siteUrl:$('#cfgSite').value.trim().replace(/\/$/,''),library:$('#cfgLib').value.trim()||'Documents',rootFolder:$('#cfgRoot').value.trim()||'MatterManager'};}
 async function useCloud(){
@@ -8419,6 +8425,184 @@ async function exportBackup(){
  downloadBlob(blob,'Matter-Manager-backup-'+(state.mode==='local'?'all-companies':companyPrefix(activeCompany()))+'-'+todayISO()+'.json');
  state.settings.lastBackup=now;if(state.mode==='local'){await saveSettings();}updateBanner();if(current.view==='settings')viewSettings();
  toast('Backup downloaded – keep the file somewhere safe');
+}
+
+/* ================= 2.10.38 preview: Back up to drive =================
+   Saves the same backup file that "Export backup" makes straight into a folder Nicole chooses
+   (for example a folder on a USB drive), using the browser's folder picker (Chrome / Edge).
+   The chosen folder can be remembered in this browser so the next backup is one click.
+   Falls back to the save-file picker, then to a normal download, when the folder picker is missing. */
+const DBK_DB='auswide-mm-drive-backup', DBK_STORE='handles', DBK_KEY='folder';
+function dbkOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(DBK_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DBK_STORE))r.result.createObjectStore(DBK_STORE);};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function dbkGetHandle(){try{const db=await dbkOpen();return await new Promise(res=>{const t=db.transaction(DBK_STORE,'readonly');const q=t.objectStore(DBK_STORE).get(DBK_KEY);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);});}catch(e){return null;}}
+async function dbkSetHandle(h){try{const db=await dbkOpen();await new Promise((res,rej)=>{const t=db.transaction(DBK_STORE,'readwrite');if(h)t.objectStore(DBK_STORE).put(h,DBK_KEY);else t.objectStore(DBK_STORE).delete(DBK_KEY);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});return true;}catch(e){return false;}}
+function dbkStamp(ts){
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:SYD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts));
+ const g=t=>(p.find(x=>x.type===t)||{}).value||'';
+ return g('year')+'-'+g('month')+'-'+g('day')+'-'+g('hour')+g('minute');
+}
+function dbkSize(n){if(n<1024)return n+' bytes';if(n<1024*1024)return (n/1024).toFixed(1)+' KB';return (n/1024/1024).toFixed(2)+' MB';}
+function dbkPlural(n,one,many){return n+' '+(n===1?one:(many||one+'s'));}
+/* same contents as Export backup (exportBackup), built here so the existing button is left exactly as it is */
+async function dbkBuildBackup(){
+ const now=Date.now();
+ const data={app:APP_ID,schema:2,firm:FIRM.name,mode:state.mode,exportedAt:new Date(now).toISOString(),exportedAtSydney:fmtStamp(now),exportedBy:state.me.name,settings:Object.assign({},state.settings,{lastBackup:now})};
+ for(const k of KINDS)data[k]=state.mode==='local'?await LocalStore.allRecords(k):state[k];data.company=state.mode==='local'?'all':state.company;
+ if(state.mode==='local'){data.files=[];for(const f of await LocalStore.allFiles()){data.files.push({path:f.path,type:f.type,b64:await blobToB64(f.blob)});}}
+ const text=JSON.stringify(data,null,1);
+ return {now,data,text,name:'Auswide-Matter-Manager-Backup-'+dbkStamp(now)+'.json'};
+}
+async function dbkMarkBackedUp(now){
+ state.settings.lastBackup=now;
+ if(state.mode==='local'){try{await saveSettings();}catch(e){}}
+ updateBanner();if(current.view==='settings')viewSettings();
+}
+function dbkCounts(data){
+ const c={};
+ KINDS.forEach(k=>c[k]=(data[k]||[]).length);
+ let inv=0,notes=0,docs=0;
+ (data.matters||[]).forEach(m=>{inv+=(m.invoices||[]).length;notes+=(m.fileNotes||[]).length;docs+=(m.documents||[]).length;});
+ c.invoices=inv;c.fileNotes=notes;c.documents=docs;c.files=(data.files||[]).length;
+ return c;
+}
+function dbkSummaryRows(r){
+ const c=r.counts;
+ const rows=[['File',esc(r.name)]];
+ if(r.folder)rows.push(['Folder',esc(r.folder)+(r.remembered?' <span class="hint">(remembered for next time)</span>':'')]);
+ rows.push(['Size',esc(dbkSize(r.size))]);
+ rows.push(['Date and time',esc(fmtStamp(r.now))]);
+ rows.push(['Backed up',esc([dbkPlural(c.matters,'matter'),dbkPlural(c.contacts,'contact'),dbkPlural(c.precedents,'precedent'),dbkPlural(c.tasks,'task'),dbkPlural(c.qnotes,'note'),dbkPlural(c.memos,'phone message'),dbkPlural(c.invoices,'invoice'),dbkPlural(c.fileNotes,'file note')].join(', '))+(state.mode==='local'&&r.data.files?', and '+dbkPlural(c.files,'stored file'):'')]);
+ return '<table>'+rows.map(x=>'<tr><td class="hint">'+x[0]+'</td><td><b>'+x[1]+'</b></td></tr>').join('')+'</table>';
+}
+function dbkModeNote(r){
+ if(state.mode==='cloud')return '<div class="dbk-warn">You are in shared mode. The backup holds the records for <b>'+esc(companyLabel(activeCompany()))+'</b> (matters, contacts, precedents, tasks, notes, phone messages, invoices and settings). Documents and precedent Word files kept in SharePoint are <b>not</b> inside this file. They stay in Microsoft 365, which keeps its own version history.'+(r.data.company&&r.data.company!=='all'?' If you have more than one company, back up each company while it is open.':'')+'</div>';
+ return '<div class="dbk-warn">This backup includes every company, the settings, and the documents and precedent files stored in this browser ('+dbkPlural(r.counts.files,'file')+').</div>';
+}
+function dbkShowResult(r){
+ const t=$('#toast');if(t){clearTimeout(toast._t);t.classList.remove('show');}
+ let title,body;
+ if(r.method==='download'){
+  title='Backup downloaded';
+  body='<div class="dbk-ok"><b>'+esc(r.name)+'</b> was downloaded to your Downloads folder ('+esc(dbkSize(r.size))+').</div>'
+   +'<p>This browser cannot save straight to a drive. Please open your Downloads folder and copy <b>'+esc(r.name)+'</b> to your drive.</p>';
+ }else{
+  title='Backup saved to your drive';
+  body='<div class="dbk-ok"><b>&#10003; Backup saved'+(r.folder?' in folder &ldquo;'+esc(r.folder)+'&rdquo;':'')+'.</b> The file was checked after saving and is complete.</div>';
+ }
+ body+=dbkSummaryRows(r)+dbkModeNote(r);
+ if(r.method==='save')body+='<p class="hint">This browser lets you choose where to save, but cannot remember the folder, so you will choose it again next time.</p>';
+ body+='<div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" id="dbkClose">Close</button></div>';
+ $('#modal').innerHTML='<h2 id="dbkTitle">'+title+'</h2><div id="driveBackupResult">'+body+'</div>';
+ $('#modalWrap').hidden=false;
+ $('#dbkClose').onclick=()=>closeModal();
+}
+function dbkShowError(msg){
+ const t=$('#toast');if(t){clearTimeout(toast._t);t.classList.remove('show');}
+ $('#modal').innerHTML='<h2>Backup not saved</h2><div class="dbk-warn" id="driveBackupError">'+esc(msg)+'</div><p>Nothing was recorded as a backup. You can try again, or use <b>Export backup</b>.</p><div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" id="dbkClose">Close</button></div>';
+ $('#modalWrap').hidden=false;$('#dbkClose').onclick=()=>closeModal();
+}
+async function dbkVerifyFile(fh,text){
+ const f=await fh.getFile();
+ if(f.size!==new Blob([text]).size)throw new Error('The saved file is a different size from the backup ('+f.size+' vs '+new Blob([text]).size+' bytes).');
+ const back=await f.text();
+ let d;try{d=JSON.parse(back);}catch(e){throw new Error('The saved file could not be read back.');}
+ if(d.app!==APP_ID||!Array.isArray(d.matters))throw new Error('The saved file is not a complete backup.');
+ return f.size;
+}
+async function dbkWriteToDir(dir,b){
+ const fh=await dir.getFileHandle(b.name,{create:true});
+ const w=await fh.createWritable();
+ try{await w.write(new Blob([b.text],{type:'application/json'}));}finally{await w.close();}
+ return await dbkVerifyFile(fh,b.text);
+}
+async function dbkPerm(h,ask){
+ if(!h||typeof h.queryPermission!=='function')return 'granted';
+ let p=await h.queryPermission({mode:'readwrite'});
+ if(p!=='granted'&&ask&&typeof h.requestPermission==='function')p=await h.requestPermission({mode:'readwrite'});
+ return p;
+}
+let dbkBusy=false;
+async function driveBackupStart(){
+ if(dbkBusy)return;
+ if(typeof window.showDirectoryPicker==='function'){
+  const saved=await dbkGetHandle();
+  if(saved){dbkAskRemembered(saved);return;}
+  let dir;
+  try{dir=await window.showDirectoryPicker({mode:'readwrite',id:'auswide-mm-backup'});}
+  catch(e){if(e&&e.name==='AbortError')return;dbkShowError('The folder could not be opened. '+(e&&e.message||''));return;}
+  await dbkRunDir(dir,true);
+  return;
+ }
+ if(typeof window.showSaveFilePicker==='function'){await dbkRunSavePicker();return;}
+ await dbkRunDownload();
+}
+function dbkAskRemembered(saved){
+ const nm=saved.name||'your drive folder';
+ $('#modal').innerHTML='<h2>Back up to drive</h2><p>Last time you backed up to the folder <b>&ldquo;'+esc(nm)+'&rdquo;</b>.</p>'
+  +'<div class="row" style="margin-top:14px"><button class="btn" id="dbkSame">Back up to &ldquo;'+esc(nm)+'&rdquo;</button><button class="btn sec" id="dbkOther">Choose another drive/folder…</button><span class="spacer"></span><button class="btn sec" id="dbkCancel">Cancel</button></div>'
+  +'<p class="hint" style="margin-top:10px">Make sure your drive is plugged in. If the folder cannot be opened, you can choose it again.</p>';
+ $('#modalWrap').hidden=false;
+ $('#dbkCancel').onclick=()=>closeModal();
+ $('#dbkSame').onclick=async()=>{
+  closeModal();
+  let p='denied';try{p=await dbkPerm(saved,true);}catch(e){if(e&&e.name==='AbortError')return;}
+  if(p!=='granted'){dbkShowError('Matter Manager was not allowed to use the folder “'+nm+'”. Click Back up to drive again and choose the folder.');return;}
+  await dbkRunDir(saved,false);
+ };
+ $('#dbkOther').onclick=async()=>{
+  closeModal();
+  let dir;
+  try{dir=await window.showDirectoryPicker({mode:'readwrite',id:'auswide-mm-backup'});}
+  catch(e){if(e&&e.name==='AbortError')return;dbkShowError('The folder could not be opened. '+(e&&e.message||''));return;}
+  await dbkRunDir(dir,true);
+ };
+}
+async function dbkRunDir(dir,remember){
+ dbkBusy=true;toast('Saving backup…');
+ try{
+  let p='granted';try{p=await dbkPerm(dir,true);}catch(e){}
+  if(p!=='granted'){dbkShowError('Matter Manager was not allowed to save into that folder.');return;}
+  const b=await dbkBuildBackup();
+  let size;
+  try{size=await dbkWriteToDir(dir,b);}
+  catch(e){
+   if(remember===false){await dbkSetHandle(null);}
+   dbkShowError('The backup could not be saved into “'+(dir.name||'that folder')+'”. '+(e&&e.name==='NotFoundError'?'Is the drive plugged in? ':'')+(e&&e.message||''));return;}
+  let remembered=false;
+  if(remember)remembered=await dbkSetHandle(dir);else remembered=true;
+  await dbkMarkBackedUp(b.now);
+  dbkShowResult({method:'dir',name:b.name,folder:dir.name||'',size,now:b.now,data:b.data,counts:dbkCounts(b.data),remembered});
+ }catch(e){dbkShowError('The backup could not be made. '+(e&&e.message||''));}
+ finally{dbkBusy=false;}
+}
+async function dbkRunSavePicker(){
+ let fh;
+ try{fh=await window.showSaveFilePicker({suggestedName:'Auswide-Matter-Manager-Backup-'+dbkStamp(Date.now())+'.json',id:'auswide-mm-backup',types:[{description:'Matter Manager backup',accept:{'application/json':['.json']}}]});}
+ catch(e){if(e&&e.name==='AbortError')return;await dbkRunDownload();return;}
+ dbkBusy=true;
+ try{
+  const b=await dbkBuildBackup();
+  const w=await fh.createWritable();
+  try{await w.write(new Blob([b.text],{type:'application/json'}));}finally{await w.close();}
+  const size=await dbkVerifyFile(fh,b.text);
+  await dbkMarkBackedUp(b.now);
+  dbkShowResult({method:'save',name:fh.name||b.name,folder:'',size,now:b.now,data:b.data,counts:dbkCounts(b.data)});
+ }catch(e){dbkShowError('The backup could not be saved. '+(e&&e.message||''));}
+ finally{dbkBusy=false;}
+}
+async function dbkRunDownload(){
+ try{
+  const b=await dbkBuildBackup();
+  downloadBlob(new Blob([b.text],{type:'application/json'}),b.name);
+  await dbkMarkBackedUp(b.now);
+  dbkShowResult({method:'download',name:b.name,folder:'',size:new Blob([b.text]).size,now:b.now,data:b.data,counts:dbkCounts(b.data)});
+ }catch(e){dbkShowError('The backup could not be made. '+(e&&e.message||''));}
+}
+async function dbkSettingsInfo(){
+ const el=$('#driveBackupInfo');if(!el)return;
+ if(typeof window.showDirectoryPicker!=='function'){el.textContent=typeof window.showSaveFilePicker==='function'?'This browser will ask where to save the backup file.':'This browser will download the backup file; then copy it to your drive.';return;}
+ const h=await dbkGetHandle();
+ el.textContent=h?'Remembered drive folder: “'+(h.name||'')+'”.':'No drive folder remembered yet. You will be asked to choose one.';
 }
 async function importBackup(file){
  let data;try{data=JSON.parse(await file.text());}catch(e){alert('That file is not a valid backup (could not read JSON).');return;}
@@ -19335,6 +19519,7 @@ const actions={
  newMatter:()=>go('#/matter/new'),
  demo:()=>loadDemo(),
  export:()=>exportBackup(),
+ driveBackup:()=>driveBackupStart(),
  import:()=>$('#importFile').click(),
  tab:el=>{activeTab=el.dataset.tab;$$('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));renderTab();},
  saveMatter:()=>saveDraft(),
@@ -19940,6 +20125,304 @@ function psLibLayout(){
   if(typeof PS_EARLIER!=='undefined')PS_EARLIER.forEach(e=>{if(!e[1]&&map[e[0]])e[1]=map[e[0]];});
  }catch(e){}
 })();
+
+/* ================= 2.10.38-pwa: Revenue NSW fillable duty forms folder =================
+   Built-in read-only precedent folder ("Revenue NSW") backed by static official PDFs in forms/revenue-nsw/.
+   Kept in memory only (never written to SharePoint or IndexedDB, never overwrites user precedents).
+   Checked every 2 months against revenue.nsw.gov.au (last checked: 2026-12-19). */
+(function(){
+ const REV_FOLDER='Revenue NSW';
+ const REV_CHECKED='2026-12-19';
+ const REV_CHECKED_DISP='19 Dec 2026';
+ const REV_ORDER=["First Home Buyers", "Exemptions & Concessions", "Declarations", "Refunds & Reassessments", "Corporate, Trusts & Landholder", "Other Duty & EDR"];
+ const REV_FORMS=[{"code": "ODA 066", "title": "First Home – New Home Exemption or Concession from Duty – Application Form & Lodgement Guide", "category": "First Home Buyers", "group": "First Home Buyers", "file": "ODA066-First-Home-New-Home-Exemption-Concession.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/fhog/ODA066.pdf", "pages": 11, "fillable": true, "fields": 169, "rev": "August 2022", "kb": 827, "otp": false, "note": "Previous scheme: agreements 1 January 2012 to 30 June 2017."}, {"code": "ODA 066A", "title": "First Home Buyers Assistance Scheme – Application Form & Lodgement Guide (1 July 2017 to 30 June 2023)", "category": "First Home Buyers", "group": "First Home Buyers", "file": "ODA066A-First-Home-Buyers-Assistance-Scheme-2017-2023.pdf", "url": "https://www.revenue.nsw.gov.au/__data/assets/pdf_file/0007/895354/ODA066A.pdf", "pages": 11, "fillable": true, "fields": 165, "rev": "July 2023", "kb": 794, "otp": false, "note": "Earlier version: transactions 1 July 2017 to 30 June 2023."}, {"code": "ODA 066B", "title": "First Home Buyers Assistance Scheme – Application Form & Lodgement Guide (on or after 1 July 2023)", "category": "First Home Buyers", "group": "First Home Buyers", "file": "ODA066B-First-Home-Buyers-Assistance-Scheme.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/fhog/ODA066B.pdf", "pages": 11, "fillable": true, "fields": 165, "rev": "July 2023", "kb": 795, "otp": false, "note": ""}, {"code": "ODA 072A", "title": "Application for NSW New Home Grant (1 July 2014 to 30 June 2017) (previous scheme)", "category": "First Home Buyers", "group": "First Home Buyers", "file": "ODA072A-NSW-New-Home-Grant-2014-2017.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda072a.pdf", "pages": 6, "fillable": true, "fields": 94, "rev": "March 2023", "kb": 744, "otp": false, "note": "Previous scheme: NSW New Home Grant 1 July 2014 to 30 June 2017."}, {"code": "ODA 083", "title": "First Home Buyer Choice – Property Tax Application Form & Lodgement Guide (previous scheme)", "category": "First Home Buyers", "group": "First Home Buyers", "file": "ODA083-First-Home-Buyer-Choice-Property-Tax.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/fhbc/oda083.pdf", "pages": 14, "fillable": true, "fields": 184, "rev": "July 2023", "kb": 1063, "otp": false, "note": "Previous scheme: First Home Buyer Choice closed to new purchases from 1 July 2023."}, {"code": "OFH 001", "title": "First Home Owner Grant (New Homes) – Application Form & Lodgement Guide (1 July 2017 to 30 June 2023)", "category": "First Home Buyers", "group": "First Home Buyers", "file": "OFH001-First-Home-Owner-Grant-New-Homes-2017-2023.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/fhog/OFH001.pdf", "pages": 21, "fillable": true, "fields": 248, "rev": "July 2023", "kb": 1131, "otp": false, "note": "Earlier version: transactions 1 July 2017 to 30 June 2023."}, {"code": "OFH 002", "title": "First Home Owner Grant (New Homes) – Application Form & Lodgement Guide (on or after 1 July 2023)", "category": "First Home Buyers", "group": "First Home Buyers", "file": "OFH002-First-Home-Owner-Grant-New-Homes.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/fhog/OFH002.pdf", "pages": 21, "fillable": false, "fields": 0, "rev": "July 2023", "kb": 1057, "otp": false, "note": ""}, {"code": "ODA 006", "title": "Application for Exemption from Duty – Non-Profit Organisations", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA006-Exemption-Non-Profit-Organisations.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda006.pdf", "pages": 2, "fillable": true, "fields": 31, "rev": "August 2025", "kb": 604, "otp": false, "note": ""}, {"code": "ODA 022", "title": "Exemption from Duty – Department of Housing or Aboriginal Housing Office Tenants", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA022-Exemption-Housing-Tenants.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda022.pdf", "pages": 2, "fillable": true, "fields": 22, "rev": "July 2023", "kb": 578, "otp": false, "note": ""}, {"code": "ODA 023", "title": "Declaration by Licensed Home Builders Purchasing Vacant Land", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA023-Declaration-Licensed-Home-Builders-Vacant-Land.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda023.pdf", "pages": 2, "fillable": true, "fields": 28, "rev": "June 2020", "kb": 235, "otp": false, "note": ""}, {"code": "ODA 024", "title": "Application for Exemption from / Reduction in Duty for Certain Transfers", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA024-Exemption-Reduction-Certain-Transfers.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda024.pdf", "pages": 4, "fillable": true, "fields": 33, "rev": "March 2023", "kb": 624, "otp": false, "note": ""}, {"code": "ODA 048", "title": "Application for Exemption – Charitable and Benevolent Bodies", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA048-Exemption-Charitable-Benevolent-Bodies.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda048.pdf", "pages": 5, "fillable": true, "fields": 48, "rev": "June 2020", "kb": 261, "otp": false, "note": ""}, {"code": "ODA 067", "title": "Exemption from Duty – Transfers Between Married Couples and De Facto Partners", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA067-Exemption-Married-De-Facto-Transfers.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda067.pdf", "pages": 3, "fillable": true, "fields": 35, "rev": "June 2020", "kb": 264, "otp": false, "note": ""}, {"code": "ODA 068", "title": "Concession from Duty – Transfers Between Married Couples and De Facto Partners", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA068-Concession-Married-De-Facto-Transfers.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda068.pdf", "pages": 3, "fillable": true, "fields": 35, "rev": "June 2020", "kb": 247, "otp": false, "note": ""}, {"code": "ODA 069", "title": "Application for Exemption or Refund – Break-up of a Marriage or De Facto Relationship", "category": "Family Law & Break-ups", "group": "Exemptions & Concessions", "file": "ODA069-Exemption-Refund-Marriage-De-Facto-Breakup.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda069.pdf", "pages": 5, "fillable": true, "fields": 64, "rev": "March 2025", "kb": 250, "otp": false, "note": ""}, {"code": "ODA 070", "title": "Application for Exemption or Refund – Break-up of a Domestic Relationship", "category": "Family Law & Break-ups", "group": "Exemptions & Concessions", "file": "ODA070-Exemption-Refund-Domestic-Relationship-Breakup.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda070.pdf", "pages": 3, "fillable": true, "fields": 37, "rev": "March 2025", "kb": 262, "otp": false, "note": ""}, {"code": "ODA 071", "title": "Application for Exemption – Transfer of Primary Production Land Between Family Members", "category": "Exemptions & Concessions", "group": "Exemptions & Concessions", "file": "ODA071-Exemption-Primary-Production-Family-Transfer.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda071.pdf", "pages": 5, "fillable": true, "fields": 25, "rev": "December 2026", "kb": 189, "otp": false, "note": ""}, {"code": "ODA 017", "title": "Declaration – Contract for Sale of Land (GST Special Condition)", "category": "Declarations", "group": "Declarations", "file": "ODA017-Declaration-Contract-GST-Special-Condition.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda017.pdf", "pages": 2, "fillable": true, "fields": 18, "rev": "June 2020", "kb": 232, "otp": false, "note": ""}, {"code": "ODA 019", "title": "Replica Instruments", "category": "Declarations", "group": "Declarations", "file": "ODA019-Replica-Instruments.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda019.pdf", "pages": 2, "fillable": true, "fields": 12, "rev": "January 2024", "kb": 590, "otp": false, "note": ""}, {"code": "ODA 020", "title": "Declaration for Urgent Stamping of Transfers and Assignments of Leases", "category": "Declarations", "group": "Declarations", "file": "ODA020-Urgent-Stamping-Transfers-Leases.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda020.pdf", "pages": 2, "fillable": true, "fields": 17, "rev": "June 2020", "kb": 244, "otp": false, "note": ""}, {"code": "ODA 076EN", "title": "Purchaser / Transferee Declaration – Explanatory Notes", "category": "Guides & Notes", "group": "Declarations", "file": "ODA076EN-Purchaser-Transferee-Declaration-Explanatory-Notes.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda076en.pdf", "pages": 6, "fillable": false, "fields": 0, "rev": "September 2026", "kb": 159, "otp": true, "note": "Explains the off-the-plan definition and s 49A Duties Act 1997."}, {"code": "ODA 076I", "title": "Purchaser / Transferee Declaration – Individual", "category": "Declarations", "group": "Declarations", "file": "ODA076I-Purchaser-Transferee-Declaration-Individual.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda076i.pdf", "pages": 4, "fillable": true, "fields": 67, "rev": "May 2026", "kb": 223, "otp": true, "note": "Off the plan: the off-the-plan deferral is claimed on this form (question 6.1 'Is this sale an off the plan purchase?' and 6.3 residence requirement). Revenue NSW publishes no separate off-the-plan form."}, {"code": "ODA 076NI", "title": "Purchaser / Transferee Declaration – Non-Individual", "category": "Declarations", "group": "Declarations", "file": "ODA076NI-Purchaser-Transferee-Declaration-Non-Individual.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda076ni.pdf", "pages": 4, "fillable": true, "fields": 74, "rev": "May 2026", "kb": 213, "otp": false, "note": ""}, {"code": "ODA 081", "title": "Declaration for the Grant of an Option", "category": "Options & Beneficial Ownership", "group": "Declarations", "file": "ODA081-Declaration-Grant-of-Option.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda081.pdf", "pages": 3, "fillable": true, "fields": 54, "rev": "May 2026", "kb": 181, "otp": false, "note": ""}, {"code": "ODA 082", "title": "Change in Beneficial Ownership Declaration", "category": "Options & Beneficial Ownership", "group": "Declarations", "file": "ODA082-Change-in-Beneficial-Ownership-Declaration.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda082.pdf", "pages": 3, "fillable": true, "fields": 53, "rev": "May 2026", "kb": 192, "otp": false, "note": ""}, {"code": "OSD 046", "title": "Statement for Dutiable Transaction Not Effected by a Written Instrument", "category": "Declarations", "group": "Declarations", "file": "OSD046-Dutiable-Transaction-No-Written-Instrument.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/osd046.pdf", "pages": 3, "fillable": true, "fields": 44, "rev": "August 2023", "kb": 662, "otp": false, "note": ""}, {"code": "ODA 015", "title": "Application for Reassessment and Refund – Cancelled Agreements for Sale or Transfer", "category": "Cancellations & Reassessments", "group": "Refunds & Reassessments", "file": "ODA015-Reassessment-Refund-Cancelled-Agreements.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda015.pdf", "pages": 3, "fillable": true, "fields": 26, "rev": "November 2023", "kb": 630, "otp": false, "note": ""}, {"code": "ODA 018", "title": "Application for Reassessment – Failed Instruments", "category": "Cancellations & Reassessments", "group": "Refunds & Reassessments", "file": "ODA018-Reassessment-Failed-Instruments.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda018.pdf", "pages": 2, "fillable": true, "fields": 39, "rev": "June 2020", "kb": 245, "otp": false, "note": ""}, {"code": "ODA 032", "title": "Application for Reassessment and Refund – Cancelled Transfers of Dutiable Property", "category": "Cancellations & Reassessments", "group": "Refunds & Reassessments", "file": "ODA032-Reassessment-Refund-Cancelled-Transfers.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda032.pdf", "pages": 3, "fillable": true, "fields": 34, "rev": "June 2020", "kb": 250, "otp": false, "note": ""}, {"code": "ODA 028A", "title": "Application for Exemption – Corporate Reconstructions", "category": "Corporate & Trusts", "group": "Corporate, Trusts & Landholder", "file": "ODA028A-Exemption-Corporate-Reconstructions.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda028a.pdf", "pages": 5, "fillable": true, "fields": 75, "rev": "February 2024", "kb": 681, "otp": false, "note": ""}, {"code": "ODA 028A POST", "title": "Application for Concessional Duty – Corporate Reconstruction (post)", "category": "Corporate & Trusts", "group": "Corporate, Trusts & Landholder", "file": "ODA028A-POST-Concessional-Corporate-Reconstruction.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda028a_post.pdf", "pages": 5, "fillable": true, "fields": 78, "rev": "June 2025", "kb": 255, "otp": false, "note": ""}, {"code": "ODA 028A PRE", "title": "Application for Concessional Duty – Corporate Reconstruction (pre)", "category": "Corporate & Trusts", "group": "Corporate, Trusts & Landholder", "file": "ODA028A-PRE-Concessional-Corporate-Reconstruction.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda028a_pre.pdf", "pages": 5, "fillable": true, "fields": 76, "rev": "June 2025", "kb": 260, "otp": false, "note": ""}, {"code": "ODA 028B", "title": "Application for Exemption – Corporate Consolidation Transactions", "category": "Corporate & Trusts", "group": "Corporate, Trusts & Landholder", "file": "ODA028B-Exemption-Corporate-Consolidation.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda028b.pdf", "pages": 4, "fillable": true, "fields": 63, "rev": "February 2024", "kb": 700, "otp": false, "note": ""}, {"code": "ODA 028B POST", "title": "Application for Concessional Duty – Corporate Consolidation (post)", "category": "Corporate & Trusts", "group": "Corporate, Trusts & Landholder", "file": "ODA028B-POST-Concessional-Corporate-Consolidation.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda028b_post.pdf", "pages": 4, "fillable": true, "fields": 70, "rev": "June 2025", "kb": 203, "otp": false, "note": ""}, {"code": "ODA 028B PRE", "title": "Application for Concessional Duty – Corporate Consolidation (pre)", "category": "Corporate & Trusts", "group": "Corporate, Trusts & Landholder", "file": "ODA028B-PRE-Concessional-Corporate-Consolidation.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda028b_pre.pdf", "pages": 3, "fillable": true, "fields": 64, "rev": "May 2025", "kb": 197, "otp": false, "note": ""}, {"code": "ODA 043A", "title": "Acquisition Statement – Interest in a Private Landholder", "category": "Landholder Duty", "group": "Corporate, Trusts & Landholder", "file": "ODA043A-Acquisition-Statement-Private-Landholder.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda043a.pdf", "pages": 14, "fillable": true, "fields": 205, "rev": "June 2025", "kb": 408, "otp": false, "note": ""}, {"code": "ODA 043B", "title": "Acquisition Statement – Acquisition of an Interest in a Public Landholder", "category": "Landholder Duty", "group": "Corporate, Trusts & Landholder", "file": "ODA043B-Acquisition-Statement-Public-Landholder.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda043b.pdf", "pages": 7, "fillable": true, "fields": 117, "rev": "June 2025", "kb": 259, "otp": false, "note": ""}, {"code": "ODA 043C", "title": "Acquisition Statement – Acquisition of an Interest in a Primary Producer", "category": "Landholder Duty", "group": "Corporate, Trusts & Landholder", "file": "ODA043C-Acquisition-Statement-Primary-Producer.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda043c.pdf", "pages": 15, "fillable": true, "fields": 254, "rev": "June 2025", "kb": 418, "otp": false, "note": ""}, {"code": "ODA 045", "title": "Application for Registration of a Wholesale Unit Trust Scheme or Imminent Wholesale Unit Trust Scheme", "category": "Corporate & Trusts", "group": "Corporate, Trusts & Landholder", "file": "ODA045-Registration-Wholesale-Unit-Trust-Scheme.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda045.pdf", "pages": 5, "fillable": true, "fields": 59, "rev": "December 2024", "kb": 691, "otp": false, "note": ""}, {"code": "ODA 047", "title": "Exempt Acquisition Statement – Acquisition of an Interest in a Landholder", "category": "Landholder Duty", "group": "Corporate, Trusts & Landholder", "file": "ODA047-Exempt-Acquisition-Statement-Landholder.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda047.pdf", "pages": 10, "fillable": true, "fields": 105, "rev": "June 2025", "kb": 298, "otp": false, "note": ""}, {"code": "OSD 049", "title": "Acquisition Statement – Land Use Entitlements by Allotment of Shares or Issue of Units", "category": "Landholder Duty", "group": "Corporate, Trusts & Landholder", "file": "OSD049-Acquisition-Statement-Land-Use-Entitlements.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/osd049.pdf", "pages": 2, "fillable": true, "fields": 20, "rev": "October 2019", "kb": 217, "otp": false, "note": ""}, {"code": "OSD 069", "title": "Statement – Allotment of Shares by Direction", "category": "Landholder Duty", "group": "Corporate, Trusts & Landholder", "file": "OSD069-Statement-Allotment-Shares-by-Direction.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/osd069.pdf", "pages": 2, "fillable": true, "fields": 22, "rev": "June 2020", "kb": 249, "otp": false, "note": ""}, {"code": "OSD 070", "title": "Statement – Entitlements Arising from Capital Reductions or Rights Alterations", "category": "Landholder Duty", "group": "Corporate, Trusts & Landholder", "file": "OSD070-Statement-Capital-Reductions-Rights-Alterations.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/osd070.pdf", "pages": 2, "fillable": true, "fields": 20, "rev": "March 2023", "kb": 581, "otp": false, "note": ""}, {"code": "ODA 031", "title": "Close Your EDR Account", "category": "Other Duty & EDR", "group": "Other Duty & EDR", "file": "ODA031-Close-EDR-Account.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda031.pdf", "pages": 2, "fillable": true, "fields": 27, "rev": "June 2026", "kb": 150, "otp": false, "note": ""}, {"code": "ODA 042", "title": "Electronic Duties Returns (EDR) – Cancellation Request", "category": "Objections & EDR", "group": "Other Duty & EDR", "file": "ODA042-EDR-Cancellation-Request.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda042.pdf", "pages": 2, "fillable": true, "fields": 18, "rev": "June 2020", "kb": 221, "otp": false, "note": ""}, {"code": "ODA 063", "title": "Electronic Duties Returns (EDR) – Acknowledge Receipt of Revenue NSW Accountable Stamps", "category": "Other Duty & EDR", "group": "Other Duty & EDR", "file": "ODA063-EDR-Acknowledge-Receipt-Stamps.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda063.pdf", "pages": 2, "fillable": true, "fields": 23, "rev": "June 2020", "kb": 214, "otp": false, "note": ""}, {"code": "ODA 064", "title": "Electronic Duties Returns (EDR) – Acknowledge Return of Revenue NSW Accountable Stamps", "category": "Other Duty & EDR", "group": "Other Duty & EDR", "file": "ODA064-EDR-Acknowledge-Return-Stamps.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda064.pdf", "pages": 2, "fillable": true, "fields": 21, "rev": "June 2020", "kb": 214, "otp": false, "note": ""}, {"code": "ODA 074", "title": "Electronic Duties Returns – Declaration of Approval Holder", "category": "Other Duty & EDR", "group": "Other Duty & EDR", "file": "ODA074-EDR-Declaration-Approval-Holder.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda074.pdf", "pages": 2, "fillable": true, "fields": 30, "rev": "November 2026", "kb": 147, "otp": false, "note": ""}, {"code": "ODA 080", "title": "Application – Special Tax Arrangement", "category": "Other Duty & EDR", "group": "Other Duty & EDR", "file": "ODA080-Application-Special-Tax-Arrangement.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/oda080.pdf", "pages": 2, "fillable": true, "fields": 18, "rev": "August 2020", "kb": 259, "otp": false, "note": ""}, {"code": "OSR 027A", "title": "Objection to Assessment or Decision – Duties", "category": "Objections & EDR", "group": "Other Duty & EDR", "file": "OSR027A-Objection-to-Assessment-Duties.pdf", "url": "https://www.revenue.nsw.gov.au/help-centre/resources-library/forms/duty/osr027a.pdf", "pages": 3, "fillable": true, "fields": 46, "rev": "August 2020", "kb": 262, "otp": false, "note": ""}];
+
+ function revBase(){
+  return (typeof siteBase==='function'?siteBase():(location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')))+'forms/revenue-nsw/';
+ }
+ function revSlug(code){return 'revnsw-'+String(code||'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
+ function revTs(rev){
+  const t=Date.parse('1 '+String(rev||''));
+  return isNaN(t)?Date.parse(REV_CHECKED+'T12:00:00'):t;
+ }
+ function revBuildRecords(){
+  return REV_FORMS.map(f=>({
+   id:revSlug(f.code),
+   revNsw:true,
+   name:f.title,
+   kind:'pdf',
+   formNo:f.code,
+   folder:REV_FOLDER+'/'+f.group,
+   matterTypes:[],
+   description:f.group+' · '+(f.otp?'Off the plan · ':'')+(f.note?f.note+' · ':'')+(f.fillable?('Fillable PDF ('+f.fields+' fields, '+f.pages+'p)'):(f.code==='ODA 076EN'?'Explanatory notes ('+f.pages+'p)':'Printable PDF ('+f.pages+'p, non-fillable)'))+' · Rev '+f.rev+' · Checked '+REV_CHECKED_DISP,
+   staticFile:f.file,
+   fileName:f.file,
+   sourceUrl:f.url,
+   fillable:!!f.fillable,
+   fieldCount:f.fields||0,
+   pages:f.pages||0,
+   kb:f.kb||0,
+   revCategory:f.category,
+   revGroup:f.group,
+   offThePlan:!!f.otp,
+   revNote:f.note||'',
+   revisionDate:f.rev,
+   checkedAt:REV_CHECKED,
+   createdBy:'Revenue NSW',
+   created:revTs(f.rev),
+   modifiedBy:'Revenue NSW ('+f.rev+')',
+   modifiedAt:revTs(f.rev),
+   fields:[]
+  }));
+ }
+ const REV_RECS=revBuildRecords();
+ const REV_BY_ID=new Map(REV_RECS.map(r=>[r.id,r]));
+
+ function revEnsure(){
+  if(!state||!Array.isArray(state.precedents))return;
+  const byId=new Map(state.precedents.filter(p=>p&&p.revNsw).map(p=>[p.id,p]));
+  for(const r of REV_RECS){
+   const cur=byId.get(r.id);
+   if(!cur)state.precedents.push(r);
+   else if(cur.folder!==r.folder)cur.folder=r.folder;
+  }
+ }
+ revEnsure();
+
+ if(typeof loadAll==='function'){
+  const origLoadAll=loadAll;
+  loadAll=async function(){const res=await origLoadAll.apply(this,arguments);revEnsure();return res;};
+ }
+ if(typeof getRec==='function'){
+  const origGetRec=getRec;
+  getRec=function(kind,id){
+   if(kind==='precedents'&&REV_BY_ID.has(id))return REV_BY_ID.get(id);
+   return origGetRec.apply(this,arguments);
+  };
+ }
+ if(typeof folderPaths==='function'){
+  const origFolderPaths=folderPaths;
+  folderPaths=function(){revEnsure();return origFolderPaths.apply(this,arguments);};
+ }
+ if(typeof precUsable==='function'){
+  const origPrecUsable=precUsable;
+  precUsable=function(p){if(p&&p.revNsw)return true;return origPrecUsable.apply(this,arguments);};
+ }
+ if(typeof saveRec==='function'){
+  const origSaveRec=saveRec;
+  saveRec=async function(kind,rec){
+   if(kind==='precedents'&&rec&&rec.revNsw)return rec;
+   return origSaveRec.apply(this,arguments);
+  };
+ }
+ if(typeof mutateRec==='function'){
+  const origMutateRec=mutateRec;
+  mutateRec=async function(kind,id){
+   if(kind==='precedents'&&REV_BY_ID.has(id))return REV_BY_ID.get(id);
+   return origMutateRec.apply(this,arguments);
+  };
+ }
+
+ async function revFetchBlob(p){
+  const r=await fetch(revBase()+p.staticFile,{cache:'no-store'});
+  if(!r.ok)throw new Error('Could not load '+p.formNo+' ('+r.status+').');
+  return new Blob([await r.arrayBuffer()],{type:'application/pdf'});
+ }
+ function revOpenPdf(p){
+  if(!p)return;
+  const u=revBase()+p.staticFile;
+  const w=window.open(u,'_blank');
+  if(!w)location.href=u;
+ }
+ async function revDownloadPdf(p){
+  if(!p)return;
+  try{
+   const b=await revFetchBlob(p);
+   downloadBlob(b,p.fileName||p.staticFile);
+   toast('Downloaded '+p.formNo);
+  }catch(e){alert(e.message||String(e));}
+ }
+ async function revSaveToMatter(p){
+  if(!p||!draft||!draft.id)return;
+  try{
+   const b=await revFetchBlob(p);
+   const doc=await addMatterFile(draft.id,p.fileName||p.staticFile,b,'Revenue NSW duty form',{
+    noOverwrite:true,
+    note:'Saved Revenue NSW duty form '+p.formNo+' ('+p.name+', rev '+p.revisionDate+') to matter Documents.'
+   });
+   toast('Saved '+p.formNo+' to matter Documents as '+(doc&&doc.name?doc.name:p.fileName));
+  }catch(e){alert('Could not save form to matter: '+(e.message||String(e)));}
+ }
+
+ if(typeof libPdfBlob==='function'){
+  const origLibPdfBlob=libPdfBlob;
+  libPdfBlob=async function(p){
+   if(p&&p.revNsw)return revFetchBlob(p);
+   return origLibPdfBlob.apply(this,arguments);
+  };
+ }
+ if(typeof libOpenPdf==='function'){
+  const origLibOpenPdf=libOpenPdf;
+  libOpenPdf=async function(id){
+   const p=REV_BY_ID.get(id);
+   if(p){revOpenPdf(p);return;}
+   return origLibOpenPdf.apply(this,arguments);
+  };
+ }
+
+ if(typeof plPrecRow==='function'){
+  const origPlPrecRow=plPrecRow;
+  plPrecRow=function(p,showPath,gen,m){
+   let html=origPlPrecRow.apply(this,arguments);
+   if(p&&p.revNsw){
+    let badge=p.fillable
+     ?' <span class="badge" style="background:#e6f4ea;color:#137333;border:1px solid #b7dfc1;font-weight:600" title="'+p.fieldCount+' interactive fields · '+p.pages+' pages">Fillable PDF</span>'
+     :(p.formNo==='ODA 076EN'
+       ?' <span class="badge" style="background:#eef2f7;color:#334155;border:1px solid #cbd5e1" title="Explanatory notes · '+p.pages+' pages">Guide PDF</span>'
+       :' <span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d" title="Printable PDF (not fillable) · '+p.pages+' pages">Print PDF</span>');
+    if(p.offThePlan)badge+=' <span class="badge" style="background:#e0f2fe;color:#075985;border:1px solid #7dd3fc" title="Off-the-plan deferral is claimed on this form (questions 6.1 and 6.3)">Off the plan</span>';
+    badge+=' <span class="hint rev-group">· '+esc(p.revGroup||'')+'</span>';
+    html=html.replace('</b>','</b>'+badge);
+    html=html.replace('draggable="true" ','');
+    html=html.replace(/title="[^"]*"/,'title="'+(gen?'Double-click to open, download or save to this matter':'Double-click to open fillable PDF · Right-click for Download or Revenue NSW link')+'"');
+   }
+   return html;
+  };
+ }
+
+ if(typeof plPrecMenu==='function'){
+  const origPlPrecMenu=plPrecMenu;
+  plPrecMenu=function(id,x,y){
+   const p=REV_BY_ID.get(id);
+   if(p){
+    const a='data-revid="'+esc(id)+'"';
+    plMenuOpen(x,y,
+     '<button type="button" data-revact="open" '+a+'>'+(p.fillable?'Open fillable PDF':'Open PDF')+'</button>'
+     +'<button type="button" data-revact="dl" '+a+'>Download PDF ('+p.kb+' KB)</button>'
+     +'<button type="button" data-revact="src" '+a+'>Official Revenue NSW link</button>'
+    );
+    return;
+   }
+   return origPlPrecMenu.apply(this,arguments);
+  };
+ }
+
+ const REV_GROUPS=REV_ORDER;
+ function revInFolder(path){path=cleanFolderPath(path);return path===REV_FOLDER||path.startsWith(REV_FOLDER+'/');}
+ function revBannerHtml(path,matter){
+  const nFill=REV_FORMS.filter(f=>f.fillable).length;
+  const nGuide=REV_FORMS.length-nFill;
+  const sub=path===REV_FOLDER?'':path.slice(REV_FOLDER.length+1);
+  const chips=[[REV_FOLDER,'All ('+REV_FORMS.length+')']].concat(REV_GROUPS.map(g=>[REV_FOLDER+'/'+g,g+' ('+REV_FORMS.filter(f=>f.group===g).length+')']))
+   .map(([p,l])=>{const on=(p===path);return '<button type="button" class="btn sm '+(on?'':'sec')+'" data-revgo="'+esc(p)+'" data-revmatter="'+(matter?1:0)+'" aria-pressed="'+on+'">'+esc(l)+'</button>';}).join(' ');
+  return '<div><b>Revenue NSW Duty Forms</b> · '+REV_FORMS.length+' forms: '+nFill+' fillable PDFs'+(nGuide?' + '+nGuide+' reference/print PDFs':'')
+   +' · <span style="color:#475569">Last checked <b>'+REV_CHECKED_DISP+'</b> (checked every 2 months)</span>'
+   +'<div class="hint" style="margin-top:2px">'+(matter?'Double-click a form to open, download or save a copy to this matter.':'Double-click a form to open it in a new tab, or right-click to download or view on revenue.nsw.gov.au.')+' Off the plan: the deferral is claimed on ODA 076I (questions 6.1 and 6.3); Revenue NSW has no separate off-the-plan form.</div>'
+   +'<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px" role="group" aria-label="Revenue NSW form groups">'+chips+'</div></div>'
+   +'<div class="row" style="gap:6px"><a class="btn sec sm" href="https://www.revenue.nsw.gov.au/about/legislation-and-rulings/forms" target="_blank" rel="noopener">Revenue NSW forms page</a></div>';
+ }
+ function revRenderBanner(){
+  const host=document.getElementById('precTable');if(!host)return;
+  const old=document.getElementById('revNswBanner');if(old)old.remove();
+  const path=cleanFolderPath(plPath);
+  if(!revInFolder(path)||(pFilter.q||'').trim())return;
+  const banner=document.createElement('div');
+  banner.id='revNswBanner';
+  banner.style.cssText='margin:0 0 10px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between;font-size:13px';
+  banner.innerHTML=revBannerHtml(path,false);
+  host.insertBefore(banner,host.firstChild);
+ }
+ function revRenderMatterBanner(){
+  const host=document.getElementById('mPrecTable');if(!host)return;
+  const old=document.getElementById('revNswMatterBanner');if(old)old.remove();
+  const path=cleanFolderPath(mpPath);
+  if(!revInFolder(path)||(mpQ||'').trim())return;
+  const banner=document.createElement('div');
+  banner.id='revNswMatterBanner';
+  banner.style.cssText='margin:0 0 10px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between;font-size:13px';
+  banner.innerHTML=revBannerHtml(path,true);
+  host.insertBefore(banner,host.firstChild);
+ }
+ document.addEventListener('click',function(e){
+  const b=e.target.closest&&e.target.closest('[data-revgo]');if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  const p=b.dataset.revgo;
+  if(b.dataset.revmatter==='1'){mpQ='';const inp=document.getElementById('mpq');if(inp)inp.value='';mpGo(p);}
+  else plGo(p,{clearSearch:true});
+ });
+
+ if(typeof plApply==='function'){
+  const origPlApply=plApply;
+  plApply=function(){revEnsure();const r=origPlApply.apply(this,arguments);revRenderBanner();return r;};
+ }
+ if(typeof viewPrecedents==='function'){
+  const origViewPrecedents=viewPrecedents;
+  viewPrecedents=function(){revEnsure();return origViewPrecedents.apply(this,arguments);};
+ }
+ if(typeof mpRender==='function'){
+  const origMpRender=mpRender;
+  mpRender=function(){revEnsure();const r=origMpRender.apply(this,arguments);revRenderMatterBanner();return r;};
+ }
+
+ function revMatterModal(p){
+  const status=p.fillable
+   ?('<span class="badge" style="background:#e6f4ea;color:#137333;border:1px solid #b7dfc1">Fillable PDF · '+p.fieldCount+' fields · '+p.pages+' pages</span>')
+   :('<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d">'+(p.formNo==='ODA 076EN'?'Explanatory notes':'Non-fillable print PDF')+' · '+p.pages+' pages</span>');
+  const _md=$('#modal');_md.classList.remove('wide','il-modal');_md.innerHTML=(
+   '<div id="revMatterBox"><h2>'+esc(p.formNo)+' — '+esc(p.name)+'</h2>'
+   +'<p style="margin:6px 0 10px">'+status+' <span class="hint">Revision: '+esc(p.revisionDate)+' · Checked '+REV_CHECKED_DISP+' · '+p.kb+' KB</span></p>'
+   +'<p class="hint" style="margin-bottom:14px">Open the official Revenue NSW PDF in a new tab to fill and save it, download a copy to your computer, or save a copy straight into this matter’s Documents tab.</p>'
+   +'<div class="row" style="gap:8px;flex-wrap:wrap">'
+   +'<button type="button" class="btn" data-revm="open">'+(p.fillable?'Open fillable PDF':'Open PDF')+'</button>'
+   +'<button type="button" class="btn sec" data-revm="dl">Download PDF</button>'
+   +'<button type="button" class="btn sec" data-revm="save">Save copy to matter Documents</button>'
+   +'<a class="btn sec" href="'+esc(p.sourceUrl)+'" target="_blank" rel="noopener">Official Revenue NSW link</a>'
+   +'<button type="button" class="btn sec" data-revm="cancel">Close</button>'
+   +'</div></div>'
+  );$('#modalWrap').hidden=false;
+  const box=document.getElementById('revMatterBox');
+  if(!box)return;
+  box.addEventListener('click',async ev=>{
+   const b=ev.target.closest('[data-revm]');if(!b)return;
+   const act=b.dataset.revm;
+   ev.preventDefault();ev.stopPropagation();
+   if(act==='open'){closeModal();revOpenPdf(p);}
+   else if(act==='dl'){closeModal();await revDownloadPdf(p);}
+   else if(act==='save'){b.disabled=true;b.textContent='Saving…';await revSaveToMatter(p);closeModal();}
+   else if(act==='cancel'){closeModal();}
+  });
+ }
+
+ if(typeof mpCreate==='function'){
+  const origMpCreate=mpCreate;
+  mpCreate=async function(id){
+   const p=REV_BY_ID.get(id);
+   if(p){revMatterModal(p);return;}
+   return origMpCreate.apply(this,arguments);
+  };
+ }
+ document.addEventListener('click',function(e){
+  const ra=e.target.closest&&e.target.closest('[data-revact]');
+  if(ra){
+   const p=REV_BY_ID.get(ra.dataset.revid);
+   e.preventDefault();e.stopImmediatePropagation();plMenuClose();
+   if(!p)return;
+   if(ra.dataset.revact==='open')revOpenPdf(p);
+   else if(ra.dataset.revact==='dl')revDownloadPdf(p);
+   else if(ra.dataset.revact==='src')window.open(p.sourceUrl,'_blank','noopener');
+   return;
+  }
+  const gen=e.target.closest&&e.target.closest('[data-act="genMatterPrec"]');
+  if(gen&&gen.dataset.id&&REV_BY_ID.has(gen.dataset.id)){
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   revMatterModal(REV_BY_ID.get(gen.dataset.id));
+   return;
+  }
+ },true);
+
+ window.AWMM_REVNSW={folder:REV_FOLDER,checkedAt:REV_CHECKED,forms:REV_FORMS,ensure:revEnsure,base:revBase};
+})();
+
 })();
 
 </script>
